@@ -578,7 +578,7 @@
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:6px;border-top:1px solid var(--border)">
             <button class="btn o" data-tpl-edit="${t.id}" data-tpl-custom="${t.isCustom ? 1 : 0}" type="button" style="padding:6px 10px;font-size:12.5px;flex:1">✎ Edit</button>
             <button class="btn o" data-tpl-vis="${t.id}" type="button" style="padding:6px 10px;font-size:12.5px;flex:1">${t.hidden ? "👁 Show" : "🙈 Hide"}</button>
-            ${t.isCustom ? `<button class="btn err-b" data-tpl-del="${t.id}" type="button" style="padding:6px 10px;font-size:12.5px">🗑</button>` : ""}
+            <button class="btn err-b" data-tpl-del="${t.id}" data-tpl-custom="${t.isCustom ? 1 : 0}" type="button" style="padding:6px 10px;font-size:12.5px">🗑 Delete</button>
           </div>
         </div>
       `;
@@ -696,14 +696,31 @@
 
       if (delBtn) {
         const id = Number(delBtn.dataset.tplDel);
-        if (!confirm(`Delete custom template #${id}?`)) return;
-        const next = getCustomTpls().filter(t => Number(t.id) !== id);
-        Sv("custom_templates", next);
-        const hidden = getHiddenTpls().filter(x => Number(x) !== id);
-        Sv("hidden_templates", hidden);
+        const isCustom = delBtn.dataset.tplCustom === "1";
+        if (!confirm(isCustom ? `Delete custom template #${id}?` : `Delete/remove template #${id} from active templates?`)) return;
+        if (isCustom) {
+          const next = getCustomTpls().filter(t => Number(t.id) !== id);
+          Sv("custom_templates", next);
+          Sv("hidden_templates", getHiddenTpls().filter(x => Number(x) !== id));
+          const ov = getTplOverrides();
+          if (ov && Object.prototype.hasOwnProperty.call(ov, id)) {
+            delete ov[id];
+            Sv("template_overrides", ov);
+          }
+          toast(`Deleted custom template #${id}`, "ok");
+        } else {
+          const hidden = new Set(getHiddenTpls());
+          hidden.add(id);
+          Sv("hidden_templates", [...hidden]);
+          const ov = getTplOverrides();
+          if (ov && Object.prototype.hasOwnProperty.call(ov, id)) {
+            delete ov[id];
+            Sv("template_overrides", ov);
+          }
+          toast(`Deleted template #${id} (can be restored via Reset Defaults)`, "ok");
+        }
         syncTemplatesCloud();
         renderTemplates();
-        toast(`Deleted custom template #${id}`, "ok");
         return;
       }
 
