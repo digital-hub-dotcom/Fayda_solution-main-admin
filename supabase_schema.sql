@@ -850,3 +850,17 @@ set
 -- Diagnostic check slot 082: verify table row counts & integrity
 -- Diagnostic check slot 083: verify table row counts & integrity
 select count(*) as seeded_admins from public.admin_users where email in ('ermiasfirew1@gmail.com', 'ermiasfirew11@gmail.com');
+
+insert into public.app_config (key, value, description, updated_at)
+values (
+  'pay_accounts',
+  '[["Telebirr — Ermias Firew (Primary)","Ermias Firew Mulugeta","0902682361","Pay using Telebirr mobile money"],["Telebirr — Ermias Firew (Secondary)","Ermias Firew Mulugeta","0920889688","Pay using Telebirr mobile money"]]'::jsonb,
+  'Default Telebirr receiving payment accounts',
+  now()
+)
+on conflict (key) do update
+set value = case
+  when jsonb_typeof(public.app_config.value) = 'array' and jsonb_array_length(public.app_config.value) > 0
+  then public.app_config.value
+  else excluded.value
+end;

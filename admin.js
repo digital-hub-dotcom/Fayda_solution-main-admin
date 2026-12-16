@@ -52,18 +52,31 @@
   async function tryCloud(action, payload = {}) {
     const cfg = getAppCfg();
     const endpoint = cfg.api || SUPABASE_API;
+    const baseUrl = endpoint.replace(/\/functions\/v1\/api\/?$/i, "").replace(/\/+$/, "");
+    const bodyObj = { action, token: admSession && admSession.token, ...payload };
+
     try {
       const r = await fetch(endpoint, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "apikey": SUPABASE_KEY },
-        body: JSON.stringify({ action, token: admSession && admSession.token, ...payload })
+        headers: { "Content-Type": "application/json", "apikey": SUPABASE_KEY, "Authorization": "Bearer " + SUPABASE_KEY },
+        body: JSON.stringify(bodyObj)
       });
       const j = await r.json().catch(() => null);
-      if (!r.ok || !j || j.error) return null;
-      return j;
-    } catch (_) {
-      return null;
+      if (r.ok && j && !j.error) return j;
+    } catch (_) {}
+
+    if (baseUrl) {
+      try {
+        const rr = await fetch(baseUrl + "/rest/v1/rpc/fayda_api", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "apikey": SUPABASE_KEY, "Authorization": "Bearer " + SUPABASE_KEY },
+          body: JSON.stringify({ p: bodyObj })
+        });
+        const jj = await rr.json().catch(() => null);
+        if (rr.ok && jj && !jj.error) return jj;
+      } catch (_) {}
     }
+    return null;
   }
 
   async function syncCloudSilent() {
