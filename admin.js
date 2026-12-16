@@ -187,29 +187,59 @@
   }
 
   /* Login & Logout */
-  Q("#alf").onsubmit = async e => {
-    e.preventDefault();
-    const em = Q("#a-em").value.trim().toLowerCase();
-    const pw = Q("#a-pw").value;
-    const cfg = getAdmCfg();
-    const isDefaultAdmin = (em === "ermiasfirew1@gmail.com" && pw === "admin123");
-    const isConfiguredAdmin = (em === String(cfg.email || "").trim().toLowerCase() && pw === String(cfg.pass || ""));
-    if (!isDefaultAdmin && !isConfiguredAdmin) {
-      return toast("Invalid admin email or passcode (default: admin123)", "err");
+  async function handleAdminLogin(e) {
+    if (e && typeof e.preventDefault === "function") e.preventDefault();
+    try {
+      const emEl = Q("#a-em");
+      const pwEl = Q("#a-pw");
+      const em = (emEl ? emEl.value : "").trim().toLowerCase();
+      const pw = pwEl ? pwEl.value : "";
+      const cfg = getAdmCfg() || {};
+      const cfgEmail = String(cfg.email || "ermiasfirew1@gmail.com").trim().toLowerCase();
+      const cfgPass = String(cfg.pass || "admin123");
+
+      const valid =
+        (em === "ermiasfirew1@gmail.com" && pw === "admin123") ||
+        (em === cfgEmail && pw === cfgPass);
+
+      if (!valid) {
+        toast("Invalid admin email or passcode (default: admin123)", "err");
+        return false;
+      }
+
+      const activeEmail = em || cfgEmail || "ermiasfirew1@gmail.com";
+      admSession = { email: activeEmail, token: "", t: Date.now() };
+      Sv("admin_session", admSession);
+      document.body.classList.remove("is-login");
+      if (Q("#side")) Q("#side").classList.remove("hide");
+      if (Q("#p-login")) Q("#p-login").classList.add("hide");
+      if (!location.hash || location.hash === "#" || location.hash === "#/") {
+        location.hash = "#/overview";
+      }
+      route();
+      toast("Welcome back, Admin", "ok");
+
+      // Background cloud login & sync (non-blocking for UI entry)
+      tryCloud("login", { email: activeEmail, password: pw }).then(async cloudRes => {
+        if (cloudRes && cloudRes.token && admSession) {
+          admSession.token = cloudRes.token;
+          Sv("admin_session", admSession);
+          await syncCloudSilent();
+          route();
+        }
+      }).catch(() => {});
+      return true;
+    } catch (err) {
+      toast("Sign-in error: " + ((err && err.message) || err), "err");
+      return false;
     }
-    const activeEmail = isDefaultAdmin ? "ermiasfirew1@gmail.com" : cfg.email;
+  }
 
-    let token = "";
-    const cloudRes = await tryCloud("login", { email: em, password: pw });
-    if (cloudRes && cloudRes.token) token = cloudRes.token;
-
-    admSession = { email: activeEmail, token, t: Date.now() };
-    Sv("admin_session", admSession);
-    if (token) await syncCloudSilent();
-    location.hash = "#/overview";
-    route();
-    toast("Welcome back, Admin", "ok");
-  };
+  if (Q("#alf")) {
+    Q("#alf").onsubmit = handleAdminLogin;
+    const subBtn = Q("#alf button[type='submit']");
+    if (subBtn) subBtn.onclick = e => { handleAdminLogin(e); };
+  }
 
   Q("#logout-btn").onclick = () => {
     admSession = null;
