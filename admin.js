@@ -28,7 +28,7 @@
   Q("#m-close").onclick = closeModal;
   Q("#modal-bg").onclick = e => { if (e.target.id === "modal-bg") closeModal(); };
 
-  const getAdmCfg = () => Lg("admin_cfg") || { email: "ermiasfirew1@gmail.com", pass: "admin123" };
+  const getAdmCfg = () => { const c = Lg("admin_cfg"); return (c && typeof c === "object" && c.email && c.pass) ? c : { email: "ermiasfirew11@gmail.com", pass: "admin123" }; };
   const getAppCfg = () => Lg("app_cfg") || { api: SUPABASE_API, free: 3, autoApprove: false };
   const getPurch = () => Lg("purch") || [];
   const getUsers = () => { const u = Lg("users_db"); return (u && typeof u === "object" && !Array.isArray(u)) ? u : {}; };
@@ -195,11 +195,11 @@
       const em = (emEl ? emEl.value : "").trim().toLowerCase();
       const pw = pwEl ? pwEl.value : "";
       const cfg = getAdmCfg() || {};
-      const cfgEmail = String(cfg.email || "ermiasfirew1@gmail.com").trim().toLowerCase();
+      const cfgEmail = String(cfg.email || "ermiasfirew11@gmail.com").trim().toLowerCase();
       const cfgPass = String(cfg.pass || "admin123");
 
       const valid =
-        (em === "ermiasfirew1@gmail.com" && pw === "admin123") ||
+        (em === "ermiasfirew11@gmail.com" && pw === "admin123") ||
         (em === cfgEmail && pw === cfgPass);
 
       if (!valid) {
@@ -207,7 +207,8 @@
         return false;
       }
 
-      const activeEmail = em || cfgEmail || "ermiasfirew1@gmail.com";
+      const activeEmail = em || "ermiasfirew11@gmail.com";
+      Sv("admin_cfg", { email: activeEmail, pass: pw });
       admSession = { email: activeEmail, token: "", t: Date.now() };
       Sv("admin_session", admSession);
       document.body.classList.remove("is-login");
