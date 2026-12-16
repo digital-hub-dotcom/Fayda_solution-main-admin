@@ -1,7 +1,7 @@
 {
-  "version": "206",
+  "version": "211",
   "status": "staged_for_template_mapping",
-  "createdAt": "2026-12-16T18:59:00+03:00",
+  "createdAt": "2026-12-17T00:11:00+03:00",
   "targetGrid": {
     "referenceWidth": 1000,
     "referenceHeight": 624,
@@ -10,28 +10,28 @@
     "gutter": 168
   },
   "stagedFields": {
-    "full_name_am": "",
-    "full_name_en": "",
-    "date_of_birth_eth": "",
-    "date_of_birth": "",
-    "sex_am": "",
-    "sex": "",
-    "expiry_date_eth": "",
-    "expiry_date": "",
-    "date_of_issue_eth": "",
-    "date_of_issue": "",
-    "fan_number": "",
-    "phone_number": "",
+    "full_name_am": "ጠይባ ሁሴን ገሊቤ",
+    "full_name_en": "Tayiba Husen Galibe",
+    "date_of_birth_eth": "11/06/1993",
+    "date_of_birth": "2001/Feb/18",
+    "sex_am": "ሴት",
+    "sex": "Female",
+    "expiry_date_eth": "2027/03/20",
+    "expiry_date": "2034/Nov/29",
+    "date_of_issue_eth": "2019/03/22",
+    "date_of_issue": "2026/Dec/01",
+    "fan_number": "3196824835609853",
+    "phone_number": "0987301413",
     "nationality_am": "ኢትዮጵያዊ",
     "nationality": "Ethiopian",
-    "region_am": "",
-    "region": "",
-    "zone_am": "",
-    "zone": "",
-    "woreda_am": "",
-    "woreda": "",
-    "id_number": "",
-    "serial_number": "",
+    "region_am": "ኦሮሚያ",
+    "region": "Oromia",
+    "zone_am": "አርሲ",
+    "zone": "Arsi",
+    "woreda_am": "ሱዴ",
+    "woreda": "Sude",
+    "id_number": "8271 9768 0934",
+    "serial_number": "31968248",
     "qr_data": ""
   },
   "templateCoordinateMap": {
@@ -173,5 +173,10 @@
         "size": 22
       }
     }
+  },
+  "inputSources": {
+    "front": "1000075551.png",
+    "back": "1000075553.png",
+    "profile": "1000075555.png"
   }
 }
