@@ -711,20 +711,25 @@
         const id = Number(editBtn.dataset.tplEdit);
         const isCustom = editBtn.dataset.tplCustom === "1";
         const overrides = getTplOverrides();
+        const baseObj = getBaseTpls().find(t => Number(t.id) === id) || {};
         const raw = isCustom
           ? getCustomTpls().find(t => Number(t.id) === id)
-          : { ...(getBaseTpls().find(t => Number(t.id) === id) || {}), ...(overrides[id] || {}) };
-        if (!raw) return;
+          : { ...baseObj, ...(overrides[id] || {}) };
+        if (!raw || !raw.name) return toast("Template data not ready — reload page", "err");
         const bg = Array.isArray(raw.bg) && raw.bg.length >= 4 ? raw.bg : ["#cdece1", "#e3f5ec", "#e6f3d8", "#cae8df"];
 
         openModal(`Edit Template #${id}`, `
           <div style="display:grid;gap:12px">
-            <div><label>Template Name</label><input id="et-name" value="${raw.name || ""}"></div>
-            <div><label>Tag / Subtitle</label><input id="et-tag" value="${raw.tag || ""}"></div>
+            <div><label>Template Name</label><input id="et-name" value="${String(raw.name || "").replace(/"/g, "&quot;")}"></div>
+            <div><label>Tag / Subtitle</label><input id="et-tag" value="${String(raw.tag || "").replace(/"/g, "&quot;")}"></div>
             <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
               <div><label>Start Color</label><input id="et-c1" type="color" value="${bg[0]}" style="height:40px;padding:4px"></div>
               <div><label>Mid Color</label><input id="et-c2" type="color" value="${bg[1]}" style="height:40px;padding:4px"></div>
               <div><label>End Color</label><input id="et-c3" type="color" value="${bg[3]}" style="height:40px;padding:4px"></div>
+            </div>
+            <div>
+              <label>Replace Background Image (Optional JPG/PNG)</label>
+              <input id="et-img" type="file" accept="image/*">
             </div>
             <div>
               <label>Photo Backdrop Style</label>
@@ -733,7 +738,7 @@
                 <option value="1" ${raw.halo ? "selected" : ""}>Soft White Photo Halo</option>
               </select>
             </div>
-            <div><label>CSS Color Filter</label><input id="et-filter" value="${raw.filter || "contrast(1.02) saturate(1.05)"}"></div>
+            <div><label>CSS Color Filter</label><input id="et-filter" value="${String(raw.filter || "contrast(1.02) saturate(1.05)").replace(/"/g, "&quot;")}"></div>
             <button class="btn primary" id="et-save" type="button" style="width:100%">Save Template Changes</button>
           </div>
         `);
@@ -748,15 +753,26 @@
           const halo = Number(Q("#et-halo").value) ? 1 : 0;
           const filter = Q("#et-filter").value.trim() || raw.filter;
 
-          if (isCustom) {
-            const list = getCustomTpls().map(item => {
-              if (Number(item.id) !== id) return item;
-              return { ...item, name, tag, bg: nextBg, halo, filter };
+          let bgDataUrl = raw.bgImage || "";
+          const fileEl = Q("#et-img");
+          if (fileEl && fileEl.files && fileEl.files[0]) {
+            bgDataUrl = await new Promise(res => {
+              const r = new FileReader();
+              r.onload = () => res(String(r.result || ""));
+              r.onerror = () => res(bgDataUrl);
+              r.readAsDataURL(fileEl.files[0]);
             });
+          }
+          const thumb = await makeTemplateThumb(nextBg, bgDataUrl, halo);
+
+          if (isCustom) {
+            const list = getCustomTpls().map(item =>
+              Number(item.id) === id ? { ...item, name, tag, bg: nextBg, halo, filter, bgImage: bgDataUrl, thumb } : item
+            );
             Sv("custom_templates", list);
           } else {
             const ov = getTplOverrides();
-            ov[id] = { name, tag, bg: nextBg, halo, filter };
+            ov[id] = { name, tag, bg: nextBg, halo, filter, bgImage: bgDataUrl, thumb };
             Sv("template_overrides", ov);
           }
           syncTemplatesCloud();
