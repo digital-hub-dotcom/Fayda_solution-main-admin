@@ -1,4 +1,4 @@
-/* Admin Panel Controller — Payment Verification, Users & Credits, Plans/Accounts, Conversion Logs, Settings */
+/* Admin Panel Controller — Deposits, Users & Credits, Template Handler, Conversion Logs, Settings */
 (function () {
   const Q = s => document.querySelector(s);
   const Lg = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch { return null; } };
@@ -7,19 +7,6 @@
   const SUPABASE_API = "https://uspcpkohblqmijsdhokg.supabase.co/functions/v1/api";
   const SUPABASE_KEY = "sb_publishable_0hLzaZ8jfjcEuuWQO_lNPg_7tfKa9JY";
 
-  const DEFAULT_PLANS = [
-    ["Beginner", 100, 3, ["3 ID Conversions", "Priority processing", "33.33 ETB / ID"]],
-    ["Basic", 500, 16, ["16 ID Conversions", "Priority processing", "31.25 ETB / ID"]],
-    ["Standard Plan", 1200, 40, ["40 ID Conversions", "Priority processing", "30 ETB / ID"], "Most Popular"],
-    ["Printing Pro", 4000, 150, ["150 ID Conversions", "Fast processing", "26.66 ETB / ID"]],
-    ["Enterprise Plan", 14000, 700, ["700 ID Conversions", "50% Bulk Discount", "20 ETB / ID"]]
-  ];
-
-  const DEFAULT_PAY = [
-    ["Telebirr — Ermias Firew (Primary)", "Ermias Firew Mulugeta", "0902682361", "Pay using Telebirr mobile money"],
-    ["Telebirr — Ermias Firew (Secondary)", "Ermias Firew Mulugeta", "0920889688", "Pay using Telebirr mobile money"],
-    ["Ebirr — Ermias Firew", "Ermias Firew Mulugeta", "0902682361", "Pay using Ebirr mobile money"]
-  ];
 
   let _tt = null;
   function toast(msg, type = "") {
@@ -46,8 +33,6 @@
   const getPurch = () => Lg("purch") || [];
   const getUsers = () => Lg("users_db") || {};
   const getHist = () => Lg("hist") || [];
-  const getPlans = () => (Lg("custom_plans") && Lg("custom_plans").length) ? Lg("custom_plans") : DEFAULT_PLANS.map(p => [...p]);
-  const getPay = () => (Lg("custom_pay") && Lg("custom_pay").length) ? Lg("custom_pay") : DEFAULT_PAY.map(p => [...p]);
 
   let admSession = Lg("admin_session");
   let payFilter = "all";
@@ -99,8 +84,9 @@
       });
       Sv("hist", merged);
     }
-    if (Array.isArray(data.plans) && data.plans.length) Sv("custom_plans", data.plans);
-    if (Array.isArray(data.pay_accounts) && data.pay_accounts.length) Sv("custom_pay", data.pay_accounts);
+    if (Array.isArray(data.custom_templates)) Sv("custom_templates", data.custom_templates);
+    if (Array.isArray(data.hidden_templates)) Sv("hidden_templates", data.hidden_templates);
+    if (data.template_overrides && typeof data.template_overrides === "object") Sv("template_overrides", data.template_overrides);
     if (data.config) Sv("app_cfg", { ...getAppCfg(), ...data.config });
     return true;
   }
@@ -171,7 +157,7 @@
   function route() {
     ensureMainUserSeeded();
     const p = (location.hash.slice(2) || "overview").split("/")[0];
-    const page = !admSession ? "login" : ["overview", "payments", "users", "plans", "conversions", "settings"].includes(p) ? p : "overview";
+    const page = !admSession ? "login" : ["overview", "payments", "users", "templates", "conversions", "settings"].includes(p) ? p : "overview";
     document.body.classList.toggle("is-login", page === "login");
     Q("#side").classList.toggle("hide", page === "login");
     document.querySelectorAll(".pg").forEach(el => el.classList.toggle("hide", el.id !== "p-" + page));
@@ -181,7 +167,7 @@
     if (page === "overview") renderOverview();
     if (page === "payments") renderPayments();
     if (page === "users") renderUsers();
-    if (page === "plans") renderPlansAndPay();
+    if (page === "templates") renderTemplates();
     if (page === "conversions") renderConversions();
     if (page === "settings") renderSettings();
   }
@@ -241,8 +227,8 @@
 
   function inferPlanConv(p) {
     if (p.conv) return Number(p.conv);
-    const found = getPlans().find(pl => pl[0] === p.plan);
-    return found ? Number(found[2]) : 0;
+    const rate = Number(getAppCfg().rate || 10);
+    return p.etb ? Math.round((Number(p.etb) / rate) * 10) / 10 : 0;
   }
 
   async function approvePurchase(idx) {
@@ -454,60 +440,333 @@
     }
   };
 
-  /* 4. Plans & Payment Accounts */
-  function renderPlansAndPay() {
-    const plans = getPlans();
-    Q("#plans-editor").innerHTML = plans.map((p, i) => `
-      <div class="edit-row" data-pi="${i}">
-        <div><label>Plan Name</label><input class="pe-name" value="${p[0]}"></div>
-        <div><label>Price (ETB)</label><input class="pe-etb" type="number" value="${p[1]}"></div>
-        <div><label>Conversions</label><input class="pe-conv" type="number" value="${p[2]}"></div>
-        <div><label>Badge</label><input class="pe-badge" value="${p[4] || ""}" placeholder="Optional"></div>
-      </div>
-    `).join("");
+  /* 4. Template Handler */
+  const getBaseTpls = () => Array.isArray(window.DEFAULT_FAYDA_TPLS) ? window.DEFAULT_FAYDA_TPLS : [];
+  const getCustomTpls = () => Array.isArray(Lg("custom_templates")) ? Lg("custom_templates") : [];
+  const getHiddenTpls = () => Array.isArray(Lg("hidden_templates")) ? Lg("hidden_templates").map(Number) : [];
+  const getTplOverrides = () => (Lg("template_overrides") && typeof Lg("template_overrides") === "object") ? Lg("template_overrides") : {};
 
-    const pays = getPay();
-    Q("#pay-editor").innerHTML = pays.map((m, i) => `
-      <div class="pay-row" data-mi="${i}">
-        <div><label>Method Label</label><input class="pm-lbl" value="${m[0]}"></div>
-        <div><label>Account Name</label><input class="pm-name" value="${m[1]}"></div>
-        <div><label>Phone Number</label><input class="pm-num" value="${m[2]}"></div>
-      </div>
-    `).join("");
+  function syncTemplatesCloud() {
+    const payload = {
+      custom_templates: getCustomTpls(),
+      hidden_templates: getHiddenTpls(),
+      template_overrides: getTplOverrides()
+    };
+    tryCloud("adminSaveTemplates", payload);
+    tryCloud("adminSave", { key: "custom_templates", value: payload.custom_templates });
+    tryCloud("adminSave", { key: "hidden_templates", value: payload.hidden_templates });
+    tryCloud("adminSave", { key: "template_overrides", value: payload.template_overrides });
   }
 
-  Q("#save-plans").onclick = () => {
-    const rows = [...document.querySelectorAll("#plans-editor .edit-row")];
-    const next = rows.map(r => {
-      const name = r.querySelector(".pe-name").value.trim() || "Plan";
-      const etb = Math.max(0, Number(r.querySelector(".pe-etb").value) || 0);
-      const conv = Math.max(1, Number(r.querySelector(".pe-conv").value) || 1);
-      const badge = r.querySelector(".pe-badge").value.trim();
-      const unit = (etb / conv).toFixed(2);
-      const item = [name, etb, conv, [`${conv} ID Conversions`, "Priority processing", `${unit} ETB / ID`]];
-      if (badge) item.push(badge);
-      return item;
-    });
-    Sv("custom_plans", next);
-    tryCloud("adminSavePlans", { plans: next });
-    toast("Pricing plans saved", "ok");
-  };
-  Q("#reset-plans").onclick = () => { localStorage.removeItem("custom_plans"); renderPlansAndPay(); toast("Plans reset to defaults"); };
+  function makeTemplateThumb(bgColors, bgDataUrl, halo) {
+    return new Promise(resolve => {
+      const c = document.createElement("canvas");
+      c.width = 480;
+      c.height = 150;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, c.width, c.height);
 
-  Q("#save-pay").onclick = () => {
-    const rows = [...document.querySelectorAll("#pay-editor .pay-row")];
-    const next = rows.map(r => {
-      const lbl = r.querySelector(".pm-lbl").value.trim() || "Mobile Money";
-      const name = r.querySelector(".pm-name").value.trim();
-      const num = r.querySelector(".pm-num").value.trim();
-      const desc = /ebirr/i.test(lbl) ? "Pay using Ebirr mobile money" : "Pay using Telebirr mobile money";
-      return [lbl, name, num, desc];
+      const drawHalf = (ox, isBack) => {
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(ox, 4, 228, 142, 8);
+        ctx.clip();
+        const g = ctx.createLinearGradient(ox, 4, ox + 228, 146);
+        g.addColorStop(0, bgColors[0] || "#cdece1");
+        g.addColorStop(0.5, bgColors[1] || "#e3f5ec");
+        g.addColorStop(1, bgColors[3] || "#cae8df");
+        ctx.fillStyle = g;
+        ctx.fillRect(ox, 4, 228, 142);
+        if (!isBack && bgImgObj) {
+          ctx.globalAlpha = 0.28;
+          ctx.drawImage(bgImgObj, ox, 4, 228, 142);
+          ctx.globalAlpha = 1;
+        }
+        if (!isBack && halo) {
+          const rg = ctx.createRadialGradient(ox + 52, 82, 6, ox + 52, 82, 42);
+          rg.addColorStop(0, "rgba(255,255,255,0.95)");
+          rg.addColorStop(1, "rgba(255,255,255,0)");
+          ctx.fillStyle = rg;
+          ctx.beginPath();
+          ctx.arc(ox + 52, 82, 42, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = "rgba(15,23,42,0.16)";
+        if (!isBack) {
+          ctx.fillRect(ox + 26, 46, 48, 68);
+          ctx.fillRect(ox + 88, 44, 96, 10);
+          ctx.fillRect(ox + 88, 64, 76, 8);
+          ctx.fillRect(ox + 88, 82, 64, 8);
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(ox + 96, 108, 66, 26);
+        } else {
+          ctx.fillRect(ox + 16, 22, 68, 8);
+          ctx.fillRect(ox + 16, 40, 78, 8);
+          ctx.fillRect(ox + 16, 62, 64, 8);
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(ox + 108, 14, 106, 106);
+        }
+        ctx.restore();
+      };
+
+      let bgImgObj = null;
+      if (!bgDataUrl) {
+        drawHalf(4, false);
+        drawHalf(248, true);
+        return resolve(c.toDataURL("image/jpeg", 0.86));
+      }
+      const im = new Image();
+      im.onload = () => {
+        bgImgObj = im;
+        drawHalf(4, false);
+        drawHalf(248, true);
+        resolve(c.toDataURL("image/jpeg", 0.86));
+      };
+      im.onerror = () => {
+        drawHalf(4, false);
+        drawHalf(248, true);
+        resolve(c.toDataURL("image/jpeg", 0.86));
+      };
+      im.src = bgDataUrl;
     });
-    Sv("custom_pay", next);
-    tryCloud("adminSavePay", { pay_accounts: next });
-    toast("Payment accounts saved", "ok");
-  };
-  Q("#reset-pay").onclick = () => { localStorage.removeItem("custom_pay"); renderPlansAndPay(); toast("Payment accounts reset"); };
+  }
+
+  function renderTemplates() {
+    const q = (Q("#tpl-q") ? Q("#tpl-q").value : "").trim().toLowerCase();
+    const hiddenSet = new Set(getHiddenTpls());
+    const overrides = getTplOverrides();
+    const baseList = getBaseTpls().map(t => {
+      const ov = overrides[t.id];
+      return { ...(ov ? { ...t, ...ov, id: t.id } : t), isCustom: false, hidden: hiddenSet.has(Number(t.id)) };
+    });
+    const customList = getCustomTpls().map(t => ({
+      ...t,
+      isCustom: true,
+      hidden: hiddenSet.has(Number(t.id))
+    }));
+    const all = [...baseList, ...customList].filter(t => {
+      if (!q) return true;
+      return `${t.id} ${t.name || ""} ${t.tag || ""}`.toLowerCase().includes(q);
+    });
+
+    if (Q("#tpl-count")) Q("#tpl-count").textContent = String(all.filter(x => !x.hidden).length) + " active / " + all.length + " total";
+    const grid = Q("#tpl-grid");
+    if (!grid) return;
+
+    if (!all.length) {
+      grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:var(--muted);padding:28px">No matching templates found.</div>`;
+      return;
+    }
+
+    grid.innerHTML = all.map(t => {
+      const bgGrad = Array.isArray(t.bg) && t.bg.length >= 3
+        ? `linear-gradient(135deg, ${t.bg[0]} 0%, ${t.bg[1]} 50%, ${t.bg[2]} 100%)`
+        : "var(--subtle)";
+      return `
+        <div class="card" style="margin:0;padding:14px;display:flex;flex-direction:column;gap:10px;opacity:${t.hidden ? "0.58" : "1"};border:1px solid ${t.hidden ? "var(--border)" : "var(--border-strong)"}">
+          <div style="background:${bgGrad};padding:8px;border-radius:12px;border:1px solid var(--border)">
+            <img src="${t.thumb}" alt="${t.name}" style="width:100%;height:auto;border-radius:8px;display:block">
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+            <div>
+              <b style="font-size:14.5px;display:block">#${t.id} · ${t.name}</b>
+              <small style="color:var(--muted);display:block;margin-top:2px">${t.tag || ""}</small>
+            </div>
+            <span class="st ${t.hidden ? "rejected" : "approved"}">${t.hidden ? "Hidden" : (t.isCustom ? "Custom" : "Active")}</span>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:6px;border-top:1px solid var(--border)">
+            <button class="btn o" data-tpl-edit="${t.id}" data-tpl-custom="${t.isCustom ? 1 : 0}" type="button" style="padding:6px 10px;font-size:12.5px;flex:1">✎ Edit</button>
+            <button class="btn o" data-tpl-vis="${t.id}" type="button" style="padding:6px 10px;font-size:12.5px;flex:1">${t.hidden ? "👁 Show" : "🙈 Hide"}</button>
+            ${t.isCustom ? `<button class="btn err-b" data-tpl-del="${t.id}" type="button" style="padding:6px 10px;font-size:12.5px">🗑</button>` : ""}
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  if (Q("#tpl-q")) Q("#tpl-q").oninput = renderTemplates;
+
+  if (Q("#new-tpl-btn")) {
+    Q("#new-tpl-btn").onclick = () => {
+      openModal("Add Custom Card Template", `
+        <div style="display:grid;gap:12px">
+          <div><label>Template Name</label><input id="nt-name" placeholder="e.g. Royal Emerald Gold"></div>
+          <div><label>Description / Tag</label><input id="nt-tag" placeholder="e.g. Custom background · Clean cutout"></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+            <div><label>Start Color</label><input id="nt-c1" type="color" value="#cdece1" style="height:40px;padding:4px"></div>
+            <div><label>Mid Color</label><input id="nt-c2" type="color" value="#e3f5ec" style="height:40px;padding:4px"></div>
+            <div><label>End Color</label><input id="nt-c3" type="color" value="#cae8df" style="height:40px;padding:4px"></div>
+          </div>
+          <div>
+            <label>Optional Background Overlay Image (JPG/PNG)</label>
+            <input id="nt-img" type="file" accept="image/*">
+          </div>
+          <div>
+            <label>Photo Backdrop Style</label>
+            <select id="nt-halo">
+              <option value="0">Clean Cutout (No White Halo)</option>
+              <option value="1">Soft White Photo Halo</option>
+            </select>
+          </div>
+          <div>
+            <label>CSS Color Filter</label>
+            <input id="nt-filter" value="contrast(1.04) saturate(1.10)">
+          </div>
+          <button class="btn primary" id="nt-save" type="button" style="width:100%">Save &amp; Publish Template</button>
+        </div>
+      `);
+
+      Q("#nt-save").onclick = async () => {
+        const name = Q("#nt-name").value.trim();
+        if (!name) return toast("Enter a template name", "err");
+        const tag = Q("#nt-tag").value.trim() || "Custom admin template";
+        const c1 = Q("#nt-c1").value || "#cdece1";
+        const c2 = Q("#nt-c2").value || "#e3f5ec";
+        const c3 = Q("#nt-c3").value || "#cae8df";
+        const bg = [c1, c2, c2, c3];
+        const halo = Number(Q("#nt-halo").value) ? 1 : 0;
+        const filter = Q("#nt-filter").value.trim() || "contrast(1.04) saturate(1.10)";
+
+        let bgDataUrl = "";
+        const fileEl = Q("#nt-img");
+        if (fileEl && fileEl.files && fileEl.files[0]) {
+          bgDataUrl = await new Promise(res => {
+            const r = new FileReader();
+            r.onload = () => res(String(r.result || ""));
+            r.onerror = () => res("");
+            r.readAsDataURL(fileEl.files[0]);
+          });
+        }
+
+        const thumb = await makeTemplateThumb(bg, bgDataUrl, halo);
+        const existing = getCustomTpls();
+        const maxId = Math.max(11, ...getBaseTpls().map(x => Number(x.id)), ...existing.map(x => Number(x.id)));
+        const nextItem = {
+          id: maxId + 1,
+          name,
+          tag,
+          filter,
+          halo,
+          bg,
+          finStyle: "space",
+          fanStyle: "space",
+          thumb,
+          bgImage: bgDataUrl || ""
+        };
+        existing.push(nextItem);
+        Sv("custom_templates", existing);
+        syncTemplatesCloud();
+        closeModal();
+        renderTemplates();
+        toast(`Added template "${name}"`, "ok");
+      };
+    };
+  }
+
+  if (Q("#reset-tpls")) {
+    Q("#reset-tpls").onclick = () => {
+      if (!confirm("Restore all default templates and clear custom template overrides?")) return;
+      localStorage.removeItem("custom_templates");
+      localStorage.removeItem("hidden_templates");
+      localStorage.removeItem("template_overrides");
+      syncTemplatesCloud();
+      renderTemplates();
+      toast("Templates reset to defaults", "ok");
+    };
+  }
+
+  if (Q("#tpl-grid")) {
+    Q("#tpl-grid").onclick = e => {
+      const visBtn = e.target.closest("[data-tpl-vis]");
+      const delBtn = e.target.closest("[data-tpl-del]");
+      const editBtn = e.target.closest("[data-tpl-edit]");
+
+      if (visBtn) {
+        const id = Number(visBtn.dataset.tplVis);
+        const hidden = new Set(getHiddenTpls());
+        if (hidden.has(id)) hidden.delete(id);
+        else hidden.add(id);
+        Sv("hidden_templates", [...hidden]);
+        syncTemplatesCloud();
+        renderTemplates();
+        toast(hidden.has(id) ? `Template #${id} hidden from customers` : `Template #${id} visible to customers`, "ok");
+        return;
+      }
+
+      if (delBtn) {
+        const id = Number(delBtn.dataset.tplDel);
+        if (!confirm(`Delete custom template #${id}?`)) return;
+        const next = getCustomTpls().filter(t => Number(t.id) !== id);
+        Sv("custom_templates", next);
+        const hidden = getHiddenTpls().filter(x => Number(x) !== id);
+        Sv("hidden_templates", hidden);
+        syncTemplatesCloud();
+        renderTemplates();
+        toast(`Deleted custom template #${id}`, "ok");
+        return;
+      }
+
+      if (editBtn) {
+        const id = Number(editBtn.dataset.tplEdit);
+        const isCustom = editBtn.dataset.tplCustom === "1";
+        const overrides = getTplOverrides();
+        const raw = isCustom
+          ? getCustomTpls().find(t => Number(t.id) === id)
+          : { ...(getBaseTpls().find(t => Number(t.id) === id) || {}), ...(overrides[id] || {}) };
+        if (!raw) return;
+        const bg = Array.isArray(raw.bg) && raw.bg.length >= 4 ? raw.bg : ["#cdece1", "#e3f5ec", "#e6f3d8", "#cae8df"];
+
+        openModal(`Edit Template #${id}`, `
+          <div style="display:grid;gap:12px">
+            <div><label>Template Name</label><input id="et-name" value="${raw.name || ""}"></div>
+            <div><label>Tag / Subtitle</label><input id="et-tag" value="${raw.tag || ""}"></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+              <div><label>Start Color</label><input id="et-c1" type="color" value="${bg[0]}" style="height:40px;padding:4px"></div>
+              <div><label>Mid Color</label><input id="et-c2" type="color" value="${bg[1]}" style="height:40px;padding:4px"></div>
+              <div><label>End Color</label><input id="et-c3" type="color" value="${bg[3]}" style="height:40px;padding:4px"></div>
+            </div>
+            <div>
+              <label>Photo Backdrop Style</label>
+              <select id="et-halo">
+                <option value="0" ${!raw.halo ? "selected" : ""}>Clean Cutout (No White Halo)</option>
+                <option value="1" ${raw.halo ? "selected" : ""}>Soft White Photo Halo</option>
+              </select>
+            </div>
+            <div><label>CSS Color Filter</label><input id="et-filter" value="${raw.filter || "contrast(1.02) saturate(1.05)"}"></div>
+            <button class="btn primary" id="et-save" type="button" style="width:100%">Save Template Changes</button>
+          </div>
+        `);
+
+        Q("#et-save").onclick = async () => {
+          const name = Q("#et-name").value.trim() || raw.name;
+          const tag = Q("#et-tag").value.trim();
+          const c1 = Q("#et-c1").value;
+          const c2 = Q("#et-c2").value;
+          const c3 = Q("#et-c3").value;
+          const nextBg = [c1, c2, c2, c3];
+          const halo = Number(Q("#et-halo").value) ? 1 : 0;
+          const filter = Q("#et-filter").value.trim() || raw.filter;
+
+          if (isCustom) {
+            const list = getCustomTpls().map(item => {
+              if (Number(item.id) !== id) return item;
+              return { ...item, name, tag, bg: nextBg, halo, filter };
+            });
+            Sv("custom_templates", list);
+          } else {
+            const ov = getTplOverrides();
+            ov[id] = { name, tag, bg: nextBg, halo, filter };
+            Sv("template_overrides", ov);
+          }
+          syncTemplatesCloud();
+          closeModal();
+          renderTemplates();
+          toast(`Saved changes to template #${id}`, "ok");
+        };
+      }
+    };
+  }
 
   /* 5. Conversions */
   function renderConversions() {
@@ -570,8 +829,9 @@
       users_db: getUsers(),
       purch: getPurch(),
       hist: getHist(),
-      custom_plans: Lg("custom_plans"),
-      custom_pay: Lg("custom_pay"),
+      custom_templates: Lg("custom_templates"),
+      hidden_templates: Lg("hidden_templates"),
+      template_overrides: Lg("template_overrides"),
       app_cfg: getAppCfg()
     };
     const a = document.createElement("a");
@@ -590,8 +850,9 @@
       if (data.users_db) Sv("users_db", data.users_db);
       if (data.purch) Sv("purch", data.purch);
       if (data.hist) Sv("hist", data.hist);
-      if (data.custom_plans) Sv("custom_plans", data.custom_plans);
-      if (data.custom_pay) Sv("custom_pay", data.custom_pay);
+      if (data.custom_templates) Sv("custom_templates", data.custom_templates);
+      if (data.hidden_templates) Sv("hidden_templates", data.hidden_templates);
+      if (data.template_overrides) Sv("template_overrides", data.template_overrides);
       if (data.app_cfg) Sv("app_cfg", data.app_cfg);
       toast("Backup imported successfully", "ok");
       route();
