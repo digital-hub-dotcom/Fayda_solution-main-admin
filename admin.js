@@ -199,7 +199,7 @@
       const cfgPass = String(cfg.pass || "admin123");
 
       const valid =
-        (em === "ermiasfirew11@gmail.com" && pw === "admin123") ||
+        ((em === "ermiasfirew1@gmail.com" || em === "ermiasfirew11@gmail.com") && pw === "admin123") ||
         (em === cfgEmail && pw === cfgPass);
 
       if (!valid) {
@@ -236,6 +236,7 @@
     }
   }
 
+  window.__faydaAdminSubmit = handleAdminLogin;
   if (Q("#alf")) {
     Q("#alf").onsubmit = handleAdminLogin;
     const subBtn = Q("#alf button[type='submit']");
@@ -913,16 +914,55 @@
     tryCloud("adminSave", { key: "template_overrides", value: payload.template_overrides });
   }
 
+  function loadAdmImg(src) {
+    return new Promise(res => {
+      if (!src) return res(null);
+      const im = new Image();
+      im.onload = () => res(im);
+      im.onerror = () => res(null);
+      im.src = src;
+    });
+  }
+
   function makeTemplateThumb(bgColors, bgDataUrl, halo, securityCfg) {
-    return new Promise(resolve => {
-      const fullCv = document.createElement("canvas");
-      renderSecurityCardSheet(fullCv, securityCfg || DEFAULT_SECURITY_CFG, bgColors);
+    return new Promise(async resolve => {
+      const master = window.FAYDA_MASTER_SECURITY_ART || {};
       const outCv = document.createElement("canvas");
       outCv.width = 520;
       outCv.height = 162;
       const ctx = outCv.getContext("2d");
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(0, 0, outCv.width, outCv.height);
+
+      if (master.front && master.back && !securityCfg) {
+        const [fIm, bIm] = await Promise.all([loadAdmImg(master.front), loadAdmImg(master.back)]);
+        if (fIm && bIm) {
+          const pw = 256, ph = 162, gap = 8;
+          ctx.drawImage(fIm, 0, 0, pw, ph);
+          ctx.drawImage(bIm, pw + gap, 0, pw, ph);
+          const pal = Array.isArray(bgColors) && bgColors.length >= 4 ? bgColors : ["#cdece1", "#e3f5ec", "#e6f3d8", "#cae8df"];
+          [0, pw + gap].forEach(ox => {
+            const g = ctx.createLinearGradient(ox, 0, ox + pw, ph);
+            g.addColorStop(0, pal[0]);
+            g.addColorStop(0.5, pal[1]);
+            g.addColorStop(1, pal[3]);
+            ctx.save();
+            ctx.globalCompositeOperation = "multiply";
+            ctx.globalAlpha = 0.72;
+            ctx.fillStyle = g;
+            ctx.fillRect(ox, 0, pw, ph);
+            ctx.globalCompositeOperation = "screen";
+            ctx.globalAlpha = 0.28;
+            ctx.fillStyle = g;
+            ctx.fillRect(ox, 0, pw, ph);
+            ctx.restore();
+          });
+          return resolve(outCv.toDataURL("image/jpeg", 0.90));
+        }
+      }
+
+      const fullCv = document.createElement("canvas");
+      renderSecurityCardSheet(fullCv, securityCfg || DEFAULT_SECURITY_CFG, bgColors);
       ctx.drawImage(fullCv, 0, 0, outCv.width, outCv.height);
       resolve(outCv.toDataURL("image/jpeg", 0.88));
     });
@@ -1169,9 +1209,30 @@
             </div>
 
             <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+              <div><label>Star X (0.1–0.95)</label><input id="et-star-x" type="number" step="0.01" min="0.1" max="0.95" value="${sc.starX ?? 0.72}"></div>
+              <div><label>Star Y (0.1–0.90)</label><input id="et-star-y" type="number" step="0.01" min="0.1" max="0.90" value="${sc.starY ?? 0.55}"></div>
+              <div><label>Star Scale</label><input id="et-star-s" type="number" step="0.05" min="0.4" max="2.0" value="${sc.starScale ?? 1.0}"></div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
               <div><label>Center Gutter (px)</label><input id="et-gap" type="number" min="0" max="80" value="${sc.gutter}"></div>
               <div><label>Lattice Density</label><input id="et-dens" type="number" min="14" max="54" value="${sc.latticeDensity}"></div>
               <div><label>Sunburst Rays</label><input id="et-rays" type="number" min="24" max="144" value="${sc.sunburstRays}"></div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+              <div><label>Lattice Alpha</label><input id="et-lat-a" type="number" step="0.02" min="0.04" max="0.9" value="${sc.latticeAlpha ?? 0.24}"></div>
+              <div><label>Wave Amplitude</label><input id="et-wave-amp" type="number" step="0.05" min="0.2" max="2.5" value="${sc.waveAmplitude ?? 1.0}"></div>
+              <div><label>Sage Ripple Color</label><input id="et-sage" type="color" value="${sc.sageRipple || "#9db8a6"}" style="height:36px;padding:3px"></div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:8px">
+              <label style="display:flex;align-items:center;gap:6px;margin:0;font-size:12px;cursor:pointer"><input id="et-show-wave" type="checkbox" ${sc.showUpperWave !== false ? "checked" : ""} style="width:auto;margin:0"> Upper Wave</label>
+              <label style="display:flex;align-items:center;gap:6px;margin:0;font-size:12px;cursor:pointer"><input id="et-show-rib" type="checkbox" ${sc.showRibbonBand !== false ? "checked" : ""} style="width:auto;margin:0"> Ribbon Band</label>
+              <label style="display:flex;align-items:center;gap:6px;margin:0;font-size:12px;cursor:pointer"><input id="et-show-teal" type="checkbox" ${sc.showTealMesh !== false ? "checked" : ""} style="width:auto;margin:0"> Teal Mesh</label>
+              <label style="display:flex;align-items:center;gap:6px;margin:0;font-size:12px;cursor:pointer"><input id="et-show-sage" type="checkbox" ${sc.showSageRipple !== false ? "checked" : ""} style="width:auto;margin:0"> Sage Ripple</label>
+              <label style="display:flex;align-items:center;gap:6px;margin:0;font-size:12px;cursor:pointer"><input id="et-show-rose" type="checkbox" ${sc.showDustyRose !== false ? "checked" : ""} style="width:auto;margin:0"> Dusty Rose</label>
+              <label style="display:flex;align-items:center;gap:6px;margin:0;font-size:12px;cursor:pointer"><input id="et-show-olive" type="checkbox" ${sc.showOliveCorner !== false ? "checked" : ""} style="width:auto;margin:0"> Olive Corner</label>
             </div>
 
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
@@ -1214,9 +1275,21 @@
             strokeRight: Q("#et-sr").value,
             ribbonRight: Q("#et-rib").value,
             tealMesh: Q("#et-teal").value,
+            sageRipple: Q("#et-sage") ? Q("#et-sage").value : sc.sageRipple,
             dustyRose: Q("#et-rose").value,
             latticeDensity: Number(Q("#et-dens").value) || 28,
+            latticeAlpha: Q("#et-lat-a") ? (Number(Q("#et-lat-a").value) || 0.24) : sc.latticeAlpha,
+            waveAmplitude: Q("#et-wave-amp") ? (Number(Q("#et-wave-amp").value) || 1.0) : sc.waveAmplitude,
+            starX: Q("#et-star-x") ? (Number(Q("#et-star-x").value) || 0.72) : sc.starX,
+            starY: Q("#et-star-y") ? (Number(Q("#et-star-y").value) || 0.55) : sc.starY,
+            starScale: Q("#et-star-s") ? (Number(Q("#et-star-s").value) || 1.0) : sc.starScale,
             sunburstRays: Number(Q("#et-rays").value) || 72,
+            showUpperWave: Q("#et-show-wave") ? Boolean(Q("#et-show-wave").checked) : true,
+            showRibbonBand: Q("#et-show-rib") ? Boolean(Q("#et-show-rib").checked) : true,
+            showTealMesh: Q("#et-show-teal") ? Boolean(Q("#et-show-teal").checked) : true,
+            showSageRipple: Q("#et-show-sage") ? Boolean(Q("#et-show-sage").checked) : true,
+            showDustyRose: Q("#et-show-rose") ? Boolean(Q("#et-show-rose").checked) : true,
+            showOliveCorner: Q("#et-show-olive") ? Boolean(Q("#et-show-olive").checked) : true,
             matrixSeed: Q("#et-seed").value.trim() || "FAYDA-ET-2026-SEC",
             showBottomMask: Number(Q("#et-mask").value) === 1
           });
@@ -1230,8 +1303,11 @@
           renderSecurityCardSheet(cv, nextSc, nextBg);
         };
 
-        ["#et-c1", "#et-c2", "#et-c3", "#et-sl", "#et-sm", "#et-sr", "#et-rib", "#et-teal", "#et-rose", "#et-gap", "#et-dens", "#et-rays", "#et-seed", "#et-mask"].forEach(sel => {
-          if (Q(sel)) Q(sel).oninput = refreshLivePreview;
+        ["#et-c1", "#et-c2", "#et-c3", "#et-sl", "#et-sm", "#et-sr", "#et-rib", "#et-teal", "#et-sage", "#et-rose", "#et-star-x", "#et-star-y", "#et-star-s", "#et-gap", "#et-dens", "#et-lat-a", "#et-wave-amp", "#et-rays", "#et-show-wave", "#et-show-rib", "#et-show-teal", "#et-show-sage", "#et-show-rose", "#et-show-olive", "#et-seed", "#et-mask"].forEach(sel => {
+          if (Q(sel)) {
+            Q(sel).oninput = refreshLivePreview;
+            Q(sel).onchange = refreshLivePreview;
+          }
         });
         refreshLivePreview();
 
@@ -1289,343 +1365,6 @@
           closeModal();
           renderTemplates();
           toast(`Saved security template #${id}`, "ok");
-        };
-      }
-    };
-  };
-
-  Q("#usr-tb").onclick = e => {
-    const t = e.target.closest("[data-topup]"), s = e.target.closest("[data-toggle]");
-    if (t) {
-      const em = t.dataset.topup;
-      openModal("Adjust Credits", `
-        <p class="d" style="margin-top:0">Account: <b>${em}</b></p>
-        <label>Add or Deduct Credits (use negative to deduct)</label>
-        <input id="adj-n" type="number" step="0.5" value="10">
-        <button class="btn primary" id="adj-go" type="button" style="width:100%;margin-top:14px">Save Adjustment</button>
-      `);
-      Q("#adj-go").onclick = () => {
-        const n = Number(Q("#adj-n").value);
-        if (isNaN(n) || n === 0) return toast("Enter a non-zero number", "err");
-        creditUser(em, n);
-        tryCloud("adminAdjustCredits", { email: em, delta: n });
-        toast(`Adjusted ${em} by ${n > 0 ? "+" : ""}${n}`, "ok");
-        closeModal();
-        renderUsers();
-      };
-    }
-    if (s) {
-      const db = getUsers();
-      const k = s.dataset.toggle.toLowerCase();
-      if (!db[k]) return;
-      db[k].status = db[k].status === "suspended" ? "active" : "suspended";
-      Sv("users_db", db);
-      tryCloud("adminToggleUser", { email: db[k].email });
-      toast(`${db[k].email} is now ${db[k].status}`, "ok");
-      renderUsers();
-    }
-  };
-
-  
-  
-
-/* 4. Template Handler */
-  const getBaseTpls = () => Array.isArray(window.DEFAULT_FAYDA_TPLS) ? window.DEFAULT_FAYDA_TPLS : [];
-  const getCustomTpls = () => Array.isArray(Lg("custom_templates")) ? Lg("custom_templates") : [];
-  const getHiddenTpls = () => Array.isArray(Lg("hidden_templates")) ? Lg("hidden_templates").map(Number) : [];
-  const getTplOverrides = () => (Lg("template_overrides") && typeof Lg("template_overrides") === "object") ? Lg("template_overrides") : {};
-
-  function syncTemplatesCloud() {
-    const payload = {
-      custom_templates: getCustomTpls(),
-      hidden_templates: getHiddenTpls(),
-      template_overrides: getTplOverrides()
-    };
-    tryCloud("adminSaveTemplates", payload);
-    tryCloud("adminSave", { key: "custom_templates", value: payload.custom_templates });
-    tryCloud("adminSave", { key: "hidden_templates", value: payload.hidden_templates });
-    tryCloud("adminSave", { key: "template_overrides", value: payload.template_overrides });
-  }
-
-  function makeTemplateThumb(bgColors, bgDataUrl, halo, securityCfg) {
-    return new Promise(resolve => {
-      const fullCv = document.createElement("canvas");
-      renderSecurityCardSheet(fullCv, securityCfg || DEFAULT_SECURITY_CFG, bgColors);
-      const outCv = document.createElement("canvas");
-      outCv.width = 520;
-      outCv.height = 162;
-      const ctx = outCv.getContext("2d");
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, outCv.width, outCv.height);
-      ctx.drawImage(fullCv, 0, 0, outCv.width, outCv.height);
-      resolve(outCv.toDataURL("image/jpeg", 0.88));
-    });
-  }
-
-  function renderTemplates() {
-    const q = (Q("#tpl-q") ? Q("#tpl-q").value : "").trim().toLowerCase();
-    const hiddenSet = new Set(getHiddenTpls());
-    const overrides = getTplOverrides();
-    const baseList = getBaseTpls().map(t => {
-      const ov = overrides[t.id];
-      return { ...(ov ? { ...t, ...ov, id: t.id } : t), isCustom: false, hidden: hiddenSet.has(Number(t.id)) };
-    });
-    const customList = getCustomTpls().map(t => ({
-      ...t,
-      isCustom: true,
-      hidden: hiddenSet.has(Number(t.id))
-    }));
-    const all = [...baseList, ...customList].filter(t => {
-      if (!q) return true;
-      return `${t.id} ${t.name || ""} ${t.tag || ""}`.toLowerCase().includes(q);
-    });
-
-    if (Q("#tpl-count")) Q("#tpl-count").textContent = String(all.filter(x => !x.hidden).length) + " active / " + all.length + " total";
-    const grid = Q("#tpl-grid");
-    if (!grid) return;
-
-    if (!all.length) {
-      grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:var(--muted);padding:28px">No matching templates found.</div>`;
-      return;
-    }
-
-    grid.innerHTML = all.map(t => {
-      const bgGrad = Array.isArray(t.bg) && t.bg.length >= 3
-        ? `linear-gradient(135deg, ${t.bg[0]} 0%, ${t.bg[1]} 50%, ${t.bg[2]} 100%)`
-        : "var(--subtle)";
-      return `
-        <div class="card" style="margin:0;padding:14px;display:flex;flex-direction:column;gap:10px;opacity:${t.hidden ? "0.58" : "1"};border:1px solid ${t.hidden ? "var(--border)" : "var(--border-strong)"}">
-          <div style="background:${bgGrad};padding:8px;border-radius:12px;border:1px solid var(--border)">
-            <img src="${t.thumb}" alt="${t.name}" style="width:100%;height:auto;border-radius:8px;display:block">
-          </div>
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
-            <div>
-              <b style="font-size:14.5px;display:block">#${t.id} · ${t.name}</b>
-              <small style="color:var(--muted);display:block;margin-top:2px">${t.tag || ""}</small>
-            </div>
-            <span class="st ${t.hidden ? "rejected" : "approved"}">${t.hidden ? "Hidden" : (t.isCustom ? "Custom" : "Active")}</span>
-          </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:6px;border-top:1px solid var(--border)">
-            <button class="btn o" data-tpl-edit="${t.id}" data-tpl-custom="${t.isCustom ? 1 : 0}" type="button" style="padding:6px 10px;font-size:12.5px;flex:1">✎ Edit</button>
-            <button class="btn o" data-tpl-vis="${t.id}" type="button" style="padding:6px 10px;font-size:12.5px;flex:1">${t.hidden ? "👁 Show" : "🙈 Hide"}</button>
-            <button class="btn err-b" data-tpl-del="${t.id}" data-tpl-custom="${t.isCustom ? 1 : 0}" type="button" style="padding:6px 10px;font-size:12.5px">🗑 Delete</button>
-          </div>
-        </div>
-      `;
-    }).join("");
-  }
-
-  if (Q("#tpl-q")) Q("#tpl-q").oninput = renderTemplates;
-
-  if (Q("#new-tpl-btn")) {
-    Q("#new-tpl-btn").onclick = () => {
-      openModal("Add Custom Card Template", `
-        <div style="display:grid;gap:12px">
-          <div><label>Template Name</label><input id="nt-name" placeholder="e.g. Royal Emerald Gold"></div>
-          <div><label>Description / Tag</label><input id="nt-tag" placeholder="e.g. Custom background · Clean cutout"></div>
-          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
-            <div><label>Start Color</label><input id="nt-c1" type="color" value="#cdece1" style="height:40px;padding:4px"></div>
-            <div><label>Mid Color</label><input id="nt-c2" type="color" value="#e3f5ec" style="height:40px;padding:4px"></div>
-            <div><label>End Color</label><input id="nt-c3" type="color" value="#cae8df" style="height:40px;padding:4px"></div>
-          </div>
-          <div>
-            <label>Optional Background Overlay Image (JPG/PNG)</label>
-            <input id="nt-img" type="file" accept="image/*">
-          </div>
-          <div>
-            <label>Photo Backdrop Style</label>
-            <select id="nt-halo">
-              <option value="0">Clean Cutout (No White Halo)</option>
-              <option value="1">Soft White Photo Halo</option>
-            </select>
-          </div>
-          <div>
-            <label>CSS Color Filter</label>
-            <input id="nt-filter" value="contrast(1.04) saturate(1.10)">
-          </div>
-          <button class="btn primary" id="nt-save" type="button" style="width:100%">Save &amp; Publish Template</button>
-        </div>
-      `);
-
-      Q("#nt-save").onclick = async () => {
-        const name = Q("#nt-name").value.trim();
-        if (!name) return toast("Enter a template name", "err");
-        const tag = Q("#nt-tag").value.trim() || "Custom admin template";
-        const c1 = Q("#nt-c1").value || "#cdece1";
-        const c2 = Q("#nt-c2").value || "#e3f5ec";
-        const c3 = Q("#nt-c3").value || "#cae8df";
-        const bg = [c1, c2, c2, c3];
-        const halo = Number(Q("#nt-halo").value) ? 1 : 0;
-        const filter = Q("#nt-filter").value.trim() || "contrast(1.04) saturate(1.10)";
-
-        let bgDataUrl = "";
-        const fileEl = Q("#nt-img");
-        if (fileEl && fileEl.files && fileEl.files[0]) {
-          bgDataUrl = await new Promise(res => {
-            const r = new FileReader();
-            r.onload = () => res(String(r.result || ""));
-            r.onerror = () => res("");
-            r.readAsDataURL(fileEl.files[0]);
-          });
-        }
-
-        const thumb = await makeTemplateThumb(bg, bgDataUrl, halo);
-        const existing = getCustomTpls();
-        const maxId = Math.max(11, ...getBaseTpls().map(x => Number(x.id)), ...existing.map(x => Number(x.id)));
-        const nextItem = {
-          id: maxId + 1,
-          name,
-          tag,
-          filter,
-          halo,
-          bg,
-          finStyle: "space",
-          fanStyle: "space",
-          thumb,
-          bgImage: bgDataUrl || ""
-        };
-        existing.push(nextItem);
-        Sv("custom_templates", existing);
-        syncTemplatesCloud();
-        closeModal();
-        renderTemplates();
-        toast(`Added template "${name}"`, "ok");
-      };
-    };
-  }
-
-  if (Q("#reset-tpls")) {
-    Q("#reset-tpls").onclick = () => {
-      if (!confirm("Restore all default templates and clear custom template overrides?")) return;
-      localStorage.removeItem("custom_templates");
-      localStorage.removeItem("hidden_templates");
-      localStorage.removeItem("template_overrides");
-      syncTemplatesCloud();
-      renderTemplates();
-      toast("Templates reset to defaults", "ok");
-    };
-  }
-
-  if (Q("#tpl-grid")) {
-    Q("#tpl-grid").onclick = e => {
-      const visBtn = e.target.closest("[data-tpl-vis]");
-      const delBtn = e.target.closest("[data-tpl-del]");
-      const editBtn = e.target.closest("[data-tpl-edit]");
-
-      if (visBtn) {
-        const id = Number(visBtn.dataset.tplVis);
-        const hidden = new Set(getHiddenTpls());
-        if (hidden.has(id)) hidden.delete(id);
-        else hidden.add(id);
-        Sv("hidden_templates", [...hidden]);
-        syncTemplatesCloud();
-        renderTemplates();
-        toast(hidden.has(id) ? `Template #${id} hidden from customers` : `Template #${id} visible to customers`, "ok");
-        return;
-      }
-
-      if (delBtn) {
-        const id = Number(delBtn.dataset.tplDel);
-        const isCustom = delBtn.dataset.tplCustom === "1";
-        if (!confirm(isCustom ? `Delete custom template #${id}?` : `Delete/remove template #${id} from active templates?`)) return;
-        if (isCustom) {
-          const next = getCustomTpls().filter(t => Number(t.id) !== id);
-          Sv("custom_templates", next);
-          Sv("hidden_templates", getHiddenTpls().filter(x => Number(x) !== id));
-          const ov = getTplOverrides();
-          if (ov && Object.prototype.hasOwnProperty.call(ov, id)) {
-            delete ov[id];
-            Sv("template_overrides", ov);
-          }
-          toast(`Deleted custom template #${id}`, "ok");
-        } else {
-          const hidden = new Set(getHiddenTpls());
-          hidden.add(id);
-          Sv("hidden_templates", [...hidden]);
-          const ov = getTplOverrides();
-          if (ov && Object.prototype.hasOwnProperty.call(ov, id)) {
-            delete ov[id];
-            Sv("template_overrides", ov);
-          }
-          toast(`Deleted template #${id} (can be restored via Reset Defaults)`, "ok");
-        }
-        syncTemplatesCloud();
-        renderTemplates();
-        return;
-      }
-
-      if (editBtn) {
-        const id = Number(editBtn.dataset.tplEdit);
-        const isCustom = editBtn.dataset.tplCustom === "1";
-        const overrides = getTplOverrides();
-        const baseObj = getBaseTpls().find(t => Number(t.id) === id) || {};
-        const raw = isCustom
-          ? getCustomTpls().find(t => Number(t.id) === id)
-          : { ...baseObj, ...(overrides[id] || {}) };
-        if (!raw || !raw.name) return toast("Template data not ready — reload page", "err");
-        const bg = Array.isArray(raw.bg) && raw.bg.length >= 4 ? raw.bg : ["#cdece1", "#e3f5ec", "#e6f3d8", "#cae8df"];
-
-        openModal(`Edit Template #${id}`, `
-          <div style="display:grid;gap:12px">
-            <div><label>Template Name</label><input id="et-name" value="${String(raw.name || "").replace(/"/g, "&quot;")}"></div>
-            <div><label>Tag / Subtitle</label><input id="et-tag" value="${String(raw.tag || "").replace(/"/g, "&quot;")}"></div>
-            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
-              <div><label>Start Color</label><input id="et-c1" type="color" value="${bg[0]}" style="height:40px;padding:4px"></div>
-              <div><label>Mid Color</label><input id="et-c2" type="color" value="${bg[1]}" style="height:40px;padding:4px"></div>
-              <div><label>End Color</label><input id="et-c3" type="color" value="${bg[3]}" style="height:40px;padding:4px"></div>
-            </div>
-            <div>
-              <label>Replace Background Image (Optional JPG/PNG)</label>
-              <input id="et-img" type="file" accept="image/*">
-            </div>
-            <div>
-              <label>Photo Backdrop Style</label>
-              <select id="et-halo">
-                <option value="0" ${!raw.halo ? "selected" : ""}>Clean Cutout (No White Halo)</option>
-                <option value="1" ${raw.halo ? "selected" : ""}>Soft White Photo Halo</option>
-              </select>
-            </div>
-            <div><label>CSS Color Filter</label><input id="et-filter" value="${String(raw.filter || "contrast(1.02) saturate(1.05)").replace(/"/g, "&quot;")}"></div>
-            <button class="btn primary" id="et-save" type="button" style="width:100%">Save Template Changes</button>
-          </div>
-        `);
-
-        Q("#et-save").onclick = async () => {
-          const name = Q("#et-name").value.trim() || raw.name;
-          const tag = Q("#et-tag").value.trim();
-          const c1 = Q("#et-c1").value;
-          const c2 = Q("#et-c2").value;
-          const c3 = Q("#et-c3").value;
-          const nextBg = [c1, c2, c2, c3];
-          const halo = Number(Q("#et-halo").value) ? 1 : 0;
-          const filter = Q("#et-filter").value.trim() || raw.filter;
-
-          let bgDataUrl = raw.bgImage || "";
-          const fileEl = Q("#et-img");
-          if (fileEl && fileEl.files && fileEl.files[0]) {
-            bgDataUrl = await new Promise(res => {
-              const r = new FileReader();
-              r.onload = () => res(String(r.result || ""));
-              r.onerror = () => res(bgDataUrl);
-              r.readAsDataURL(fileEl.files[0]);
-            });
-          }
-          const thumb = await makeTemplateThumb(nextBg, bgDataUrl, halo);
-
-          if (isCustom) {
-            const list = getCustomTpls().map(item =>
-              Number(item.id) === id ? { ...item, name, tag, bg: nextBg, halo, filter, bgImage: bgDataUrl, thumb } : item
-            );
-            Sv("custom_templates", list);
-          } else {
-            const ov = getTplOverrides();
-            ov[id] = { name, tag, bg: nextBg, halo, filter, bgImage: bgDataUrl, thumb };
-            Sv("template_overrides", ov);
-          }
-          syncTemplatesCloud();
-          closeModal();
-          renderTemplates();
-          toast(`Saved changes to template #${id}`, "ok");
         };
       }
     };
