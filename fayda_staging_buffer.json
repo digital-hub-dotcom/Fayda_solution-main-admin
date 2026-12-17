@@ -1,7 +1,7 @@
 {
-  "version": "218",
+  "version": "224",
   "status": "staged_for_template_mapping",
-  "createdAt": "2026-12-17T00:11:00+03:00",
+  "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
     "referenceWidth": 1000,
     "referenceHeight": 624,
@@ -30,8 +30,8 @@
     "zone": "Arsi",
     "woreda_am": "ሱዴ",
     "woreda": "Sude",
-    "id_number": "8271 9768 0934",
-    "serial_number": "31968248",
+    "id_number": "8271-9768-0934",
+    "serial_number": "32683971",
     "qr_data": ""
   },
   "templateCoordinateMap": {
@@ -175,8 +175,9 @@
     }
   },
   "inputSources": {
-    "front": "1000075551.png",
-    "back": "1000075553.png",
-    "profile": "1000075555.png"
-  }
+    "front": "1000075551_3.png",
+    "back": "1000075553_3.png",
+    "profile": "1000075555_3.png"
+  },
+  "referenceOutput": "1000075700_2.jpg"
 }
