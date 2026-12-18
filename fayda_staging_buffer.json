@@ -1,5 +1,5 @@
 {
-  "version": "299",
+  "version": "300",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -39,7 +39,7 @@
       "full_name_am": {
         "x": 398,
         "y": 184,
-        "size": 25.5,
+        "size": 24.5,
         "weight": "800",
         "align": "left",
         "maxW": 520
@@ -47,7 +47,7 @@
       "full_name_en": {
         "x": 398,
         "y": 217,
-        "size": 26.5,
+        "size": 25.5,
         "weight": "800",
         "align": "left",
         "maxW": 520
@@ -141,7 +141,7 @@
         "size": 25.5,
         "weight": "800",
         "align": "left",
-        "maxW": 560,
+        "maxW": 580,
         "stepAm": 30,
         "stepEn": 38
       },
