@@ -1,5 +1,5 @@
 {
-  "version": "347",
+  "version": "349",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -191,7 +191,7 @@
       "fayda_amharic_gold_tan": "#9B7B43"
     },
     "field_labels_terracotta_ochre": "#8C6D3F",
-    "field_labels_description": "Warm olive-brown / khaki-bronze (#8C6D3F) for all field labels and antique gold-bronze (#9B7B43) for the ፋይዳ watermark",
+    "field_labels_description": "Warm olive-brown / khaki-bronze (#8C6D3F) for ALL field labels (Front & Back, incl. Date of Issue & Phone Number) and antique olive-gold (#9B7B43) for the ፋይዳ watermark",
     "primary_text_and_barcode_charcoal": "#1A1E22",
     "logo_accent_navy_blue": "#0E3A5D",
     "field_labels_applied_to_canvas_var": "lc & OLIVE"
