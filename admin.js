@@ -1479,3 +1479,83 @@
 
   route();
 })();
+
+
+/* ---------- v342: Admin Star Visibility / Brightness Control ---------- */
+(function() {
+  if (typeof window === "undefined" || typeof document === "undefined") return;
+  function getStoredStarPct() {
+    try {
+      const cfg = JSON.parse(localStorage.getItem("app_cfg") || "null");
+      if (cfg && cfg.starOpacity !== undefined && Number.isFinite(Number(cfg.starOpacity))) {
+        return Math.round(Math.max(0, Math.min(1, Number(cfg.starOpacity))) * 100);
+      }
+      const raw = localStorage.getItem("fayda_star_opacity");
+      if (raw !== null && Number.isFinite(Number(raw))) {
+        return Math.round(Math.max(0, Math.min(1, Number(raw))) * 100);
+      }
+    } catch (_) {}
+    return 100;
+  }
+  function saveStarPct(pct, btn) {
+    const val = +(Math.max(0, Math.min(100, Number(pct))) / 100).toFixed(2);
+    try {
+      const cfg = JSON.parse(localStorage.getItem("app_cfg") || "{}") || {};
+      cfg.starOpacity = val;
+      localStorage.setItem("app_cfg", JSON.stringify(cfg));
+      localStorage.setItem("fayda_star_opacity", String(val));
+    } catch (_) {}
+    if (window.FaydaBridge && typeof window.FaydaBridge.call === "function") {
+      let token = null;
+      try { token = (JSON.parse(localStorage.getItem("user") || "null") || {}).token; } catch (_) {}
+      if (token) {
+        window.FaydaBridge.call("adminSave", { key: "star_opacity", value: val, token }).catch(() => {});
+      }
+    }
+    if (btn) {
+      const prev = btn.textContent;
+      btn.textContent = "Saved (" + Math.round(val * 100) + "%)";
+      setTimeout(() => { btn.textContent = prev; }, 1600);
+    }
+  }
+  function mountAdminStarControl() {
+    if (document.getElementById("fayda-admin-star-ctrl")) return;
+    const host = document.querySelector("main, .main, .content, .container") || document.body;
+    if (!host) return;
+    const card = document.createElement("div");
+    card.id = "fayda-admin-star-ctrl";
+    card.style.cssText = "background:#ffffff;color:#111111;border:1px solid #d1d5db;border-radius:10px;padding:16px;margin:16px 0;font-family:system-ui,sans-serif;max-width:460px;";
+    const pct = getStoredStarPct();
+    card.innerHTML =
+      '<div style="font-weight:700;font-size:15px;margin-bottom:6px;">Template Star Visibility & Brightness</div>' +
+      '<div style="font-size:13px;color:#4b5563;margin-bottom:10px;">Dim or brighten the Ethiopian star watermark on the front ID template (0% = hidden, 100% = brightest).</div>' +
+      '<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">' +
+      '  <span style="font-size:12px;">Dim</span>' +
+      '  <input id="fayda-star-slider" type="range" min="0" max="100" step="5" value="' + pct + '" style="flex:1;" />' +
+      '  <span id="fayda-star-val" style="font-weight:700;font-size:13px;min-width:38px;text-align:right;">' + pct + '%</span>' +
+      '  <span style="font-size:12px;">Bright</span>' +
+      '</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+      '  <button type="button" id="fayda-star-dim" style="padding:6px 12px;border:1px solid #111;border-radius:6px;background:#fff;color:#111;cursor:pointer;">Dim (35%)</button>' +
+      '  <button type="button" id="fayda-star-mid" style="padding:6px 12px;border:1px solid #111;border-radius:6px;background:#fff;color:#111;cursor:pointer;">Medium (70%)</button>' +
+      '  <button type="button" id="fayda-star-bright" style="padding:6px 12px;border:1px solid #111;border-radius:6px;background:#111;color:#fff;cursor:pointer;">Bright (100%)</button>' +
+      '  <button type="button" id="fayda-star-save" style="padding:6px 12px;border:1px solid #15803d;border-radius:6px;background:#15803d;color:#fff;cursor:pointer;font-weight:600;">Save Star Setting</button>' +
+      '</div>';
+    host.insertBefore(card, host.firstChild);
+
+    const slider = document.getElementById("fayda-star-slider");
+    const valLbl = document.getElementById("fayda-star-val");
+    const saveBtn = document.getElementById("fayda-star-save");
+    const sync = (v) => { slider.value = v; valLbl.textContent = v + "%"; };
+    slider.addEventListener("input", () => sync(slider.value));
+    document.getElementById("fayda-star-dim").addEventListener("click", () => { sync(35); saveStarPct(35, saveBtn); });
+    document.getElementById("fayda-star-mid").addEventListener("click", () => { sync(70); saveStarPct(70, saveBtn); });
+    document.getElementById("fayda-star-bright").addEventListener("click", () => { sync(100); saveStarPct(100, saveBtn); });
+    saveBtn.addEventListener("click", () => saveStarPct(slider.value, saveBtn));
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", mountAdminStarControl);
+  } else {
+    mountAdminStarControl();
+  }
+})();

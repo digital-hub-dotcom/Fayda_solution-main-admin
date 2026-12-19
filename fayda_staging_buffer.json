@@ -1,5 +1,5 @@
 {
-  "version": "339",
+  "version": "342",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -179,5 +179,25 @@
     "back": "1000075553_3.png",
     "profile": "1000075555_3.png"
   },
-  "referenceOutput": "1000075700_2.jpg"
+  "referenceOutput": "1000075700_2.jpg",
+  "colorPalette": {
+    "background_guilloche": {
+      "mint_green": "#D8F0E5",
+      "soft_yellow": "#F7F0C6",
+      "light_cyan_blue": "#CFEAF0"
+    },
+    "emblem_and_watermark": {
+      "star_outline_light_green": "#9BCBA8",
+      "fayda_amharic_gold_tan": "#C2A35D"
+    },
+    "field_labels_terracotta_ochre": "#A85D2F",
+    "primary_text_and_barcode_charcoal": "#1A1E22",
+    "logo_accent_navy_blue": "#0E3A5D"
+  },
+  "starVisibility": {
+    "defaultOpacity": 1.0,
+    "minOpacity": 0.0,
+    "maxOpacity": 1.0,
+    "adminControlKey": "star_opacity"
+  }
 }
