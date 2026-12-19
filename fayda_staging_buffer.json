@@ -1,5 +1,5 @@
 {
-  "version": "352",
+  "version": "354",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -229,8 +229,10 @@
   },
   "faydaGlassEffect": {
     "enabled": true,
-    "helper": "window.faydaDrawShiningGlassFayda",
+    "helper": "window.faydaDrawExactMark",
+    "fallbackHelper": "window.faydaDrawShiningGlassFayda",
     "baseColor": "#B45E2A",
-    "style": "diagonal-specular-glass-sheen"
+    "style": "exact-vector-marks-with-diagonal-glass-sheen",
+    "faOuterArcFixed": true
   }
 }
