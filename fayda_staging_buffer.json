@@ -1,5 +1,5 @@
 {
-  "version": "354",
+  "version": "355",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -233,6 +233,7 @@
     "fallbackHelper": "window.faydaDrawShiningGlassFayda",
     "baseColor": "#B45E2A",
     "style": "exact-vector-marks-with-diagonal-glass-sheen",
-    "faOuterArcFixed": true
+    "faOuterArcFixed": true,
+    "referenceScreenshot": "image_ae1781.jpg"
   }
 }
