@@ -1,5 +1,5 @@
 {
-  "version": "342",
+  "version": "347",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -182,22 +182,49 @@
   "referenceOutput": "1000075700_2.jpg",
   "colorPalette": {
     "background_guilloche": {
-      "mint_green": "#D8F0E5",
-      "soft_yellow": "#F7F0C6",
-      "light_cyan_blue": "#CFEAF0"
+      "mint_green": "#B8EFE0",
+      "pale_aqua_lime": "#E0F5C8",
+      "gradient_range": "#B8EFE0 to #E0F5C8"
     },
     "emblem_and_watermark": {
       "star_outline_light_green": "#9BCBA8",
-      "fayda_amharic_gold_tan": "#C2A35D"
+      "fayda_amharic_gold_tan": "#9B7B43"
     },
-    "field_labels_terracotta_ochre": "#A85D2F",
+    "field_labels_terracotta_ochre": "#8C6D3F",
+    "field_labels_description": "Warm olive-brown / khaki-bronze (#8C6D3F) for all field labels and antique gold-bronze (#9B7B43) for the ፋይዳ watermark",
     "primary_text_and_barcode_charcoal": "#1A1E22",
-    "logo_accent_navy_blue": "#0E3A5D"
+    "logo_accent_navy_blue": "#0E3A5D",
+    "field_labels_applied_to_canvas_var": "lc & OLIVE"
   },
   "starVisibility": {
     "defaultOpacity": 1.0,
     "minOpacity": 0.0,
     "maxOpacity": 1.0,
     "adminControlKey": "star_opacity"
+  },
+  "telebirrVerification": {
+    "beneficiaryName": "Ermias",
+    "accounts": [
+      "0920889688",
+      "0902682361"
+    ],
+    "maskedPatterns": [
+      "2519****9688",
+      "2519****2361"
+    ],
+    "acceptsFullSmsAndReceiptCode": true,
+    "receiptBaseUrl": "https://transactioninfo.ethiotelecom.et/receipt/"
+  },
+  "adminVault": {
+    "table": "public.fayda_admin_secrets",
+    "setRpc": "fayda_admin_set_secret",
+    "listRpc": "fayda_admin_list_secrets",
+    "supportedPresets": [
+      "BIRRVERIFY_API_KEY",
+      "CHECK_ET_API_KEY",
+      "CHEKI_RELAY_URL",
+      "FAYDA_OIDC_CLIENT_ID",
+      "FAYDA_OIDC_PRIVATE_KEY_JWK"
+    ]
   }
 }

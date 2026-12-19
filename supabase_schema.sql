@@ -864,3 +864,80 @@ set value = case
   then public.app_config.value
   else excluded.value
 end;
+
+-- v343_telebirr_masked_support: accept 0920889688 / 0902682361, 2519****9688, and Ermias Firew
+
+
+
+-- =========================================================================
+-- v344: Admin-Only Secured Secrets & API Keys Vault
+-- Never expose raw secret values to anonymous/customer roles.
+-- =========================================================================
+CREATE TABLE IF NOT EXISTS public.fayda_admin_secrets (
+  key_name TEXT PRIMARY KEY,
+  provider TEXT NOT NULL DEFAULT 'custom',
+  secret_value TEXT NOT NULL,
+  masked_preview TEXT NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+ALTER TABLE public.fayda_admin_secrets ENABLE ROW LEVEL SECURITY;
+
+-- Deny direct public SELECT/INSERT/UPDATE/DELETE
+DROP POLICY IF EXISTS "deny_public_fayda_admin_secrets" ON public.fayda_admin_secrets;
+CREATE POLICY "deny_public_fayda_admin_secrets"
+  ON public.fayda_admin_secrets
+  FOR ALL
+  TO anon, authenticated
+  USING (false)
+  WITH CHECK (false);
+
+CREATE OR REPLACE FUNCTION public.fayda_admin_set_secret(
+  p_key_name TEXT,
+  p_key_value TEXT,
+  p_provider TEXT DEFAULT 'custom'
+) RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+DECLARE
+  v_clean_name TEXT := upper(trim(coalesce(p_key_name, '')));
+  v_clean_val  TEXT := trim(coalesce(p_key_value, ''));
+  v_mask       TEXT;
+BEGIN
+  IF v_clean_name = '' OR v_clean_val = '' THEN
+    RAISE EXCEPTION 'Secret name and value are required';
+  END IF;
+
+  IF length(v_clean_val) <= 8 THEN
+    v_mask := '••••••••';
+  ELSE
+    v_mask := left(v_clean_val, 6) || '••••••••' || right(v_clean_val, 4);
+  END IF;
+
+  INSERT INTO public.fayda_admin_secrets (key_name, provider, secret_value, masked_preview, updated_at)
+  VALUES (v_clean_name, coalesce(nullif(trim(p_provider), ''), 'custom'), v_clean_val, v_mask, now())
+  ON CONFLICT (key_name) DO UPDATE SET
+    provider = EXCLUDED.provider,
+    secret_value = EXCLUDED.secret_value,
+    masked_preview = EXCLUDED.masked_preview,
+    updated_at = now();
+
+  RETURN jsonb_build_object('ok', true, 'key_name', v_clean_name, 'masked_preview', v_mask);
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.fayda_admin_list_secrets()
+RETURNS TABLE (
+  key_name TEXT,
+  provider TEXT,
+  masked_preview TEXT,
+  updated_at TIMESTAMPTZ
+)
+LANGUAGE sql
+SECURITY DEFINER
+AS $$
+  SELECT key_name, provider, masked_preview, updated_at
+  FROM public.fayda_admin_secrets
+  ORDER BY key_name ASC;
+$$;

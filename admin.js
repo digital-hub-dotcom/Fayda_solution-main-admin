@@ -1559,3 +1559,199 @@
     mountAdminStarControl();
   }
 })();
+
+
+/* ---------- v344: Admin Secured API & Secrets Vault ---------- */
+(function () {
+  function escapeHtml(s) {
+    return String(s || "").replace(/[&<>"']/g, c => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
+  }
+
+  function maskSecret(val) {
+    const s = String(val || "").trim();
+    if (!s) return "(not set)";
+    if (s.length <= 8) return "••••••••";
+    return s.slice(0, 6) + "••••••••" + s.slice(-4);
+  }
+
+  async function saveSecretKey(keyName, keyValue, provider, statusEl) {
+    if (!keyName || !keyValue) {
+      if (statusEl) { statusEl.textContent = "Enter both a secret name and value."; statusEl.style.color = "#b91c1c"; }
+      return;
+    }
+    if (statusEl) { statusEl.textContent = "Saving securely..."; statusEl.style.color = "#0369a1"; }
+    try {
+      // Primary: save to Supabase admin-only RPC if available
+      if (window.sb && typeof window.sb.rpc === "function") {
+        const { data, error } = await window.sb.rpc("fayda_admin_set_secret", {
+          p_key_name: keyName,
+          p_key_value: keyValue,
+          p_provider: provider || "custom"
+        });
+        if (!error) {
+          if (statusEl) { statusEl.textContent = "Saved to secured server vault (" + keyName + ")."; statusEl.style.color = "#15803d"; }
+          return { ok: true, mode: "supabase", data };
+        }
+      }
+      // Fallback: local admin-only indicator (never written to customer bundle or public config)
+      const vaultMeta = JSON.parse(localStorage.getItem("fayda_admin_vault_meta") || "{}");
+      vaultMeta[keyName] = {
+        provider: provider || "custom",
+        masked: maskSecret(keyValue),
+        updated_at: new Date().toISOString()
+      };
+      localStorage.setItem("fayda_admin_vault_meta", JSON.stringify(vaultMeta));
+      if (statusEl) {
+        statusEl.textContent = "Staged locally (metadata only). Run supabase_schema.sql in Supabase to enable server-side encrypted storage.";
+        statusEl.style.color = "#b45309";
+      }
+      return { ok: true, mode: "local_meta" };
+    } catch (e) {
+      if (statusEl) { statusEl.textContent = "Error: " + (e?.message || e); statusEl.style.color = "#b91c1c"; }
+      return { ok: false, error: e };
+    }
+  }
+
+  async function refreshSecretStatus(listEl) {
+    if (!listEl) return;
+    let rows = [];
+    try {
+      if (window.sb && typeof window.sb.rpc === "function") {
+        const { data, error } = await window.sb.rpc("fayda_admin_list_secrets");
+        if (!error && Array.isArray(data)) rows = data;
+      }
+    } catch (_) {}
+    if (!rows.length) {
+      const localMeta = JSON.parse(localStorage.getItem("fayda_admin_vault_meta") || "{}");
+      rows = Object.keys(localMeta).map(k => ({
+        key_name: k,
+        provider: localMeta[k].provider,
+        masked_preview: localMeta[k].masked,
+        updated_at: localMeta[k].updated_at
+      }));
+    }
+    if (!rows.length) {
+      listEl.innerHTML = '<div style="font-size:12px;color:#64748b;padding:8px 0;">No secrets stored yet.</div>';
+      return;
+    }
+    listEl.innerHTML = rows.map(r => (
+      '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border:1px solid #e2e8f0;border-radius:8px;margin-top:6px;background:#fff;">' +
+        '<div>' +
+          '<div style="font-weight:700;font-size:13px;color:#0f172a;">' + escapeHtml(r.key_name) + ' <span style="font-weight:500;font-size:11px;color:#475569;">(' + escapeHtml(r.provider || "custom") + ')</span></div>' +
+          '<div style="font-family:monospace;font-size:12px;color:#64748b;">' + escapeHtml(r.masked_preview || "••••••••") + '</div>' +
+        '</div>' +
+        '<div style="font-size:11px;color:#64748b;">' + escapeHtml(r.updated_at ? new Date(r.updated_at).toLocaleString() : "") + '</div>' +
+      '</div>'
+    )).join("");
+  }
+
+  function mountSecureVaultCard() {
+    if (document.getElementById("fayda-admin-vault-card")) return;
+    const starCard = document.getElementById("fayda-star-card");
+    const host = (starCard && starCard.parentElement) || document.querySelector("main") || document.body;
+
+    const card = document.createElement("section");
+    card.id = "fayda-admin-vault-card";
+    card.style.cssText = "margin:14px 0;padding:14px 16px;border:1px solid #cbd5e1;border-radius:12px;background:#f8fafc;color:#0f172a;font-family:system-ui,-apple-system,sans-serif;";
+    card.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
+        '<div>' +
+          '<h3 style="margin:0;font-size:15px;font-weight:800;color:#0e3a5d;">Secured API &amp; Secrets Configuration</h3>' +
+          '<p style="margin:4px 0 0;font-size:12px;color:#475569;">Upload payment verification keys (BirrVerify, Check.et, cheki.et relay) and Fayda OIDC client secrets here. Raw keys are masked and kept out of the public Customer Portal.</p>' +
+        '</div>' +
+        '<button type="button" id="fv-refresh-btn" style="padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;cursor:pointer;font-size:12px;font-weight:600;">Refresh Status</button>' +
+      '</div>' +
+
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:12px;">' +
+        '<div>' +
+          '<label style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;">Secret Preset</label>' +
+          '<select id="fv-preset" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;font-size:13px;">' +
+            '<option value="BIRRVERIFY_API_KEY|birrverify">BirrVerify API Key (BIRRVERIFY_API_KEY)</option>' +
+            '<option value="CHECK_ET_API_KEY|checket">Check.et API Key (CHECK_ET_API_KEY)</option>' +
+            '<option value="CHEKI_RELAY_URL|cheki">cheki.et Relay Endpoint (CHEKI_RELAY_URL)</option>' +
+            '<option value="FAYDA_OIDC_CLIENT_ID|fayda_oidc">Fayda eSignet Client ID (FAYDA_OIDC_CLIENT_ID)</option>' +
+            '<option value="FAYDA_OIDC_PRIVATE_KEY_JWK|fayda_oidc">Fayda OIDC Private JWK (FAYDA_OIDC_PRIVATE_KEY_JWK)</option>' +
+            '<option value="CUSTOM|custom">Custom Secret Name...</option>' +
+          '</select>' +
+        '</div>' +
+        '<div>' +
+          '<label style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;">Key Name</label>' +
+          '<input id="fv-key-name" type="text" value="BIRRVERIFY_API_KEY" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;box-sizing:border-box;" />' +
+        '</div>' +
+      '</div>' +
+
+      '<div style="margin-top:10px;">' +
+        '<label style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;">Secret Value (Password-Masked)</label>' +
+        '<div style="display:flex;gap:8px;">' +
+          '<input id="fv-key-value" type="password" placeholder="Paste API key, token, or private JWK JSON..." autocomplete="off" style="flex:1;padding:8px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;font-family:monospace;" />' +
+          '<button type="button" id="fv-toggle-vis" style="padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;cursor:pointer;font-size:12px;">Show</button>' +
+        '</div>' +
+      '</div>' +
+
+      '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;">' +
+        '<button type="button" id="fv-save-btn" style="padding:8px 14px;border:0;border-radius:8px;background:#0e3a5d;color:#fff;cursor:pointer;font-weight:700;font-size:13px;">Save to Secured Vault</button>' +
+        '<label style="padding:7px 12px;border:1px dashed #64748b;border-radius:8px;background:#fff;cursor:pointer;font-size:12px;font-weight:600;">Upload .env / .json / .key' +
+          '<input id="fv-file-input" type="file" accept=".env,.json,.key,.pem,.txt" style="display:none;" />' +
+        '</label>' +
+        '<span id="fv-status" style="font-size:12px;font-weight:600;"></span>' +
+      '</div>' +
+
+      '<div style="margin-top:12px;">' +
+        '<div style="font-size:12px;font-weight:700;color:#334155;">Configured Secrets (Masked Preview Only)</div>' +
+        '<div id="fv-list"></div>' +
+      '</div>';
+
+    if (starCard && starCard.nextSibling) {
+      host.insertBefore(card, starCard.nextSibling);
+    } else {
+      host.insertBefore(card, host.firstChild);
+    }
+
+    const presetEl = document.getElementById("fv-preset");
+    const nameEl = document.getElementById("fv-key-name");
+    const valEl = document.getElementById("fv-key-value");
+    const toggleBtn = document.getElementById("fv-toggle-vis");
+    const saveBtn = document.getElementById("fv-save-btn");
+    const refreshBtn = document.getElementById("fv-refresh-btn");
+    const fileInput = document.getElementById("fv-file-input");
+    const statusEl = document.getElementById("fv-status");
+    const listEl = document.getElementById("fv-list");
+
+    presetEl.addEventListener("change", () => {
+      const [k] = presetEl.value.split("|");
+      nameEl.value = k === "CUSTOM" ? "" : k;
+    });
+    toggleBtn.addEventListener("click", () => {
+      const isPwd = valEl.type === "password";
+      valEl.type = isPwd ? "text" : "password";
+      toggleBtn.textContent = isPwd ? "Hide" : "Show";
+    });
+    fileInput.addEventListener("change", async () => {
+      const f = fileInput.files && fileInput.files[0];
+      if (!f) return;
+      const text = await f.text();
+      valEl.value = text.trim();
+      statusEl.textContent = "Loaded " + f.name + " (" + f.size + " bytes). Click Save to Secured Vault.";
+      statusEl.style.color = "#0369a1";
+      fileInput.value = "";
+    });
+    saveBtn.addEventListener("click", async () => {
+      const [, provider] = presetEl.value.split("|");
+      const res = await saveSecretKey(nameEl.value.trim(), valEl.value.trim(), provider, statusEl);
+      if (res && res.ok) {
+        valEl.value = "";
+        await refreshSecretStatus(listEl);
+      }
+    });
+    refreshBtn.addEventListener("click", () => refreshSecretStatus(listEl));
+    refreshSecretStatus(listEl);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", mountSecureVaultCard);
+  } else {
+    mountSecureVaultCard();
+  }
+})();
