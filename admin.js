@@ -2229,10 +2229,10 @@ window.faydaAdminListAllTemplates = function () {
       box.style.cssText = "position:fixed;right:18px;bottom:18px;width:350px;max-width:calc(100vw - 36px);z-index:9992;background:#fff;border:1px solid #cbd5e1;border-radius:14px;box-shadow:0 14px 36px rgba(15,23,42,0.22);overflow:hidden;font-family:inherit;";
       box.innerHTML = `
         <div style="padding:10px 14px;background:#0e3a5d;color:#fff;display:flex;justify-content:space-between;align-items:center;">
-          <b style="font-size:13.5px;">Message Box (Admin ↔ Customer)</b>
-          <button type="button" id="cust-box-toggle" style="background:none;border:0;color:#fff;font-size:13px;cursor:pointer;">—</button>
+          <b style="font-size:13.5px;">Direct Message</b>
+          <button type="button" id="cust-box-toggle" style="background:none;border:0;color:#fff;font-size:13px;cursor:pointer;">+</button>
         </div>
-        <div id="cust-box-body">
+        <div id="cust-box-body" style="display:none;">
           <div style="padding:8px 10px;border-bottom:1px solid #e2e8f0;background:#f8fafc;">${makeOpacityBarHtml("cust-tpl")}</div>
           <div id="cust-box-log" style="height:200px;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:7px;background:#f8fafc;"></div>
           <form id="cust-box-form" style="display:flex;gap:6px;padding:9px;border-top:1px solid #e2e8f0;background:#fff;">
