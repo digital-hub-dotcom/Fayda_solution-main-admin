@@ -521,7 +521,7 @@
     showOliveCorner: true,
     starX: 0.72,
     starY: 0.55,
-    starScale: 1.0,
+    starScale: 0,
     sunburstRays: 72,
     showBottomMask: false,
     matrixSeed: "FAYDA-ET-2026-SEC",

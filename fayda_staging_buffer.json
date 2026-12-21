@@ -187,7 +187,7 @@
       "gradient_range": "#B8EFE0 to #E0F5C8"
     },
     "emblem_and_watermark": {
-      "star_outline_light_green": "template-background-palette",
+      "star_outline_light_green": "disabled",
       "fayda_amharic_gold_tan": "#B45E2A"
     },
     "field_labels_terracotta_ochre": "#B45E2A",
