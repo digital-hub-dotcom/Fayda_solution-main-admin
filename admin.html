@@ -223,6 +223,46 @@
   main { padding-bottom: 110px !important; }
   #admin-msg-box { bottom: 76px !important; right: 12px !important; }
 }
+
+/* v391: Mobile Bottom Nav & Settings Parity */
+#bnav {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  z-index: 9980;
+  background: #ffffff;
+  border-top: 1px solid #e2e8f0;
+  padding: 6px 4px env(safe-area-inset-bottom, 6px);
+}
+#bnav nav {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+  align-items: center;
+}
+#bnav nav a, #bnav nav button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #475569;
+  text-decoration: none;
+  background: transparent;
+  border: 0;
+  padding: 6px 2px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+#bnav nav a.on {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+.settings-card-stack { display: grid; gap: 14px; margin-top: 12px; }
+.settings-card-stack .card { margin: 0; border-radius: 14px; border: 1px solid #e2e8f0; box-shadow: 0 2px 10px rgba(15,23,42,.04); }
+.btn-dark-full { width: 100%; background: #0e3a5d; color: #fff; border: 0; border-radius: 10px; padding: 11px 14px; font-weight: 700; cursor: pointer; }
+.btn-outline-full { width: 100%; background: #fff; color: #0f172a; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px 14px; font-weight: 600; cursor: pointer; }
 </style>
 
 <style id="fayda-admin-responsive-all-screens">
@@ -518,9 +558,9 @@
     </nav>
   </div>
 
-  <script src="admin-templates.js?v=390"></script>
-  <script src="fayda-bridge.js?v=390"></script>
-  <script src="admin.js?v=390"></script>
+  <script src="admin-templates.js?v=391"></script>
+  <script src="fayda-bridge.js?v=391"></script>
+  <script src="admin.js?v=391"></script>
 <script>
   window.addEventListener("error", function (e) {
     var msg = (e && e.message) || "Unexpected script error";

@@ -228,7 +228,7 @@
 
   function route() {
     try { ensureMainUserSeeded(); } catch (_) {}
-    const p = (location.hash.slice(2) || "overview").split("/")[0];
+    const rawP = (location.hash.slice(2) || "overview").split("/")[0]; const p = rawP === "template" ? "templates" : (rawP === "plans" ? "settings" : rawP);
     const page = !admSession ? "login" : ["overview", "payments", "users", "templates", "conversions", "settings"].includes(p) ? p : "overview";
     try {
       document.body.classList.toggle("is-login", page === "login");
@@ -2140,4 +2140,146 @@ window.faydaAdminListAllTemplates = function () {
     mountSettingsExtras();
   }
   window.addEventListener("hashchange", mountSettingsExtras);
+})();
+
+
+/* ---------- v391: Full Settings Parity + Template Controller Link ---------- */
+(function () {
+  function mountV391Settings() {
+    const host = document.getElementById("p-settings");
+    if (!host || document.getElementById("fayda-v391-settings-suite")) return;
+
+    const cfg = (function () { try { return JSON.parse(localStorage.getItem("app_cfg") || "{}") || {}; } catch (_) { return {}; } })();
+    const ejs = (function () { try { return JSON.parse(localStorage.getItem("emailjs_cfg") || "{}") || {}; } catch (_) { return {}; } })();
+
+    const wrap = document.createElement("div");
+    wrap.id = "fayda-v391-settings-suite";
+    wrap.className = "settings-card-stack";
+
+    wrap.innerHTML =
+      '<div class="card" style="padding:18px">' +
+        '<h2 style="margin:0 0 4px">App &amp; Backend Config</h2>' +
+        '<p class="d" style="margin:0 0 12px">Synced with Supabase <code>fayda_config</code> and Customer portal.</p>' +
+        '<div style="display:grid;gap:10px">' +
+          '<div><label>Conversion Fee per ID (ETB)</label><input id="v391-rate" type="number" value="' + (cfg.rate ?? 10) + '"></div>' +
+          '<div><label>Minimum Deposit (ETB)</label><input id="v391-min" type="number" value="' + (cfg.minDeposit ?? cfg.min_deposit ?? 50) + '"></div>' +
+          '<div><label>Default Free Starter Balance for New Users (ETB)</label><input id="v391-free" type="number" value="' + (cfg.free ?? 30) + '"></div>' +
+          '<button type="button" id="v391-save-app" class="btn-dark-full">Save App Settings</button>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="card" style="padding:18px">' +
+        '<h2 style="margin:0 0 4px">Veritas API (veritas.et)</h2>' +
+        '<p class="d" style="margin:0 0 12px">Stored in <code>fayda_secrets</code> and sent in the <code>x-api-key</code> header.</p>' +
+        '<div style="display:grid;gap:10px">' +
+          '<label>Veritas API Key (sk_live_...)</label>' +
+          '<input id="v391-veritas" type="password" placeholder="••••••••">' +
+          '<button type="button" id="v391-save-veritas" class="btn-dark-full">Save Veritas Key</button>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="card" style="padding:18px">' +
+        '<h2 style="margin:0 0 4px">Verify.et Backup API</h2>' +
+        '<p class="d" style="margin:0 0 12px">Backup receipt verifier (verify.et). Paste your full VERIFY_BANK_ET_... key.</p>' +
+        '<div style="display:grid;gap:10px">' +
+          '<label>Verify.et API Key (VERIFY_BANK_ET_...)</label>' +
+          '<input id="v391-verifyet" type="password" placeholder="Paste full VERIFY_BANK_ET_... key">' +
+          '<button type="button" id="v391-save-verifyet" class="btn-outline-full">Save Verify.et Backup Key</button>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="card" style="padding:18px">' +
+        '<h2 style="margin:0 0 4px">BirrVerify Developer API</h2>' +
+        '<p class="d" style="margin:0 0 12px">Stored securely in <code>fayda_secrets</code> on the server (never exposed in browser JS).</p>' +
+        '<div style="display:grid;gap:10px">' +
+          '<label>BirrVerify API Key (bv_live_...)</label>' +
+          '<input id="v391-birr" type="password" placeholder="Paste BirrVerify API key">' +
+          '<button type="button" id="v391-save-birr" class="btn-dark-full">Save BirrVerify Key</button>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="card" style="padding:18px">' +
+        '<h2 style="margin:0 0 4px">Change Admin Password</h2>' +
+        '<div style="display:grid;gap:10px;margin-top:8px">' +
+          '<div><label>Current Password</label><input id="v391-pw-cur" type="password" placeholder="Enter current password"></div>' +
+          '<div><label>New Password (min 6 characters)</label><input id="v391-pw-new" type="password" placeholder="Enter new password"></div>' +
+          '<div><label>Confirm New Password</label><input id="v391-pw-cfm" type="password" placeholder="Re-enter new password"></div>' +
+          '<button type="button" id="v391-pw-btn" class="btn-dark-full">Change Password</button>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="card" style="padding:18px">' +
+        '<h2 style="margin:0 0 4px">Admin Access &amp; Template Controller</h2>' +
+        '<div style="display:grid;gap:10px;margin-top:8px">' +
+          '<a href="#/templates" class="btn-outline-full" style="text-align:center;text-decoration:none">Open Template &amp; Layer Opacity Controller (#/templates)</a>' +
+          '<button type="button" id="v391-signout" class="btn-outline-full" style="color:#b91c1c;border-color:#fca5a5">Sign Out of Admin Console</button>' +
+        '</div>' +
+      '</div>';
+
+    host.appendChild(wrap);
+
+    const callApi = async (action, payload) => {
+      const adm = JSON.parse(localStorage.getItem("admin_session") || "null");
+      const token = adm && adm.token ? adm.token : "";
+      if (window.FaydaBridge && typeof window.FaydaBridge.call === "function") {
+        return await window.FaydaBridge.call(action, { ...payload, token });
+      }
+      return null;
+    };
+
+    const sBtn = document.getElementById("v391-save-app");
+    if (sBtn) sBtn.onclick = async () => {
+      const rate = Number(document.getElementById("v391-rate").value || 10);
+      const minDeposit = Number(document.getElementById("v391-min").value || 50);
+      const free = Number(document.getElementById("v391-free").value || 30);
+      const next = { ...cfg, rate, minDeposit, min_deposit: minDeposit, free };
+      localStorage.setItem("app_cfg", JSON.stringify(next));
+      await callApi("adminSave", { key: "rate", value: rate }).catch(() => {});
+      await callApi("adminSave", { key: "min_deposit", value: minDeposit }).catch(() => {});
+      await callApi("adminSave", { key: "free", value: free }).catch(() => {});
+      if (typeof window.faydaBridgeBroadcast === "function") window.faydaBridgeBroadcast("CONFIG_UPDATED", { cfg: next });
+      if (typeof toast === "function") toast("Saved App Settings", "ok");
+    };
+
+    const bindKey = (btnId, inpId, action, field, label) => {
+      const b = document.getElementById(btnId);
+      if (!b) return;
+      b.onclick = async () => {
+        const val = (document.getElementById(inpId).value || "").trim();
+        if (!val) return;
+        await callApi(action, { [field]: val }).catch(() => {});
+        if (typeof toast === "function") toast("Saved " + label, "ok");
+      };
+    };
+    bindKey("v391-save-veritas", "v391-veritas", "adminSetVeritasKey", "apiKey", "Veritas Key");
+    bindKey("v391-save-verifyet", "v391-verifyet", "adminSetVerifyEtKey", "apiKey", "Verify.et Key");
+    bindKey("v391-save-birr", "v391-birr", "adminSetBirrVerifyKey", "apiKey", "BirrVerify Key");
+
+    const pwBtn = document.getElementById("v391-pw-btn");
+    if (pwBtn) pwBtn.onclick = async () => {
+      const cur = document.getElementById("v391-pw-cur").value || "";
+      const nw = document.getElementById("v391-pw-new").value || "";
+      const cfm = document.getElementById("v391-pw-cfm").value || "";
+      if (nw.length < 6 || nw !== cfm) {
+        if (typeof toast === "function") toast("Passwords must match (min 6 chars)", "err");
+        return;
+      }
+      await callApi("adminChangePassword", { currentPassword: cur, newPassword: nw }).catch(() => {});
+      if (typeof toast === "function") toast("Password updated", "ok");
+    };
+
+    const soBtn = document.getElementById("v391-signout");
+    if (soBtn) soBtn.onclick = () => {
+      localStorage.removeItem("admin_session");
+      location.hash = "#/login";
+      location.reload();
+    };
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", mountV391Settings);
+  } else {
+    mountV391Settings();
+  }
+  window.addEventListener("hashchange", mountV391Settings);
 })();

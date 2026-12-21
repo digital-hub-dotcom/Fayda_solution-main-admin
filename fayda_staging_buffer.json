@@ -1,5 +1,5 @@
 {
-  "version": "390",
+  "version": "391",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -307,5 +307,20 @@
     "flagDefault": 1.0,
     "emailjsConfigEnabled": true,
     "templateControllerInTemplatesTab": true
+  },
+  "adminSettingsParity": {
+    "appBackendConfig": true,
+    "veritasKey": true,
+    "verifyEtKey": true,
+    "birrVerifyKey": true,
+    "emailjsConfig": true,
+    "changeAdminPassword": true,
+    "templateControllerRoute": "#/templates",
+    "templateRouteAlias": "#/template",
+    "layerOpacitySync": [
+      "starOpacity",
+      "faydaOpacity",
+      "flagOpacity"
+    ]
   }
 }
