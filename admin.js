@@ -2308,26 +2308,246 @@ window.faydaAdminListAllTemplates = function () {
 })();
 
 
-/* ---------- v395: Scale Mapping Override (1.0 = 30% Star Opacity on Admin) ---------- */
+
+
+/* ---------- v396: Star Detection, Live Redraw & Opacity Sync (Admin <-> Customer) ---------- */
 (function () {
-  if (typeof window === "undefined") return;
-  const origDrawStar = window.faydaDrawStarWatermark;
-  const origDrawSharp = window.faydaDrawSharpStarWatermark;
-  const mapOp = (op) => {
-    const n = (typeof op === "number" && Number.isFinite(op)) ? op : 1.0;
+  if (typeof window === "undefined" || typeof document === "undefined") return;
+
+  const STAR_KEY = "fayda_star_opacity";
+  const CHAN = "fayda_star_sync_v396";
+  const SUPABASE_API = "https://uspcpkohblqmijsdhokg.supabase.co/functions/v1/api";
+  const SUPABASE_KEY = "sb_publishable_0hLzaZ8jfjcEuuWQO_lNPg_7tfKa9JY";
+
+  let bc = null;
+  try { if (typeof BroadcastChannel !== "undefined") bc = new BroadcastChannel(CHAN); } catch (_) {}
+
+  // Track every canvas that has drawn the star so we can redraw or update immediately
+  const starCanvases = new Set();
+
+  function readStarOpacity() {
+    try {
+      const cfg = JSON.parse(localStorage.getItem("app_cfg") || "null");
+      if (cfg && cfg.starOpacity !== undefined && Number.isFinite(Number(cfg.starOpacity))) {
+        return Math.max(0, Math.min(1, Number(cfg.starOpacity)));
+      }
+      const raw = localStorage.getItem(STAR_KEY);
+      if (raw !== null && Number.isFinite(Number(raw))) {
+        return Math.max(0, Math.min(1, Number(raw)));
+      }
+    } catch (_) {}
+    return 1.0;
+  }
+
+  // Scale mapping: 1.0 (100% on slider) = 0.30 effective canvas opacity
+  function effectiveAlpha(sliderOp) {
+    const n = (typeof sliderOp === "number" && Number.isFinite(sliderOp)) ? sliderOp : readStarOpacity();
     return Math.max(0, Math.min(1, n * 0.30));
+  }
+
+  // Override drawPvcStar / faydaDrawStarWatermark so EVERY layer scales with slider opacity
+  const PVC_PROFILES = window.FAYDA_ALL_12_STAR_PROFILES || {
+    1:  { scale: 1.08, strokeW: 3.0, tint: "rgba(14, 118, 92, 0.96)",  accent: "rgba(86, 168, 62, 0.90)",  outline: "rgba(8, 64, 48, 0.92)" },
+    2:  { scale: 1.10, strokeW: 3.1, tint: "rgba(10, 104, 100, 0.96)", accent: "rgba(44, 158, 124, 0.90)", outline: "rgba(6, 58, 56, 0.92)" },
+    3:  { scale: 1.08, strokeW: 3.0, tint: "rgba(48, 114, 52, 0.96)",  accent: "rgba(134, 166, 48, 0.90)", outline: "rgba(28, 68, 32, 0.92)" },
+    4:  { scale: 1.12, strokeW: 3.2, tint: "rgba(10, 88, 100, 0.97)",  accent: "rgba(34, 138, 152, 0.90)", outline: "rgba(6, 50, 58, 0.92)" },
+    5:  { scale: 1.08, strokeW: 3.0, tint: "rgba(22, 110, 84, 0.96)",  accent: "rgba(104, 164, 66, 0.90)", outline: "rgba(12, 64, 48, 0.92)" },
+    6:  { scale: 1.14, strokeW: 3.3, tint: "rgba(8, 84, 80, 0.98)",    accent: "rgba(156, 102, 26, 0.94)", outline: "rgba(5, 48, 46, 0.94)" },
+    7:  { scale: 1.08, strokeW: 3.0, tint: "rgba(34, 122, 74, 0.96)",  accent: "rgba(122, 172, 72, 0.90)", outline: "rgba(20, 72, 44, 0.92)" },
+    8:  { scale: 1.10, strokeW: 3.1, tint: "rgba(16, 98, 112, 0.96)",  accent: "rgba(66, 156, 138, 0.90)", outline: "rgba(10, 58, 68, 0.92)" },
+    9:  { scale: 1.10, strokeW: 3.1, tint: "rgba(58, 104, 46, 0.96)",  accent: "rgba(156, 142, 38, 0.90)", outline: "rgba(34, 62, 28, 0.92)" },
+    10: { scale: 1.08, strokeW: 3.0, tint: "rgba(14, 112, 86, 0.96)",  accent: "rgba(64, 162, 102, 0.90)", outline: "rgba(8, 66, 50, 0.92)" },
+    11: { scale: 1.12, strokeW: 3.2, tint: "rgba(20, 92, 118, 0.97)",  accent: "rgba(84, 158, 122, 0.90)", outline: "rgba(12, 54, 70, 0.92)" },
+    12: { scale: 1.14, strokeW: 3.3, tint: "rgba(12, 90, 78, 0.98)",   accent: "rgba(144, 116, 36, 0.94)", outline: "rgba(7, 52, 46, 0.94)" }
   };
+
+  function resolveTplId() {
+    try {
+      if (window._activeTemplateId) return Number(window._activeTemplateId);
+      const sel = document.querySelector("#tpl-select, select[data-tpl], .tpl-card.on");
+      if (sel && sel.value) return Number(sel.value) || 1;
+      if (sel && sel.dataset && sel.dataset.id) return Number(sel.dataset.id) || 1;
+    } catch (_) {}
+    return 1;
+  }
+
+  function withAlpha(rgbaStr, alpha) {
+    const a = Math.max(0, Math.min(1, Number(alpha)));
+    return String(rgbaStr).replace(/[^,]+\)$/, a.toFixed(3) + ")");
+  }
+
+  function drawStarScaled(ctx, cx, cy, r, sliderOpacity, tplId) {
+    if (!ctx) return;
+    if (ctx.canvas) {
+      starCanvases.add(ctx.canvas);
+      // Save base canvas image before star draw if not already stored
+      if (!ctx.canvas._faydaBaseSnapshot && ctx.canvas.width > 0 && ctx.canvas.height > 0) {
+        try {
+          const snap = document.createElement("canvas");
+          snap.width = ctx.canvas.width;
+          snap.height = ctx.canvas.height;
+          snap.getContext("2d").drawImage(ctx.canvas, 0, 0);
+          ctx.canvas._faydaBaseSnapshot = snap;
+        } catch (_) {}
+      }
+      ctx.canvas._faydaLastStarParams = { cx, cy, r, tplId: Number(tplId || resolveTplId()) || 1 };
+    }
+
+    const eff = effectiveAlpha(sliderOpacity);
+    if (eff <= 0.001) return; // 0% hides star completely
+
+    const id = Number(tplId || resolveTplId()) || 1;
+    const prof = PVC_PROFILES[id] || PVC_PROFILES[1];
+    const rad = Math.max(10, (Number(r) || 120) * (prof.scale || 1.08));
+
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    const outerPts = [];
+    const innerPts = [];
+    for (let i = 0; i < 5; i++) {
+      const aOut = ((i * 72) - 90) * Math.PI / 180;
+      const aIn = ((i * 72) + 90) * Math.PI / 180;
+      outerPts.push([Math.cos(aOut) * rad, Math.sin(aOut) * rad]);
+      innerPts.push([Math.cos(aIn) * (rad * 0.56), Math.sin(aIn) * (rad * 0.56)]);
+    }
+
+    const strokeStarPath = (pts, step, lw, color) => {
+      ctx.beginPath();
+      for (let i = 0; i < 5; i++) {
+        const p1 = pts[i];
+        const p2 = pts[(i + step) % 5];
+        ctx.moveTo(p1[0], p1[1]);
+        ctx.lineTo(p2[0], p2[1]);
+      }
+      ctx.strokeStyle = color;
+      ctx.lineWidth = lw;
+      ctx.lineJoin = "miter";
+      ctx.stroke();
+    };
+
+    // Every single layer scales proportionally with eff (no hardcoded static alphas)
+    ctx.globalAlpha = eff * 0.65;
+    strokeStarPath(outerPts, 2, (prof.strokeW || 3.0) * 3.8, "rgba(255, 255, 255, 0.96)");
+
+    ctx.globalAlpha = eff;
+    strokeStarPath(outerPts, 2, (prof.strokeW || 3.0) * 2.5, prof.outline);
+    strokeStarPath(outerPts, 2, (prof.strokeW || 3.0) * 1.65, prof.tint);
+    strokeStarPath(innerPts, 2, (prof.strokeW || 3.0) * 1.35, prof.accent);
+
+    for (let k = -2; k <= 2; k++) {
+      const ha = eff * (0.85 + (2 - Math.abs(k)) * 0.07);
+      strokeStarPath(outerPts, 2, 1.15 + Math.abs(k) * 0.3, withAlpha(prof.tint, ha));
+    }
+
+    for (let i = 0; i < 5; i++) {
+      const ang = ((i * 72) - 54) * Math.PI / 180;
+      const baseR = rad * 0.44;
+      const tipR = rad * 1.04;
+      const spread = 0.088;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(ang - spread) * baseR, Math.sin(ang - spread) * baseR);
+      ctx.lineTo(Math.cos(ang) * tipR, Math.sin(ang) * tipR);
+      ctx.lineTo(Math.cos(ang + spread) * baseR, Math.sin(ang + spread) * baseR);
+      ctx.closePath();
+      ctx.fillStyle = prof.accent;
+      ctx.globalAlpha = eff * 0.58;
+      ctx.fill();
+      ctx.globalAlpha = eff;
+      ctx.strokeStyle = prof.outline;
+      ctx.lineWidth = (prof.strokeW || 3.0) * 1.1;
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  // Re-detect & redraw every star element (DOM overlays + canvases) immediately
+  function applyStarOpacityLive(sliderOp) {
+    const op = Math.max(0, Math.min(1, Number(sliderOp)));
+    const eff = effectiveAlpha(op);
+
+    // 1. Update DOM-based star overlays if present
+    document.querySelectorAll('.fayda-pvc-star-anim, .star-watermark, [data-star-watermark], img[src*="star_watermark"], img[src*="1000077695"]').forEach(el => {
+      el.style.opacity = String(eff);
+      el.style.visibility = eff <= 0.001 ? "hidden" : "visible";
+    });
+
+    // 2. Redraw tracked canvases from their clean snapshot + new opacity
+    starCanvases.forEach(canvas => {
+      if (!canvas || !canvas._faydaLastStarParams) return;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      if (canvas._faydaBaseSnapshot) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(canvas._faydaBaseSnapshot, 0, 0);
+      }
+      const p = canvas._faydaLastStarParams;
+      drawStarScaled(ctx, p.cx, p.cy, p.r, op, p.tplId);
+    });
+
+    // 3. Trigger existing app/admin template render functions if available
+    ["renderTemplates", "renderTplGrid", "renderTemplatePreview", "redrawCard", "renderPreview"].forEach(fnName => {
+      if (typeof window[fnName] === "function") {
+        try { window[fnName](); } catch (_) {}
+      }
+    });
+  }
+
+  // Cloud pull helper for Customer & Admin sync
+  async function pullCloudStarOpacity() {
+    let endpoint = SUPABASE_API;
+    try {
+      const cfg = JSON.parse(localStorage.getItem("app_cfg") || "null");
+      if (cfg && cfg.api) endpoint = String(cfg.api);
+    } catch (_) {}
+    const baseUrl = endpoint.replace(/\/functions\/v1\/api\/?$/i, "").replace(/\/+$/, "");
+    const body = { action: "adminLoad", key: "star_opacity" };
+    try {
+      const r = await fetch(baseUrl + "/rest/v1/rpc/fayda_api", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "apikey": SUPABASE_KEY, "Authorization": "Bearer " + SUPABASE_KEY },
+        body: JSON.stringify({ p: body })
+      });
+      const j = await r.json().catch(() => null);
+      if (j && j.value !== undefined && Number.isFinite(Number(j.value))) {
+        const v = Math.max(0, Math.min(1, Number(j.value)));
+        localStorage.setItem(STAR_KEY, String(v));
+        window._starOpacity = v;
+        window.FAYDA_STAR_WATERMARK_OPACITY = effectiveAlpha(v);
+        applyStarOpacityLive(v);
+      }
+    } catch (_) {}
+  }
+
   window.FAYDA_STAR_SCALE_ONE_IS_30_PCT = true;
-  window.FAYDA_STAR_WATERMARK_OPACITY = 0.30;
-  window._starOpacity = 0.30;
-  if (typeof origDrawStar === "function") {
-    window.faydaDrawStarWatermark = function (ctx, x, y, w, h, opacity, tplId) {
-      return origDrawStar(ctx, x, y, w, h, mapOp(opacity), tplId);
-    };
+  window.faydaDrawStarWatermark = function (ctx, x, y, w, h, opacity, tplId) {
+    const size = Math.min(w || 240, h || 240);
+    drawStarScaled(ctx, (x || 0) + (w || size) / 2, (y || 0) + (h || size) / 2, size * 0.52, opacity, tplId);
+  };
+  window.faydaDrawSharpStarWatermark = function (ctx, cx, cy, r, opacity, tplId) {
+    drawStarScaled(ctx, cx || 0, cy || 0, (r || 120) * 1.10, opacity, tplId);
+  };
+  window.faydaApplyStarOpacityLive = applyStarOpacityLive;
+
+  // Listen to slider / sync events and redraw immediately
+  window.addEventListener("fayda:star-sync", ev => {
+    const v = (ev && ev.detail !== undefined) ? Number(ev.detail) : readStarOpacity();
+    applyStarOpacityLive(v);
+    if (bc) { try { bc.postMessage({ type: "star", value: v }); } catch (_) {} }
+  });
+  if (bc) {
+    bc.addEventListener("message", ev => {
+      if (ev && ev.data && ev.data.type === "star") applyStarOpacityLive(Number(ev.data.value));
+    });
   }
-  if (typeof origDrawSharp === "function") {
-    window.faydaDrawSharpStarWatermark = function (ctx, cx, cy, r, opacity, tplId) {
-      return origDrawSharp(ctx, cx, cy, r, mapOp(opacity), tplId);
-    };
+
+  // Initial sync & periodic cloud poll (keeps Customer portal updated when Admin changes slider)
+  function boot() {
+    applyStarOpacityLive(readStarOpacity());
+    pullCloudStarOpacity();
+    setInterval(pullCloudStarOpacity, 6000);
   }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
 })();

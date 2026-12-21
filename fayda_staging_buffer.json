@@ -270,6 +270,8 @@
     "animatedOverlay": true,
     "syncedMessaging": true,
     "syncedStarOpacityControl": false, "adminStarOpacity": 0.30, "starScaleOneIs30Pct": true,
+    "starLiveRedraw": true,
+    "starDetectionEnabled": true,
     "starSource": "1000077695.png",
     "sourceImage": "image_e23ee5.jpg",
     "customTemplatesAllowedAtAdmin": true,
