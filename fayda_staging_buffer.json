@@ -1,5 +1,5 @@
 {
-  "version": "402",
+  "version": "404",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -261,16 +261,16 @@
     "separatedOverlay": true,
     "singleStarVerified": true,
     "bakedStarRemovedFromMasterArt": true,
-    "asset": "star_watermark_v398.png",
-    "style": "interlaced_pentagram_with_5_tapered_rays",
+    "asset": "star_watermark_v404.png",
+    "style": "full_continuous_line_pentagram_with_5_tapered_rays",
     "defaultOpacity": 0.3,
     "maxOpacity": 1.0,
     "blendMode": "multiply",
     "position": {
-      "cx": 806,
-      "cy": 326,
-      "w": 290,
-      "h": 290
+      "cx": 820,
+      "cy": 315,
+      "w": 262,
+      "h": 262
     },
     "applyToAllTemplates": true
   },
