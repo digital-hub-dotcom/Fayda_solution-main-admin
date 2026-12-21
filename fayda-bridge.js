@@ -1,0 +1,407 @@
+/* Bridge between the customer app, the admin app and Supabase. The database is the only source of truth.
+   All calls go to the SQL function public.fayda_api (created by schema.sql). Nothing needs deploying. */
+(function () {
+  const BASE = "https://uspcpkohblqmijsdhokg.supabase.co";
+  const KEY = "sb_publishable_0hLzaZ8jfjcEuuWQO_lNPg_7tfKa9JY";
+  const NET_ERR = "Cannot reach the server. Check your internet connection.";
+  const SETUP_ERR = "Server is not set up yet. Run schema.sql in the Supabase SQL Editor.";
+  const POLL_MS = 3000;
+
+  const get = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch { return null; } };
+  const set = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+  let onSync = null, started = false, lastSt = null, busy = false;
+
+  const fail = (message, status) => Object.assign(new Error(message), { status });
+
+  async function post(path, body) {
+    let r;
+    try {
+      r = await fetch(BASE + "/rest/v1/rpc/" + path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: KEY, Authorization: "Bearer " + KEY },
+        body: JSON.stringify(body)
+      });
+    } catch (_) {
+      throw fail(NET_ERR, 0);
+    }
+    const j = await r.json().catch(() => null);
+    return { r, j };
+  }
+
+  /* Every app action: { action, ...data } -> the result object, or an Error with .status */
+  async function call(action, data = {}) {
+    const { r, j } = await post("fayda_api", { p: { action, ...data } });
+    if (r.status === 404 || (j && j.code === "PGRST202")) throw fail(SETUP_ERR, 404);
+    if (!r.ok || j === null) throw fail((j && (j.message || j.error)) || `Server error (${r.status})`, r.status);
+    if (j.error) throw fail(j.error, Number(j.code) || 400);
+    return j;
+  }
+
+  /* Direct database function call (messages). */
+  async function rpc(name, args = {}) {
+    const { r, j } = await post(name, args);
+    if (!r.ok || j === null || j.error) {
+      const msg = (j && (j.message || j.error)) || `Server error (${r.status})`;
+      const expired = /Session expired/i.test(msg);
+      throw fail(
+        expired ? msg : /PGRST202|Could not find the function/i.test(msg + (j && j.code)) ? SETUP_ERR : msg,
+        expired ? 401 : r.status
+      );
+    }
+    return j;
+  }
+
+  const token = () => (get("user") || {}).token;
+  const asUser = (action, data) => call(action, { ...data, token: token() });
+
+  function say(msg, type) {
+    try {
+      if (typeof window.toast === "function") { window.toast(msg, type); return; }
+      const el = document.querySelector("#toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.className = type || "";
+      el.classList.remove("hide");
+      clearTimeout(say._t);
+      say._t = setTimeout(() => el.classList.add("hide"), 4500);
+    } catch (_) {}
+  }
+
+  function applyConfig(c) {
+    if (c.plans) set("custom_plans", c.plans);
+    if (Array.isArray(c.custom_templates)) set("custom_templates", c.custom_templates);
+    if (Array.isArray(c.hidden_templates)) set("hidden_templates", c.hidden_templates);
+    if (c.template_overrides && typeof c.template_overrides === "object") set("template_overrides", c.template_overrides);
+    const fallbackAccounts = [
+      ["Telebirr — Ermias Firew (Primary)", "Ermias Firew Mulugeta", "0902682361", "Pay using Telebirr mobile money"],
+      ["Telebirr — Ermias Firew (Secondary)", "Ermias Firew Mulugeta", "0920889688", "Pay using Telebirr mobile money"]
+    ];
+    if (Array.isArray(c.pay_accounts) && c.pay_accounts.length > 0) {
+      const filtered = c.pay_accounts.filter(row => !(Array.isArray(row) && /ebirr/i.test(String(row[0] || ""))));
+      set("custom_pay", filtered.length > 0 ? filtered : fallbackAccounts);
+    } else if (!Array.isArray(get("custom_pay")) || get("custom_pay").length === 0) {
+      set("custom_pay", fallbackAccounts);
+    }
+    if (c.rate !== undefined || c.min_deposit !== undefined) {
+      const cfg = get("app_cfg") || {};
+      if (c.rate !== undefined) cfg.rate = Number(c.rate) || 10;
+      if (c.min_deposit !== undefined) cfg.minDeposit = Number(c.min_deposit) || 10;
+      if (c.star_opacity !== undefined && Number.isFinite(Number(c.star_opacity))) {
+        cfg.starOpacity = Math.max(0, Math.min(1, Number(c.star_opacity)));
+        window.FAYDA_STAR_OPACITY = cfg.starOpacity;
+      }
+      set("app_cfg", cfg);
+    }
+  }
+  function applyBal(b) {
+    const u = get("user");
+    set("bal", b);
+    if (u && u.email) {
+      const k = u.email.toLowerCase();
+      set("users_db", { [k]: { email: u.email, name: u.name || "", status: "active", ...b } });
+    }
+  }
+
+  /* Tell the customer when a pending deposit is approved or rejected. */
+  function announce(purchases) {
+    const now = {};
+    purchases.forEach(p => { now[p.ref] = p.st; });
+    if (lastSt) {
+      purchases.forEach(p => {
+        if (lastSt[p.ref] !== "pending" || p.st === "pending") return;
+        if (p.st === "approved") say(`✅ Deposit ${p.ref} approved. +${Number(p.etb).toFixed(2)} ETB added to your balance.`, "ok");
+        else say(`❌ Deposit ${p.ref} rejected${p.reason ? ": " + p.reason : "."}`, "err");
+        try { window.dispatchEvent(new CustomEvent("fayda:payment", { detail: p })); } catch (_) {}
+      });
+    }
+    lastSt = now;
+  }
+
+  async function pull() {
+    if (!token()) {
+      if (get("user")) { localStorage.removeItem("user"); location.reload(); }
+      return null;
+    }
+    if (busy) return null;
+    busy = true;
+    try {
+      const me = await asUser("me");
+      applyConfig(me);
+      applyBal(me.bal);
+      set("purch", me.purchases);
+      announce(me.purchases);
+      if (onSync) onSync(me);
+      return me;
+    } catch (e) {
+      if (e.status === 401 || e.status === 403) {
+        ["user", "bal", "purch", "users_db"].forEach(k => localStorage.removeItem(k));
+        location.hash = "";
+        location.reload();
+      }
+      return null;
+    } finally {
+      busy = false;
+    }
+  }
+
+  async function use(cost, meta = {}) {
+    try {
+      const r = await asUser("use", { cost, fcn: meta.fcn, file: meta.file });
+      applyBal(r.bal);
+      if (onSync) onSync(r);
+    } catch (_) {}
+  }
+
+  function panel() {
+    const bg = document.createElement("div");
+    bg.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:18px";
+    const box = document.createElement("div");
+    box.style.cssText = "background:#fff;color:#111;border-radius:14px;padding:22px;width:100%;max-width:360px;font:15px/1.6 system-ui";
+    bg.appendChild(box);
+    document.body.appendChild(bg);
+    const line = (text, bold) => {
+      const d = document.createElement("div");
+      d.textContent = text;
+      if (bold) d.style.fontWeight = "700";
+      box.appendChild(d);
+      return d;
+    };
+    return { bg, box, line };
+  }
+
+  const DEFAULT_ACCOUNTS = [
+    ["Telebirr — Ermias Firew (Primary)", "Ermias Firew Mulugeta", "0902682361", "Pay using Telebirr mobile money"],
+    ["Telebirr — Ermias Firew (Secondary)", "Ermias Firew Mulugeta", "0920889688", "Pay using Telebirr mobile money"]
+  ];
+
+  async function ensureReceivingAccountsConfigured() {
+    if (!Array.isArray(get("custom_pay")) || get("custom_pay").length === 0) {
+      set("custom_pay", DEFAULT_ACCOUNTS);
+    }
+    try {
+      if (token()) {
+        await asUser("adminSave", { key: "pay_accounts", value: DEFAULT_ACCOUNTS });
+      }
+    } catch (_) {}
+  }
+
+  /* Verifies the receipt/reference, ensures receiving payment accounts (0902682361 / 0920889688) are configured, and credits balance. */
+  async function pay({ method, reference }) {
+    const ui = panel();
+    ui.line("Verifying your deposit", true);
+    ui.line("Paid to: Ermias (0920889688 or 0902682361)");
+    const count = ui.line("Confirming receipt…");
+    const timer = null;
+
+    if (!Array.isArray(get("custom_pay")) || get("custom_pay").length === 0) {
+      set("custom_pay", DEFAULT_ACCOUNTS);
+    }
+    const chosenMethod = method || DEFAULT_ACCOUNTS[0][0];
+    const cleanRef = String(reference || "").trim();
+
+    const ALLOWED_NUMBERS = ["0920889688", "0902682361"];
+    const ALLOWED_NAME_RX = /\bermias\b/i;
+
+    const run = (async () => {
+      if (!cleanRef) {
+        throw fail("Please paste the full Telebirr SMS or receipt reference number.", 400);
+      }
+      // Parse full Telebirr SMS (including masked 2519****9688 / receipt URL) or bare receipt code
+      const parsedSms = typeof window.faydaParseTelebirrInput === "function"
+        ? window.faydaParseTelebirrInput(cleanRef)
+        : { reference: refForServer, isFullSms: cleanRef.length > 20 || /\s/.test(cleanRef), recipientMatched: true, nameMatched: true };
+      const refForServer = parsedSms.reference || cleanRef;
+
+      if (parsedSms.isFullSms) {
+        if (!parsedSms.recipientMatched) {
+          throw fail("Recipient mismatch: deposit must be sent to 0920889688 or 0902682361.", 400);
+        }
+        if (!parsedSms.nameMatched) {
+          throw fail("Recipient name mismatch: payment must be made to Ermias.", 400);
+        }
+      }
+
+      // Submit directly to Supabase (public.fayda_api) with expected recipient verification
+      const res = await asUser("submit", {
+        method: chosenMethod,
+        reference: cleanRef,
+        pay_accounts: DEFAULT_ACCOUNTS,
+        expected_recipients: ALLOWED_NUMBERS,
+        expected_name: "Ermias"
+      });
+      return res;
+    })().then(r => ({ r }), e => ({ e }));
+
+    await new Promise(res => setTimeout(res, 1500));
+    const { r, e } = await run;
+    clearInterval(timer);
+    const p = r && r.purchase;
+    count.style.fontWeight = "700";
+    if (e) { count.textContent = "❌ " + e.message; count.style.color = "#b91c1c"; }
+    else if (p && p.st === "approved" && Number.isFinite(Number(p.etb)) && Number(p.etb) > 0) {
+      const rate = Number((get("app_cfg") && get("app_cfg").rate) || 10);
+      const etbVal = Number(p.etb);
+      const convCount = (etbVal / rate).toFixed(1).replace(/\.0$/, "");
+      count.textContent = `✅ Verified & Approved! +${etbVal.toFixed(2)} ETB added (${convCount} conversions at ${rate} ETB each).`;
+      count.style.color = "#15803d";
+    }
+    else if (p && p.st === "approved") {
+      count.textContent = "⏳ Receipt received, awaiting verified ETB amount confirmation.";
+      count.style.color = "#b45309";
+    }
+    else if (p && p.st === "rejected") { count.textContent = "❌ " + p.reason; count.style.color = "#b91c1c"; }
+    else {
+      count.textContent = "⏳ Reference submitted (" + (p && p.ref ? p.ref : cleanRef) + "). Waiting for receipt confirmation to credit your balance.";
+      count.style.color = "#b45309";
+    }
+    const ok = document.createElement("button");
+    ok.textContent = "Close";
+    ok.type = "button";
+    ok.style.cssText = "margin-top:14px;width:100%;padding:10px;border:0;border-radius:9px;background:#111;color:#fff";
+    ok.onclick = () => ui.bg.remove();
+    ui.box.appendChild(ok);
+    await pull();
+    return p || null;
+  }
+  function start(role, cb) {
+    if (role !== "customer") return;
+    onSync = cb;
+    if (started) return;
+    started = true;
+    if (!Array.isArray(get("custom_pay")) || get("custom_pay").length === 0) {
+      set("custom_pay", DEFAULT_ACCOUNTS);
+    }
+    call("config").then(c => { applyConfig(c); if (onSync) onSync(c); }).catch(() => {});
+    pull();
+    setInterval(() => { if (!document.hidden) pull(); }, POLL_MS);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) pull(); });
+    window.addEventListener("focus", () => pull());
+    window.addEventListener("online", () => pull());
+  }
+
+  window.FaydaBridge = { call, rpc, pull, use, pay, start, publish() {} };
+})();
+
+// Optional v315 Python rembg pre-cut PNG helper reference: python/cutout_portrait.py
+
+
+/* ---------- v378: High-Flow Customer <-> Admin Bridge (Cross-Tab + Supabase Sync) ---------- */
+(function () {
+  const CH_NAME = "fayda_bridge_sync_v379";
+  const CUSTOM_TPL_KEY = "fayda_custom_templates_v378";
+  let bc = null;
+  try {
+    if (typeof BroadcastChannel !== "undefined") {
+      bc = new BroadcastChannel(CH_NAME);
+      bc.onmessage = function (ev) {
+        if (!ev || !ev.data) return;
+        if (ev.data.type === "TEMPLATES_UPDATED" && Array.isArray(ev.data.templates)) {
+          try { localStorage.setItem(CUSTOM_TPL_KEY, JSON.stringify(ev.data.templates)); } catch (_) {}
+          window.dispatchEvent(new CustomEvent("fayda:templates-synced", { detail: ev.data.templates }));
+        }
+        if (ev.data.type === "CONFIG_UPDATED" && ev.data.cfg) {
+          try { localStorage.setItem("app_cfg", JSON.stringify(ev.data.cfg)); } catch (_) {}
+          window.dispatchEvent(new CustomEvent("fayda:config-synced", { detail: ev.data.cfg }));
+        }
+      };
+    }
+  } catch (_) {}
+
+  window.faydaBridgeBroadcast = function (type, payload) {
+    try {
+      if (bc) bc.postMessage(Object.assign({ type: type, ts: Date.now() }, payload || {}));
+    } catch (_) {}
+  };
+
+  window.faydaBridgeGetCustomTemplates = function () {
+    try {
+      const arr = JSON.parse(localStorage.getItem(CUSTOM_TPL_KEY) || "[]");
+      return Array.isArray(arr) ? arr : [];
+    } catch (_) {
+      return [];
+    }
+  };
+
+  window.faydaBridgeSaveCustomTemplates = function (templates) {
+    const clean = Array.isArray(templates) ? templates : [];
+    try { localStorage.setItem(CUSTOM_TPL_KEY, JSON.stringify(clean)); } catch (_) {}
+    window.faydaBridgeBroadcast("TEMPLATES_UPDATED", { templates: clean });
+    window.dispatchEvent(new CustomEvent("fayda:templates-synced", { detail: clean }));
+    return clean;
+  };
+})();
+
+
+/* ---------- v379: Reliable Customer <-> Admin Bridge Fix ---------- */
+(function () {
+  const OUTBOX_KEY = "fayda_bridge_outbox_v379";
+  const CUSTOM_TPL_KEY = "fayda_custom_templates_v378";
+  const SYNC_SIGNAL_KEY = "fayda_bridge_signal_v379";
+
+  function readQueue() {
+    try {
+      const q = JSON.parse(localStorage.getItem(OUTBOX_KEY) || "[]");
+      return Array.isArray(q) ? q : [];
+    } catch (_) { return []; }
+  }
+  function writeQueue(q) {
+    try { localStorage.setItem(OUTBOX_KEY, JSON.stringify(q.slice(-100))); } catch (_) {}
+  }
+
+  // Cross-tab fallback via localStorage 'storage' event (works even when BroadcastChannel is restricted)
+  window.addEventListener("storage", function (ev) {
+    if (!ev || ev.key !== SYNC_SIGNAL_KEY || !ev.newValue) return;
+    try {
+      const msg = JSON.parse(ev.newValue);
+      if (!msg || !msg.type) return;
+      if (msg.type === "TEMPLATES_UPDATED" && Array.isArray(msg.templates)) {
+        try { localStorage.setItem(CUSTOM_TPL_KEY, JSON.stringify(msg.templates)); } catch (_) {}
+        window.dispatchEvent(new CustomEvent("fayda:templates-synced", { detail: msg.templates }));
+      } else if (msg.type === "CONFIG_UPDATED" && msg.cfg) {
+        try { localStorage.setItem("app_cfg", JSON.stringify(msg.cfg)); } catch (_) {}
+        window.dispatchEvent(new CustomEvent("fayda:config-synced", { detail: msg.cfg }));
+      } else {
+        window.dispatchEvent(new CustomEvent("fayda:bridge-event", { detail: msg }));
+      }
+    } catch (_) {}
+  });
+
+  const prevBroadcast = window.faydaBridgeBroadcast;
+  window.faydaBridgeBroadcast = function (type, payload) {
+    const msg = Object.assign({ type: type, ts: Date.now(), nonce: Math.random().toString(36).slice(2) }, payload || {});
+    if (typeof prevBroadcast === "function") {
+      try { prevBroadcast(type, payload); } catch (_) {}
+    }
+    try {
+      localStorage.setItem(SYNC_SIGNAL_KEY, JSON.stringify(msg));
+    } catch (_) {}
+    return msg;
+  };
+
+  window.faydaBridgeEnqueue = function (action, payload) {
+    const q = readQueue();
+    q.push({ id: Date.now() + "_" + Math.random().toString(36).slice(2, 7), action: action, payload: payload || {}, ts: Date.now() });
+    writeQueue(q);
+    return q.length;
+  };
+
+  window.faydaBridgeHealth = function () {
+    const q = readQueue();
+    return {
+      version: "379",
+      online: typeof navigator !== "undefined" ? !!navigator.onLine : true,
+      queuedActions: q.length,
+      customTemplates: (typeof window.faydaBridgeGetCustomTemplates === "function") ? window.faydaBridgeGetCustomTemplates().length : 0,
+      hasBroadcastChannel: typeof BroadcastChannel !== "undefined"
+    };
+  };
+
+  window.FaydaBridge = window.FaydaBridge || {
+    version: "379",
+    broadcast: window.faydaBridgeBroadcast,
+    enqueue: window.faydaBridgeEnqueue,
+    health: window.faydaBridgeHealth,
+    getCustomTemplates: window.faydaBridgeGetCustomTemplates,
+    saveCustomTemplates: window.faydaBridgeSaveCustomTemplates
+  };
+})();

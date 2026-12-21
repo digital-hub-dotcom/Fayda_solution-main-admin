@@ -1,0 +1,288 @@
+{
+  "version": "385",
+  "status": "staged_for_template_mapping",
+  "createdAt": "2026-12-17T02:35:00+03:00",
+  "targetGrid": {
+    "referenceWidth": 1000,
+    "referenceHeight": 624,
+    "canvasWidth": 2400,
+    "canvasHeight": 1500,
+    "gutter": 168
+  },
+  "stagedFields": {
+    "full_name_am": "ጠይባ ሁሴን ገሊቤ",
+    "full_name_en": "Tayiba Husen Galibe",
+    "date_of_birth_eth": "11/06/1993",
+    "date_of_birth": "2001/Feb/18",
+    "sex_am": "ሴት",
+    "sex": "Female",
+    "expiry_date_eth": "2027/03/20",
+    "expiry_date": "2034/Nov/29",
+    "date_of_issue_eth": "2019/03/22",
+    "date_of_issue": "2026/Dec/01",
+    "fan_number": "3196824835609853",
+    "phone_number": "0987301413",
+    "nationality_am": "ኢትዮጵያዊ",
+    "nationality": "Ethiopian",
+    "region_am": "ኦሮሚያ",
+    "region": "Oromia",
+    "zone_am": "አርሲ",
+    "zone": "Arsi",
+    "woreda_am": "ሱዴ",
+    "woreda": "Sude",
+    "id_number": "8271-9768-0934",
+    "serial_number": "32683971",
+    "qr_data": ""
+  },
+  "templateCoordinateMap": {
+    "front": {
+      "full_name_am": {
+        "x": 398,
+        "y": 184,
+        "size": 23.5,
+        "weight": "800",
+        "align": "left",
+        "maxW": 520
+      },
+      "full_name_en": {
+        "x": 398,
+        "y": 217,
+        "size": 24.5,
+        "weight": "800",
+        "align": "left",
+        "maxW": 520
+      },
+      "date_of_birth_pair": {
+        "x": 398,
+        "y": 288,
+        "size": 25.5,
+        "weight": "800",
+        "align": "left",
+        "maxW": 420
+      },
+      "sex_pair": {
+        "x": 398,
+        "y": 358,
+        "size": 25.5,
+        "weight": "800",
+        "align": "left",
+        "maxW": 320
+      },
+      "expiry_date_pair": {
+        "x": 398,
+        "y": 428,
+        "size": 25.5,
+        "weight": "800",
+        "align": "left",
+        "maxW": 420
+      },
+      "fan_number": {
+        "x": 450,
+        "y": 468,
+        "boxW": 274,
+        "boxH": 112,
+        "textY": 493,
+        "barcodeY": 503
+      },
+      "date_of_issue_eth": {
+        "x": 39,
+        "y": 588,
+        "offset": 122,
+        "size": 18,
+        "rotateDeg": -90
+      },
+      "date_of_issue": {
+        "x": 39,
+        "y": 588,
+        "offset": 416,
+        "size": 18,
+        "rotateDeg": -90
+      },
+      "portrait_main": {
+        "x": 62,
+        "y": 156,
+        "w": 324,
+        "h": 414
+      },
+      "portrait_mini": {
+        "x": 818,
+        "y": 452,
+        "w": 106,
+        "h": 128
+      },
+      "fayda_wordmark": {
+        "x": 758,
+        "y": 372,
+        "w": 198,
+        "h": 78,
+        "keepGoldInBw": true
+      }
+    },
+    "back": {
+      "phone_number": {
+        "x": 55,
+        "y": 92,
+        "size": 28.5,
+        "weight": "800",
+        "align": "left",
+        "maxW": 380
+      },
+      "nationality_pair": {
+        "x": 55,
+        "y": 179,
+        "size": 26.5,
+        "weight": "800",
+        "align": "left",
+        "maxW": 380
+      },
+      "address": {
+        "x": 55,
+        "startY": 244,
+        "size": 25.5,
+        "weight": "800",
+        "align": "left",
+        "maxW": 580,
+        "stepAm": 30,
+        "stepEn": 38
+      },
+      "qr_box": {
+        "x": 448,
+        "y": 28,
+        "boxW": 518,
+        "boxH": 518,
+        "imgX": 460,
+        "imgY": 40,
+        "imgSize": 494
+      },
+      "fin_box": {
+        "x": 55,
+        "y": 510,
+        "boxW": 292,
+        "boxH": 40,
+        "textX": 118,
+        "textY": 538,
+        "size": 22
+      },
+      "serial_number": {
+        "x": 764,
+        "y": 564,
+        "boxW": 200,
+        "boxH": 36,
+        "textX": 816,
+        "textY": 589,
+        "size": 22
+      }
+    }
+  },
+  "inputSources": {
+    "front": "1000075551_3.png",
+    "back": "1000075553_3.png",
+    "profile": "1000075555_3.png"
+  },
+  "referenceOutput": "1000075700_2.jpg",
+  "colorPalette": {
+    "background_guilloche": {
+      "mint_green": "#B8EFE0",
+      "pale_aqua_lime": "#E0F5C8",
+      "gradient_range": "#B8EFE0 to #E0F5C8"
+    },
+    "emblem_and_watermark": {
+      "star_outline_light_green": "template-background-palette",
+      "fayda_amharic_gold_tan": "#B45E2A"
+    },
+    "field_labels_terracotta_ochre": "#B45E2A",
+    "field_labels_description": "Bold copper-brown / burnt sienna (#B45E2A) for ALL field labels AND the ፋይዳ watermark wordmark",
+    "primary_text_and_barcode_charcoal": "#1A1E22",
+    "logo_accent_navy_blue": "#0E3A5D",
+    "field_labels_applied_to_canvas_var": "lc & OLIVE"
+  },
+  "starVisibility": {
+    "defaultOpacity": 1.0,
+    "minOpacity": 0.0,
+    "maxOpacity": 1.0,
+    "adminControlKey": "star_opacity",
+    "starOutlineColor": "template-background-palette",
+    "sharpnessEnhanced": true,
+    "helper": "window.faydaDrawSharpStarWatermark",
+    "highContrastClarity": true,
+    "matchTemplateBackground": true,
+    "shadowRemoved": true,
+    "blendAlpha": 0.82
+  },
+  "telebirrVerification": {
+    "beneficiaryName": "Ermias",
+    "accounts": [
+      "0920889688",
+      "0902682361"
+    ],
+    "maskedPatterns": [
+      "2519****9688",
+      "2519****2361"
+    ],
+    "acceptsFullSmsAndReceiptCode": true,
+    "receiptBaseUrl": "https://transactioninfo.ethiotelecom.et/receipt/"
+  },
+  "adminVault": {
+    "table": "public.fayda_admin_secrets",
+    "setRpc": "fayda_admin_set_secret",
+    "listRpc": "fayda_admin_list_secrets",
+    "supportedPresets": [
+      "BIRRVERIFY_API_KEY",
+      "CHECK_ET_API_KEY",
+      "CHEKI_RELAY_URL",
+      "FAYDA_OIDC_CLIENT_ID",
+      "FAYDA_OIDC_PRIVATE_KEY_JWK"
+    ]
+  },
+  "faydaGlassEffect": {
+    "enabled": true,
+    "removed": false,
+    "mode": "exact-extracted-image-with-arc-fallback",
+    "sourceImage": "image_bcb5cf.jpg",
+    "helper": "window.faydaDrawExactMark",
+    "faOuterArcPreserved": true
+  },
+  "historySelectOnlyMode": true,
+  "fanLabelsFontBump": "+1 (16 -> 17)",
+  "portraitAdjust": {
+    "pullLeft": 4,
+    "pullRight": 6,
+    "pullUp": 12,
+    "keepBottomAsIs": true
+  },
+  "fanLabelsFontSize": 20,
+  "portraitGuard": {
+    "bottomEdgeTrim": true,
+    "rightShoulderContinuityGuard": true,
+    "keepFixedBoxPipeline": true
+  },
+  "starWatermark": {
+    "enabled": false,
+    "removed": true,
+    "opacity": 0
+  },
+  "templatesUpdated": {
+    "count": 12,
+    "sourceImage": "image_e23ee5.jpg",
+    "customTemplatesAllowedAtAdmin": true,
+    "bridgeSync": {
+      "pollMs": 3000,
+      "broadcastChannel": "fayda_bridge_sync_v378",
+      "customTemplateKey": "fayda_custom_templates_v378"
+    }
+  },
+  "bridgeFix": {
+    "adminLoadsBridgeScript": true,
+    "storageEventFallback": true,
+    "outboxQueueKey": "fayda_bridge_outbox_v379",
+    "healthCheck": "window.faydaBridgeHealth()"
+  },
+  "supabaseRpcFix": {
+    "url": "https://uspcpkohblqmijsdhokg.supabase.co",
+    "endpoint": "/rest/v1/rpc/fayda_api",
+    "droppedOverload": "public.fayda_api(text, jsonb)",
+    "schemaFile": "admin-repo/supabase_schema.sql",
+    "starEnabled": false
+  },
+  "stack": "HTML/JS + Supabase SQL (PostgreSQL RPC)"
+}
