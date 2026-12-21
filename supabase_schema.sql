@@ -199,8 +199,8 @@ insert into public.fayda_config (key, value) values
   ('rate', '10'::jsonb),
   ('min_deposit', '0'::jsonb),
   ('star_opacity', '0.30'::jsonb),
-  ('fayda_opacity', '0.30'::jsonb),
-  ('flag_opacity', '0.30'::jsonb)
+  ('fayda_opacity', '1'::jsonb),
+  ('flag_opacity', '1'::jsonb)
 on conflict (key) do nothing;
 
 insert into public.fayda_secrets (key, value) values
