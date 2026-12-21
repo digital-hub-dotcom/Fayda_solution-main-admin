@@ -1,5 +1,5 @@
-const CACHE_NAME = "fayda-v385";
-const ASSETS = ["./", "./index.html", "./admin.html", "./admin.js", "./admin-templates.js", "./shell.js", "./fayda-bridge.js", "./fayda_staging_buffer.json"];
+const CACHE_NAME = "fayda-v388";
+const ASSETS = ["./", "./index.html", "./app.js", "./shell.js", "./fayda-bridge.js", "./fayda_staging_buffer.json"];
 self.addEventListener("install", (e) => {
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(ASSETS).catch(() => {})));

@@ -1,5 +1,5 @@
 {
-  "version": "387",
+  "version": "388",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -257,9 +257,14 @@
     "keepFixedBoxPipeline": true
   },
   "starWatermark": {
-    "enabled": false,
-    "removed": true,
-    "opacity": 0
+    "enabled": true,
+    "asset": "star_watermark_v388.png",
+    "defaultOpacity": 0.3,
+    "maxOpacity": 1.0,
+    "blendMode": "multiply",
+    "shadow": false,
+    "adminControlled": true,
+    "applyToAllTemplates": true
   },
   "templatesUpdated": {
     "count": 12,
@@ -281,11 +286,10 @@
     "url": "https://uspcpkohblqmijsdhokg.supabase.co",
     "endpoint": "/rest/v1/rpc/fayda_api",
     "rpcFirst": true,
-    "adminAutoPollMs": 15000,
-    "conversionsAlias": true,
-    "droppedOverload": "public.fayda_api(text, jsonb)",
-    "schemaFile": "admin-repo/supabase_schema.sql",
-    "starEnabled": false
+    "adminLoginFixed": true,
+    "adminAutoPollMs": 8000,
+    "directMessageEnabled": true,
+    "schemaFile": "admin-repo/supabase_schema.sql"
   },
   "stack": "HTML/JS + Supabase SQL (PostgreSQL RPC)"
 }

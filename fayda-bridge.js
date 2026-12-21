@@ -82,15 +82,24 @@
     } else if (!Array.isArray(get("custom_pay")) || get("custom_pay").length === 0) {
       set("custom_pay", fallbackAccounts);
     }
-    if (c.rate !== undefined || c.min_deposit !== undefined) {
+    if (c.rate !== undefined || c.min_deposit !== undefined || c.star_opacity !== undefined || c.free !== undefined) {
       const cfg = get("app_cfg") || {};
       if (c.rate !== undefined) cfg.rate = Number(c.rate) || 10;
-      if (c.min_deposit !== undefined) cfg.minDeposit = Number(c.min_deposit) || 10;
+      if (c.min_deposit !== undefined) cfg.minDeposit = Number(c.min_deposit) || 0;
+      if (c.free !== undefined && Number.isFinite(Number(c.free))) cfg.free = Number(c.free);
       if (c.star_opacity !== undefined && Number.isFinite(Number(c.star_opacity))) {
-        cfg.starOpacity = Math.max(0, Math.min(1, Number(c.star_opacity)));
-        window.FAYDA_STAR_OPACITY = cfg.starOpacity;
+        const starVal = Math.max(0, Math.min(1, Number(c.star_opacity)));
+        const prevStar = cfg.starOpacity;
+        cfg.starOpacity = starVal;
+        window.FAYDA_STAR_OPACITY = starVal;
+        window.FAYDA_STAR_WATERMARK_OPACITY = starVal;
+        try { localStorage.setItem("fayda_star_opacity", String(starVal)); } catch (_) {}
+        if (prevStar !== starVal) {
+          try { window.dispatchEvent(new CustomEvent("fayda:star-opacity", { detail: starVal })); } catch (_) {}
+        }
       }
       set("app_cfg", cfg);
+      try { window.dispatchEvent(new CustomEvent("fayda:config-synced", { detail: cfg })); } catch (_) {}
     }
   }
   function applyBal(b) {
@@ -263,7 +272,50 @@
     await pull();
     return p || null;
   }
+  async function pullAdmin() {
+    const adm = get("admin_session");
+    if (!adm || !adm.token || busy) return null;
+    busy = true;
+    try {
+      const data = await call("adminOverview", { token: adm.token });
+      applyConfig(data);
+      if (Array.isArray(data.users)) {
+        const db = {};
+        data.users.forEach(u => { if (u && u.email) db[u.email.toLowerCase()] = u; });
+        set("users_db", db);
+      }
+      if (Array.isArray(data.purchases)) set("purch", data.purchases);
+      if (Array.isArray(data.conversions || data.uses)) {
+        const rows = data.conversions || data.uses;
+        const localH = get("hist") || [];
+        const merged = rows.map(c => {
+          const tsVal = typeof c.ts === "number" ? c.ts : (c.ts ? Date.parse(c.ts) : Date.now());
+          const match = localH.find(l => l.fcn === c.fcn && l.file === c.file);
+          return match ? { ...c, ts: tsVal, img: match.img } : { ...c, ts: tsVal };
+        });
+        set("hist", merged);
+      }
+      if (onSync) onSync(data);
+      return data;
+    } catch (_) {
+      return null;
+    } finally {
+      busy = false;
+    }
+  }
+
   function start(role, cb) {
+    if (role === "admin") {
+      onSync = cb;
+      if (started) { pullAdmin(); return; }
+      started = true;
+      pullAdmin();
+      setInterval(() => { if (!document.hidden) pullAdmin(); }, 8000);
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) pullAdmin(); });
+      window.addEventListener("focus", () => pullAdmin());
+      window.addEventListener("online", () => pullAdmin());
+      return;
+    }
     if (role !== "customer") return;
     onSync = cb;
     if (started) return;
@@ -279,7 +331,7 @@
     window.addEventListener("online", () => pull());
   }
 
-  window.FaydaBridge = { call, rpc, pull, use, pay, start, publish() {} };
+  window.FaydaBridge = { call, rpc, pull, pullAdmin, use, pay, start, publish() {} };
 })();
 
 // Optional v315 Python rembg pre-cut PNG helper reference: python/cutout_portrait.py

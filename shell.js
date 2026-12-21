@@ -85,7 +85,17 @@ let U = Lg("user"),
     if (window.FaydaBridge && U && U.token) await window.FaydaBridge.pull();
   }
 
+  function ensureBal(b) {
+    if (!b || typeof b !== "object") return { left: 30, used: 0, total: 30 };
+    return {
+      left: Number.isFinite(Number(b.left)) ? Number(b.left) : 30,
+      used: Number.isFinite(Number(b.used)) ? Number(b.used) : 0,
+      total: Number.isFinite(Number(b.total)) ? Number(b.total) : 30
+    };
+  }
+
   function syncUserBal(saveBack) {
+    B = ensureBal(B);
     if (!U || !U.email) return;
     const db = Lg("users_db") || {};
     const k = U.email.toLowerCase();
@@ -746,7 +756,7 @@ let U = Lg("user"),
       if (np && np.length && np !== PLANS) PLANS.splice(0, PLANS.length, ...np);
       if (na && na.length) PAY.splice(0, PAY.length, ...na);
       U = Lg("user") || U;
-      B = Lg("bal") || B;
+      B = ensureBal(Lg("bal") || B);
       P = Lg("purch") || P;
       const db = Lg("users_db") || {};
       if (U && U.email && db[U.email.toLowerCase()]) {
@@ -881,7 +891,7 @@ let U = Lg("user"),
   function refresh() {
     syncUserBal(false);
     const rate = unitRate();
-    const leftEtb = Number(B.left || 0);
+    B = ensureBal(B); const leftEtb = Number(B.left || 0);
     const usedEtb = Number(B.used || 0);
     const totalEtb = Number(B.total || 0);
     const convLeft = Math.floor((leftEtb + 1e-6) / rate);
@@ -894,7 +904,7 @@ let U = Lg("user"),
   const gate = (n = 1) => {
     const rate = unitRate();
     const costEtb = +(Number(n || 1) * rate).toFixed(2);
-    if (Number(B.left || 0) + 1e-6 >= costEtb) return true;
+    B = ensureBal(B); if (Number(B.left || 0) + 1e-6 >= costEtb) return true;
     notify(`Insufficient balance (${costEtb} ETB needed, ${Number(B.left || 0).toFixed(2)} ETB available) — deposit funds`, "err");
     location.hash = "#/pricing";
     return false;
@@ -903,7 +913,7 @@ let U = Lg("user"),
   const spend = (n, meta = {}) => {
     const rate = unitRate();
     const costEtb = +(Number(n || 1) * rate).toFixed(2);
-    B.left = Math.max(0, +(Number(B.left || 0) - costEtb).toFixed(2));
+    B = ensureBal(B); B.left = Math.max(0, +(Number(B.left || 0) - costEtb).toFixed(2));
     B.used = +(Number(B.used || 0) + costEtb).toFixed(2);
     Sv("bal", B);
     syncUserBal(true);
