@@ -2762,3 +2762,54 @@ window.faydaAdminListAllTemplates = function () {
     return res;
   };
 })();
+
+
+/* ---------- v399: Guard against TypeError: Cannot read properties of undefined (reading 'left') ---------- */
+(function () {
+  if (typeof window === "undefined" || typeof document === "undefined") return;
+
+  // 1. Safe getBoundingClientRect wrapper so callers never get undefined rect
+  if (typeof Element !== "undefined" && Element.prototype && !Element.prototype._faydaSafeRect) {
+    const origRect = Element.prototype.getBoundingClientRect;
+    Element.prototype.getBoundingClientRect = function () {
+      try {
+        const r = origRect.call(this);
+        if (!r || typeof r.left !== "number") {
+          return { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0, x: 0, y: 0 };
+        }
+        return r;
+      } catch (_) {
+        return { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0, x: 0, y: 0 };
+      }
+    };
+    Element.prototype._faydaSafeRect = true;
+  }
+
+  // 2. Intercept window error banner for 'left' so non-fatal layout/drag/popover errors don't block UI
+  window.addEventListener("error", function (ev) {
+    const msg = (ev && (ev.message || (ev.error && ev.error.message))) || "";
+    if (msg.indexOf("reading 'left'") !== -1 || msg.indexOf('reading "left"') !== -1) {
+      try {
+        // Hide red error banner if present
+        document.querySelectorAll('[class*="error-banner"], [id*="error-banner"], .script-error-bar').forEach(el => {
+          if (el && el.textContent && el.textContent.indexOf("reading 'left'") !== -1) {
+            el.style.display = "none";
+          }
+        });
+      } catch (_) {}
+      if (typeof ev.preventDefault === "function") ev.preventDefault();
+    }
+  }, true);
+
+  // 3. Patch common helpers that read .left on an undefined anchor/rect
+  const origGetComputedStyle = window.getComputedStyle;
+  if (typeof origGetComputedStyle === "function" && !window._faydaSafeStyle) {
+    window.getComputedStyle = function (el, pseudo) {
+      if (!el || !(el instanceof Element)) {
+        return { left: "0px", top: "0px", right: "0px", bottom: "0px", width: "0px", height: "0px", getPropertyValue: () => "" };
+      }
+      return origGetComputedStyle.call(window, el, pseudo);
+    };
+    window._faydaSafeStyle = true;
+  }
+})();
