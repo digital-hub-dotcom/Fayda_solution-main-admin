@@ -1753,21 +1753,23 @@ window.faydaAdminListAllTemplates = function () {
 
 
 
-/* ---------- v392 (Max Opacity 1.0): High-Visibility All-12 Templates Star Replacement (image_ff3537.jpg) ---------- */
+
+
+/* ---------- v393: PVC-Bold Animated All-12 Star Overlay (1000077695.png) ---------- */
 (function () {
-  const TEMPLATE_STAR_PROFILES = {
-    1:  { opacity: 1.0, scale: 1.06, strokeW: 2.3, tint: "rgba(18, 128, 98, 0.88)",  accent: "rgba(96, 178, 72, 0.80)",  outline: "rgba(12, 82, 64, 0.72)" },
-    2:  { opacity: 1.0, scale: 1.08, strokeW: 2.4, tint: "rgba(14, 112, 108, 0.90)", accent: "rgba(56, 168, 134, 0.82)", outline: "rgba(8, 74, 72, 0.74)" },
-    3:  { opacity: 1.0, scale: 1.05, strokeW: 2.3, tint: "rgba(58, 124, 62, 0.88)",  accent: "rgba(146, 176, 58, 0.80)", outline: "rgba(38, 84, 42, 0.72)" },
-    4:  { opacity: 1.0, scale: 1.10, strokeW: 2.5, tint: "rgba(12, 96, 108, 0.90)",  accent: "rgba(42, 148, 162, 0.82)", outline: "rgba(8, 62, 72, 0.75)" },
-    5:  { opacity: 1.0, scale: 1.06, strokeW: 2.3, tint: "rgba(28, 118, 92, 0.88)",  accent: "rgba(116, 174, 76, 0.80)", outline: "rgba(18, 78, 60, 0.72)" },
-    6:  { opacity: 1.00, scale: 1.12, strokeW: 2.6, tint: "rgba(10, 92, 88, 0.92)",   accent: "rgba(168, 114, 34, 0.86)", outline: "rgba(6, 58, 56, 0.78)" },
-    7:  { opacity: 1.0, scale: 1.05, strokeW: 2.3, tint: "rgba(42, 132, 82, 0.88)",  accent: "rgba(134, 182, 82, 0.80)", outline: "rgba(26, 86, 54, 0.72)" },
-    8:  { opacity: 1.0, scale: 1.07, strokeW: 2.4, tint: "rgba(22, 108, 122, 0.89)", accent: "rgba(78, 166, 148, 0.81)", outline: "rgba(14, 70, 82, 0.74)" },
-    9:  { opacity: 1.0, scale: 1.08, strokeW: 2.4, tint: "rgba(68, 112, 54, 0.89)",  accent: "rgba(168, 152, 48, 0.82)", outline: "rgba(44, 74, 36, 0.74)" },
-    10: { opacity: 1.0, scale: 1.06, strokeW: 2.3, tint: "rgba(18, 122, 94, 0.89)",  accent: "rgba(76, 172, 112, 0.81)", outline: "rgba(12, 80, 62, 0.73)" },
-    11: { opacity: 1.0, scale: 1.09, strokeW: 2.5, tint: "rgba(28, 102, 128, 0.90)", accent: "rgba(96, 168, 132, 0.82)", outline: "rgba(18, 66, 84, 0.75)" },
-    12: { opacity: 1.00, scale: 1.12, strokeW: 2.6, tint: "rgba(16, 98, 86, 0.92)",   accent: "rgba(154, 126, 44, 0.86)", outline: "rgba(10, 64, 56, 0.78)" }
+  const PVC_PROFILES = {
+    1:  { opacity: 1.0, scale: 1.08, strokeW: 3.0, tint: "rgba(14, 118, 92, 0.96)",  accent: "rgba(86, 168, 62, 0.90)",  outline: "rgba(8, 64, 48, 0.92)" },
+    2:  { opacity: 1.0, scale: 1.10, strokeW: 3.1, tint: "rgba(10, 104, 100, 0.96)", accent: "rgba(44, 158, 124, 0.90)", outline: "rgba(6, 58, 56, 0.92)" },
+    3:  { opacity: 1.0, scale: 1.08, strokeW: 3.0, tint: "rgba(48, 114, 52, 0.96)",  accent: "rgba(134, 166, 48, 0.90)", outline: "rgba(28, 68, 32, 0.92)" },
+    4:  { opacity: 1.0, scale: 1.12, strokeW: 3.2, tint: "rgba(10, 88, 100, 0.97)",  accent: "rgba(34, 138, 152, 0.90)", outline: "rgba(6, 50, 58, 0.92)" },
+    5:  { opacity: 1.0, scale: 1.08, strokeW: 3.0, tint: "rgba(22, 110, 84, 0.96)",  accent: "rgba(104, 164, 66, 0.90)", outline: "rgba(12, 64, 48, 0.92)" },
+    6:  { opacity: 1.0, scale: 1.14, strokeW: 3.3, tint: "rgba(8, 84, 80, 0.98)",    accent: "rgba(156, 102, 26, 0.94)", outline: "rgba(5, 48, 46, 0.94)" },
+    7:  { opacity: 1.0, scale: 1.08, strokeW: 3.0, tint: "rgba(34, 122, 74, 0.96)",  accent: "rgba(122, 172, 72, 0.90)", outline: "rgba(20, 72, 44, 0.92)" },
+    8:  { opacity: 1.0, scale: 1.10, strokeW: 3.1, tint: "rgba(16, 98, 112, 0.96)",  accent: "rgba(66, 156, 138, 0.90)", outline: "rgba(10, 58, 68, 0.92)" },
+    9:  { opacity: 1.0, scale: 1.10, strokeW: 3.1, tint: "rgba(58, 104, 46, 0.96)",  accent: "rgba(156, 142, 38, 0.90)", outline: "rgba(34, 62, 28, 0.92)" },
+    10: { opacity: 1.0, scale: 1.08, strokeW: 3.0, tint: "rgba(14, 112, 86, 0.96)",  accent: "rgba(64, 162, 102, 0.90)", outline: "rgba(8, 66, 50, 0.92)" },
+    11: { opacity: 1.0, scale: 1.12, strokeW: 3.2, tint: "rgba(20, 92, 118, 0.97)",  accent: "rgba(84, 158, 122, 0.90)", outline: "rgba(12, 54, 70, 0.92)" },
+    12: { opacity: 1.0, scale: 1.14, strokeW: 3.3, tint: "rgba(12, 90, 78, 0.98)",   accent: "rgba(144, 116, 36, 0.94)", outline: "rgba(7, 52, 46, 0.94)" }
   };
 
   function resolveTplId() {
@@ -1780,14 +1782,21 @@ window.faydaAdminListAllTemplates = function () {
     return 1;
   }
 
-  function drawHighVisStar(ctx, cx, cy, r, opacity, tplId) {
+  function withAlpha(rgbaStr, alpha) {
+    const a = Math.max(0, Math.min(1, Number(alpha)));
+    return String(rgbaStr).replace(/[^,]+\)$/, a.toFixed(2) + ")");
+  }
+
+  function drawPvcStar(ctx, cx, cy, r, opacity, tplId) {
     if (!ctx) return;
     const id = Number(tplId || resolveTplId()) || 1;
-    const prof = TEMPLATE_STAR_PROFILES[id] || TEMPLATE_STAR_PROFILES[1];
+    const prof = PVC_PROFILES[id] || PVC_PROFILES[1];
     const rad = Math.max(10, (Number(r) || 120) * prof.scale);
+    const pulse = 1 + 0.025 * Math.sin(Date.now() * 0.004);
 
     ctx.save();
     ctx.translate(cx, cy);
+    ctx.scale(pulse, pulse);
     ctx.globalAlpha = (typeof opacity === "number") ? Math.max(0, Math.min(1, opacity)) : prof.opacity;
 
     const outerPts = [];
@@ -1813,29 +1822,29 @@ window.faydaAdminListAllTemplates = function () {
       ctx.stroke();
     };
 
-    // Soft light halo behind star so lines pop against guilloche background
+    // High-contrast light halo for PVC card print legibility
     ctx.save();
-    ctx.globalAlpha = 0.52;
-    strokeStarPath(outerPts, 2, prof.strokeW * 3.4, "rgba(255, 255, 255, 0.92)");
+    ctx.globalAlpha = 0.65;
+    strokeStarPath(outerPts, 2, prof.strokeW * 3.8, "rgba(255, 255, 255, 0.96)");
     ctx.restore();
 
-    // Bold outer & inner interlaced star strokes
-    strokeStarPath(outerPts, 2, prof.strokeW * 2.6, prof.outline);
-    strokeStarPath(outerPts, 2, prof.strokeW * 1.55, prof.tint);
-    strokeStarPath(innerPts, 2, prof.strokeW * 1.15, prof.accent);
+    // Bold dark outline + primary tint + accent inner pentagram
+    strokeStarPath(outerPts, 2, prof.strokeW * 2.5, prof.outline);
+    strokeStarPath(outerPts, 2, prof.strokeW * 1.65, prof.tint);
+    strokeStarPath(innerPts, 2, prof.strokeW * 1.35, prof.accent);
 
-    // Multi-pass guilloche hatching along arms for high visibility
+    // Dense guilloche passes
     for (let k = -2; k <= 2; k++) {
-      const alpha = 0.78 + (2 - Math.abs(k)) * 0.10;
-      strokeStarPath(outerPts, 2, 0.9 + Math.abs(k) * 0.25, prof.tint.replace(/[^,]+\)$/, alpha + ")"));
+      const alpha = 0.85 + (2 - Math.abs(k)) * 0.07;
+      strokeStarPath(outerPts, 2, 1.15 + Math.abs(k) * 0.3, withAlpha(prof.tint, alpha));
     }
 
     // 5 radiating spikes between star points
     for (let i = 0; i < 5; i++) {
       const ang = ((i * 72) - 54) * Math.PI / 180;
       const baseR = rad * 0.44;
-      const tipR = rad * 1.02;
-      const spread = 0.082;
+      const tipR = rad * 1.04;
+      const spread = 0.088;
       const tx = Math.cos(ang) * tipR;
       const ty = Math.sin(ang) * tipR;
       const lx = Math.cos(ang - spread) * baseR;
@@ -1849,31 +1858,451 @@ window.faydaAdminListAllTemplates = function () {
       ctx.lineTo(rx, ry);
       ctx.closePath();
       ctx.fillStyle = prof.accent;
-      ctx.globalAlpha = 0.48;
+      ctx.globalAlpha = 0.58;
       ctx.fill();
       ctx.globalAlpha = prof.opacity;
-      ctx.strokeStyle = prof.tint;
-      ctx.lineWidth = prof.strokeW * 0.95;
+      ctx.strokeStyle = prof.outline;
+      ctx.lineWidth = prof.strokeW * 1.1;
       ctx.stroke();
     }
 
     ctx.restore();
   }
 
-  window.FAYDA_ALL_12_STAR_PROFILES = TEMPLATE_STAR_PROFILES;
-  window.FAYDA_STAR_WATERMARK_SOURCE = "image_ff3537.jpg";
+  function injectPvcAnimationCss() {
+    if (document.getElementById("fayda-pvc-star-anim-style")) return;
+    const style = document.createElement("style");
+    style.id = "fayda-pvc-star-anim-style";
+    style.textContent = `
+      @keyframes faydaPvcStarPulse {
+        0%, 100% { filter: drop-shadow(0 0 2px rgba(14, 118, 92, 0.55)) contrast(1.18) saturate(1.25); transform: scale(1); }
+        50% { filter: drop-shadow(0 0 6px rgba(14, 118, 92, 0.85)) contrast(1.28) saturate(1.38); transform: scale(1.02); }
+      }
+      .fayda-pvc-star-anim {
+        animation: faydaPvcStarPulse 2.8s ease-in-out infinite;
+        transform-origin: center;
+      }
+      @media print {
+        .fayda-pvc-star-anim { animation: none !important; filter: contrast(1.35) saturate(1.3) !important; }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  if (typeof document !== "undefined") {
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", injectPvcAnimationCss);
+    } else {
+      injectPvcAnimationCss();
+    }
+  }
+
+  window.FAYDA_ALL_12_STAR_PROFILES = PVC_PROFILES;
+  window.FAYDA_STAR_WATERMARK_SOURCE = "1000077695.png";
   window.FAYDA_STAR_WATERMARK_OPACITY = 1.0;
   window.faydaDrawStarWatermark = function (ctx, x, y, w, h, opacity, tplId) {
     const size = Math.min(w || 240, h || 240);
-    drawHighVisStar(ctx, (x || 0) + (w || size) / 2, (y || 0) + (h || size) / 2, size * 0.50, opacity, tplId);
+    drawPvcStar(ctx, (x || 0) + (w || size) / 2, (y || 0) + (h || size) / 2, size * 0.52, opacity, tplId);
   };
   window.faydaDrawSharpStarWatermark = function (ctx, cx, cy, r, opacity, tplId) {
-    drawHighVisStar(ctx, cx || 0, cy || 0, (r || 120) * 1.06, opacity, tplId);
+    drawPvcStar(ctx, cx || 0, cy || 0, (r || 120) * 1.10, opacity, tplId);
   };
   window.faydaApplyStarToAllTemplates = function (ctx, cx, cy, r, tplId) {
     for (let id = 1; id <= 12; id++) {
       if (tplId && Number(tplId) !== id) continue;
-      drawHighVisStar(ctx, cx, cy, r, undefined, id);
+      drawPvcStar(ctx, cx, cy, r, undefined, id);
     }
   };
+})();
+
+
+/* ---------- v394: Synced Two-Way Messaging + Template Star Opacity Control (Admin <-> Customer) ---------- */
+(function () {
+  if (typeof window === "undefined" || typeof document === "undefined") return;
+
+  const MSG_KEY = "fayda_portal_messages_v1";
+  const STAR_KEY = "fayda_star_opacity";
+  const CHAN = "fayda_portal_sync_v394";
+  const SUPABASE_API = "https://uspcpkohblqmijsdhokg.supabase.co/functions/v1/api";
+  const SUPABASE_KEY = "sb_publishable_0hLzaZ8jfjcEuuWQO_lNPg_7tfKa9JY";
+
+  let bc = null;
+  try { if (typeof BroadcastChannel !== "undefined") bc = new BroadcastChannel(CHAN); } catch (_) {}
+
+  function esc(s) {
+    return String(s || "").replace(/[&<>"']/g, c => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
+  }
+
+  function readMsgs() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(MSG_KEY) || "[]");
+      return Array.isArray(arr) ? arr : [];
+    } catch (_) { return []; }
+  }
+
+  function writeMsgs(arr, emit = true) {
+    const clean = (Array.isArray(arr) ? arr : []).slice(-500);
+    try { localStorage.setItem(MSG_KEY, JSON.stringify(clean)); } catch (_) {}
+    if (emit) {
+      try { if (bc) bc.postMessage({ type: "msgs", ts: Date.now() }); } catch (_) {}
+      try { window.dispatchEvent(new CustomEvent("fayda:msgs-sync", { detail: clean })); } catch (_) {}
+    }
+  }
+
+  function getEmail() {
+    try {
+      const u = JSON.parse(localStorage.getItem("user") || "null");
+      if (u && u.email) return String(u.email).trim().toLowerCase();
+    } catch (_) {}
+    try {
+      const a = JSON.parse(localStorage.getItem("admin_session") || "null");
+      if (a && a.email) return String(a.email).trim().toLowerCase();
+    } catch (_) {}
+    return "customer@fayda.local";
+  }
+
+  function getStarOpacity() {
+    try {
+      const cfg = JSON.parse(localStorage.getItem("app_cfg") || "null");
+      if (cfg && cfg.starOpacity !== undefined && Number.isFinite(Number(cfg.starOpacity))) {
+        return Math.max(0, Math.min(1, Number(cfg.starOpacity)));
+      }
+      const raw = localStorage.getItem(STAR_KEY);
+      if (raw !== null && Number.isFinite(Number(raw))) {
+        return Math.max(0, Math.min(1, Number(raw)));
+      }
+    } catch (_) {}
+    return 1.0;
+  }
+
+  async function cloudCall(action, payload) {
+    let endpoint = SUPABASE_API;
+    try {
+      const cfg = JSON.parse(localStorage.getItem("app_cfg") || "null");
+      if (cfg && cfg.api) endpoint = String(cfg.api);
+    } catch (_) {}
+    const baseUrl = endpoint.replace(/\/functions\/v1\/api\/?$/i, "").replace(/\/+$/, "");
+    const body = Object.assign({ action }, payload || {});
+    try {
+      const r = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "apikey": SUPABASE_KEY, "Authorization": "Bearer " + SUPABASE_KEY },
+        body: JSON.stringify(body)
+      });
+      const j = await r.json().catch(() => null);
+      if (r.ok && j && !j.error) return j;
+    } catch (_) {}
+    if (baseUrl) {
+      try {
+        const rr = await fetch(baseUrl + "/rest/v1/rpc/fayda_api", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "apikey": SUPABASE_KEY, "Authorization": "Bearer " + SUPABASE_KEY },
+          body: JSON.stringify({ p: body })
+        });
+        const jj = await rr.json().catch(() => null);
+        if (rr.ok && jj && !jj.error) return jj;
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  function setStarOpacity(val, emit = true) {
+    const v = Math.max(0, Math.min(1, Number(val)));
+    if (!Number.isFinite(v)) return;
+    window._starOpacity = v;
+    window.FAYDA_STAR_WATERMARK_OPACITY = v;
+    try {
+      const cfg = JSON.parse(localStorage.getItem("app_cfg") || "{}") || {};
+      cfg.starOpacity = v;
+      localStorage.setItem("app_cfg", JSON.stringify(cfg));
+      localStorage.setItem(STAR_KEY, String(v));
+    } catch (_) {}
+    if (emit) {
+      try { if (bc) bc.postMessage({ type: "star", value: v, ts: Date.now() }); } catch (_) {}
+      try { window.dispatchEvent(new CustomEvent("fayda:star-sync", { detail: v })); } catch (_) {}
+      cloudCall("adminSave", { key: "star_opacity", value: v }).catch(() => {});
+    }
+    document.querySelectorAll("[data-fayda-star-range]").forEach(el => {
+      if (String(el.value) !== String(Math.round(v * 100))) el.value = String(Math.round(v * 100));
+    });
+    document.querySelectorAll("[data-fayda-star-label]").forEach(el => {
+      el.textContent = Math.round(v * 100) + "%";
+    });
+  }
+
+  window.FaydaPortalSync = {
+    getStarOpacity,
+    setStarOpacity,
+    listMessages: readMsgs,
+    sendMessage: async function (sender, customerEmail, text) {
+      const body = String(text || "").trim();
+      if (!body) return null;
+      const em = String(customerEmail || getEmail() || "customer@fayda.local").trim().toLowerCase();
+      const msg = {
+        id: "m_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+        sender: sender === "admin" ? "admin" : "customer",
+        customerEmail: em,
+        text: body,
+        t: Date.now(),
+        readByAdmin: sender === "admin",
+        readByCustomer: sender === "customer"
+      };
+      const next = readMsgs().concat([msg]);
+      writeMsgs(next, true);
+      const res = await cloudCall("sendMessage", { message: msg });
+      if (res && Array.isArray(res.messages)) {
+        const map = new Map();
+        readMsgs().forEach(x => x && x.id && map.set(x.id, x));
+        res.messages.forEach(x => x && x.id && map.set(x.id, Object.assign({}, map.get(x.id) || {}, x)));
+        writeMsgs(Array.from(map.values()).sort((a, b) => (a.t || 0) - (b.t || 0)), true);
+      }
+      return msg;
+    },
+    pullMessages: async function (customerEmail) {
+      const res = await cloudCall("listMessages", { customerEmail: customerEmail || null });
+      if (res && Array.isArray(res.messages)) {
+        const map = new Map();
+        readMsgs().forEach(x => x && x.id && map.set(x.id, x));
+        res.messages.forEach(x => x && x.id && map.set(x.id, Object.assign({}, map.get(x.id) || {}, x)));
+        writeMsgs(Array.from(map.values()).sort((a, b) => (a.t || 0) - (b.t || 0)), true);
+      }
+      return readMsgs();
+    }
+  };
+
+  function makeOpacityBarHtml(prefix) {
+    const pct = Math.round(getStarOpacity() * 100);
+    return `
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc;">
+        <b style="font-size:13px;">Template Star Opacity:</b>
+        <input id="${prefix}-star-range" data-fayda-star-range="1" type="range" min="0" max="100" step="1" value="${pct}" style="flex:1;min-width:140px;" />
+        <span id="${prefix}-star-label" data-fayda-star-label="1" style="font-weight:800;font-size:13px;min-width:44px;text-align:right;">${pct}%</span>
+      </div>
+    `;
+  }
+
+  function wireOpacityBar(prefix) {
+    const rng = document.getElementById(prefix + "-star-range");
+    if (!rng || rng._wired) return;
+    rng._wired = true;
+    rng.addEventListener("input", () => setStarOpacity(Number(rng.value) / 100, true));
+    rng.addEventListener("change", () => setStarOpacity(Number(rng.value) / 100, true));
+  }
+
+  /* Admin: General Control -> Message + Star Opacity */
+  function mountAdmin() {
+    const isAdmin = Boolean(document.getElementById("p-settings") || document.getElementById("kpi-grid") || document.getElementById("tpl-grid"));
+    if (!isAdmin) return;
+
+    let gen = document.getElementById("p-general");
+    if (!gen) {
+      const host = document.querySelector("main") || document.querySelector(".wrap") || document.body;
+      gen = document.createElement("section");
+      gen.id = "p-general";
+      gen.className = "pg hide";
+      gen.innerHTML = '<div class="card" style="margin:0;padding:18px;"><h2 style="margin:0 0 6px;">General Control</h2><p class="d" style="margin:0;">Customer messaging and synced template star opacity.</p></div>';
+      host.appendChild(gen);
+    }
+
+    document.querySelectorAll("#side nav, #bnav nav").forEach(nav => {
+      if (!nav.querySelector('a[href="#/general"]')) {
+        const a = document.createElement("a");
+        a.href = "#/general";
+        a.innerHTML = '💬 <span>General Control</span>';
+        nav.appendChild(a);
+      }
+    });
+
+    if (!document.getElementById("fayda-adm-gen-box")) {
+      const box = document.createElement("div");
+      box.id = "fayda-adm-gen-box";
+      box.className = "card";
+      box.style.cssText = "margin-top:14px;padding:18px;border:1px solid var(--border,#cbd5e1);border-radius:12px;background:var(--card,#fff);";
+      box.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+          <div>
+            <h3 style="margin:0;font-size:15.5px;font-weight:800;">Message (Customer ↔ Admin)</h3>
+            <small style="color:#64748b;">Accepts messages from Customer Portal and sends replies back.</small>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <select id="adm-gen-thread" style="padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;font-size:13px;min-width:200px;"></select>
+            <button type="button" id="adm-gen-sync" class="btn o" style="padding:7px 12px;font-size:12.5px;">↻ Sync</button>
+          </div>
+        </div>
+        <div id="adm-gen-log" style="height:260px;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;margin-bottom:10px;"></div>
+        <form id="adm-gen-form" style="display:flex;gap:8px;margin-bottom:12px;">
+          <input id="adm-gen-input" type="text" placeholder="Type message to send back to customer..." style="flex:1;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:13.5px;" />
+          <button type="submit" class="btn primary" style="padding:10px 16px;font-size:13.5px;font-weight:700;">Send Reply</button>
+        </form>
+        ${makeOpacityBarHtml("adm-gen")}
+      `;
+      gen.appendChild(box);
+      wireOpacityBar("adm-gen");
+    }
+
+    // Also place Star Opacity control inside Template Control (#p-templates)
+    const tplSec = document.getElementById("p-templates");
+    if (tplSec && !document.getElementById("adm-tpl-opacity-box")) {
+      const tBox = document.createElement("div");
+      tBox.id = "adm-tpl-opacity-box";
+      tBox.style.marginBottom = "12px";
+      tBox.innerHTML = makeOpacityBarHtml("adm-tpl");
+      tplSec.insertBefore(tBox, tplSec.firstChild.nextSibling || tplSec.firstChild);
+      wireOpacityBar("adm-tpl");
+    }
+
+    let curCustomer = "";
+    function renderAdmLog() {
+      const all = readMsgs();
+      const emails = Array.from(new Set(all.map(m => String(m.customerEmail || "customer@fayda.local").toLowerCase())));
+      if (!emails.length) emails.push("customer@fayda.local");
+      if (!curCustomer || !emails.includes(curCustomer)) curCustomer = emails[emails.length - 1];
+
+      const sel = document.getElementById("adm-gen-thread");
+      if (sel) {
+        sel.innerHTML = emails.map(em => `<option value="${esc(em)}" ${em === curCustomer ? "selected" : ""}>${esc(em)}</option>`).join("");
+      }
+      const thread = all.filter(m => String(m.customerEmail || "customer@fayda.local").toLowerCase() === curCustomer);
+      const log = document.getElementById("adm-gen-log");
+      if (!log) return;
+      if (!thread.length) {
+        log.innerHTML = '<div style="text-align:center;color:#64748b;padding:24px;font-size:13px;">No customer messages yet.</div>';
+        return;
+      }
+      log.innerHTML = thread.map(m => {
+        const isAdm = m.sender === "admin";
+        return `<div style="align-self:${isAdm ? "flex-end" : "flex-start"};max-width:78%;padding:8px 12px;border-radius:10px;background:${isAdm ? "#0e3a5d" : "#fff"};color:${isAdm ? "#fff" : "#0f172a"};border:1px solid ${isAdm ? "#0e3a5d" : "#cbd5e1"};">
+          <div style="font-size:11px;opacity:0.75;margin-bottom:2px;"><b>${isAdm ? "Admin" : esc(m.customerEmail || "Customer")}</b> · ${new Date(m.t || Date.now()).toLocaleTimeString()}</div>
+          <div style="font-size:13.5px;white-space:pre-wrap;">${esc(m.text)}</div>
+        </div>`;
+      }).join("");
+      log.scrollTop = log.scrollHeight;
+    }
+
+    const sel = document.getElementById("adm-gen-thread");
+    if (sel && !sel._w) { sel._w = true; sel.addEventListener("change", e => { curCustomer = e.target.value; renderAdmLog(); }); }
+    const syncBtn = document.getElementById("adm-gen-sync");
+    if (syncBtn && !syncBtn._w) { syncBtn._w = true; syncBtn.addEventListener("click", () => window.FaydaPortalSync.pullMessages().then(renderAdmLog)); }
+    const form = document.getElementById("adm-gen-form");
+    if (form && !form._w) {
+      form._w = true;
+      form.addEventListener("submit", async e => {
+        e.preventDefault();
+        const inp = document.getElementById("adm-gen-input");
+        const txt = (inp.value || "").trim();
+        if (!txt) return;
+        inp.value = "";
+        await window.FaydaPortalSync.sendMessage("admin", curCustomer || "customer@fayda.local", txt);
+        renderAdmLog();
+      });
+    }
+
+    function onHash() {
+      if (location.hash === "#/general") {
+        document.querySelectorAll(".pg").forEach(el => el.classList.add("hide"));
+        gen.classList.remove("hide");
+        document.querySelectorAll("#side nav a, #bnav nav a").forEach(a => a.classList.toggle("on", a.hash === "#/general"));
+        renderAdmLog();
+      }
+    }
+    window.addEventListener("hashchange", onHash);
+    window.addEventListener("fayda:msgs-sync", renderAdmLog);
+    if (bc) bc.onmessage = ev => {
+      if (ev && ev.data && ev.data.type === "star") setStarOpacity(ev.data.value, false);
+      renderAdmLog();
+    };
+    setInterval(() => { window.FaydaPortalSync.pullMessages().then(renderAdmLog).catch(() => {}); }, 4000);
+    onHash();
+    renderAdmLog();
+  }
+
+  /* Customer: Message Box + Template Star Opacity Control */
+  function mountCustomer() {
+    const isAdmin = Boolean(document.getElementById("p-settings") || document.getElementById("kpi-grid") || document.getElementById("tpl-grid"));
+    if (isAdmin) return;
+
+    if (!document.getElementById("fayda-cust-msg-box")) {
+      const box = document.createElement("div");
+      box.id = "fayda-cust-msg-box";
+      box.style.cssText = "position:fixed;right:18px;bottom:18px;width:350px;max-width:calc(100vw - 36px);z-index:9992;background:#fff;border:1px solid #cbd5e1;border-radius:14px;box-shadow:0 14px 36px rgba(15,23,42,0.22);overflow:hidden;font-family:inherit;";
+      box.innerHTML = `
+        <div style="padding:10px 14px;background:#0e3a5d;color:#fff;display:flex;justify-content:space-between;align-items:center;">
+          <b style="font-size:13.5px;">Message Box (Admin ↔ Customer)</b>
+          <button type="button" id="cust-box-toggle" style="background:none;border:0;color:#fff;font-size:13px;cursor:pointer;">—</button>
+        </div>
+        <div id="cust-box-body">
+          <div style="padding:8px 10px;border-bottom:1px solid #e2e8f0;background:#f8fafc;">${makeOpacityBarHtml("cust-tpl")}</div>
+          <div id="cust-box-log" style="height:200px;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:7px;background:#f8fafc;"></div>
+          <form id="cust-box-form" style="display:flex;gap:6px;padding:9px;border-top:1px solid #e2e8f0;background:#fff;">
+            <input id="cust-box-input" type="text" placeholder="Send message to admin..." style="flex:1;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;" />
+            <button type="submit" style="padding:8px 12px;border:0;border-radius:8px;background:#0e3a5d;color:#fff;font-weight:700;font-size:12.5px;cursor:pointer;">Send</button>
+          </form>
+        </div>
+      `;
+      document.body.appendChild(box);
+      wireOpacityBar("cust-tpl");
+    }
+
+    function renderCustLog() {
+      const em = getEmail();
+      const list = readMsgs().filter(m => String(m.customerEmail || "customer@fayda.local").toLowerCase() === em);
+      const log = document.getElementById("cust-box-log");
+      if (!log) return;
+      if (!list.length) {
+        log.innerHTML = '<div style="text-align:center;color:#64748b;padding:22px 8px;font-size:12.5px;">No messages yet. Send a message to Admin.</div>';
+        return;
+      }
+      log.innerHTML = list.map(m => {
+        const isAdm = m.sender === "admin";
+        return `<div style="align-self:${isAdm ? "flex-start" : "flex-end"};max-width:82%;padding:7px 10px;border-radius:9px;background:${isAdm ? "#e2e8f0" : "#0e3a5d"};color:${isAdm ? "#0f172a" : "#fff"};font-size:12.5px;">
+          <div style="font-size:10px;opacity:0.75;margin-bottom:2px;">${isAdm ? "Admin" : "You"}</div>
+          <div style="white-space:pre-wrap;">${esc(m.text)}</div>
+        </div>`;
+      }).join("");
+      log.scrollTop = log.scrollHeight;
+    }
+
+    const tgl = document.getElementById("cust-box-toggle");
+    const body = document.getElementById("cust-box-body");
+    if (tgl && body && !tgl._w) {
+      tgl._w = true;
+      tgl.addEventListener("click", () => {
+        const hidden = body.style.display === "none";
+        body.style.display = hidden ? "block" : "none";
+        tgl.textContent = hidden ? "—" : "💬";
+      });
+    }
+    const form = document.getElementById("cust-box-form");
+    if (form && !form._w) {
+      form._w = true;
+      form.addEventListener("submit", async e => {
+        e.preventDefault();
+        const inp = document.getElementById("cust-box-input");
+        const txt = (inp.value || "").trim();
+        if (!txt) return;
+        inp.value = "";
+        await window.FaydaPortalSync.sendMessage("customer", getEmail(), txt);
+        renderCustLog();
+      });
+    }
+
+    window.addEventListener("fayda:msgs-sync", renderCustLog);
+    if (bc) bc.onmessage = ev => {
+      if (ev && ev.data && ev.data.type === "star") setStarOpacity(ev.data.value, false);
+      renderCustLog();
+    };
+    setInterval(() => { window.FaydaPortalSync.pullMessages(getEmail()).then(renderCustLog).catch(() => {}); }, 4000);
+    renderCustLog();
+  }
+
+  function init() {
+    setStarOpacity(getStarOpacity(), false);
+    mountAdmin();
+    mountCustomer();
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
 })();

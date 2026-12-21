@@ -266,7 +266,11 @@
     "starReplacedOnAll12": true,
     "starHighVisibility": true,
     "starMaxOpacity": 1.0,
-    "starSource": "image_ff3537.jpg",
+    "pvcPrintBold": true,
+    "animatedOverlay": true,
+    "syncedMessaging": true,
+    "syncedStarOpacityControl": true,
+    "starSource": "1000077695.png",
     "sourceImage": "image_e23ee5.jpg",
     "customTemplatesAllowedAtAdmin": true,
     "bridgeSync": {
