@@ -1,5 +1,5 @@
 {
-  "version": "389",
+  "version": "390",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -299,5 +299,13 @@
     "autoAdminReauth": true,
     "sqlStatusBadge": true,
     "directMessageMobileOffsetPx": 76
+  },
+  "layerOpacityControls": {
+    "starDefault": 0.3,
+    "starMax": 1.0,
+    "faydaLogoDefault": 1.0,
+    "flagDefault": 1.0,
+    "emailjsConfigEnabled": true,
+    "templateControllerInTemplatesTab": true
   }
 }

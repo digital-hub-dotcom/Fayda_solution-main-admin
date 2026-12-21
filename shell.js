@@ -761,7 +761,7 @@ let U = Lg("user"),
       const db = Lg("users_db") || {};
       if (U && U.email && db[U.email.toLowerCase()]) {
         const rec = db[U.email.toLowerCase()];
-        B = { left: Number(rec.left ?? B.left), used: Number(rec.used ?? B.used), total: Number(rec.total ?? B.total) };
+        B = ensureBal(B); B = { left: Number(rec.left ?? B.left), used: Number(rec.used ?? B.used), total: Number(rec.total ?? B.total) };
         Sv("bal", B);
       }
       if (typeof refresh === "function") refresh();
