@@ -183,7 +183,7 @@
       background:var(--surface-glass);backdrop-filter:blur(16px);
       border-top:1px solid var(--border);padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:25;
     }
-    #bnav nav{display:grid;grid-template-columns:repeat(6,1fr);gap:2px}
+    #bnav nav{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
     #bnav a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:10px;text-decoration:none;color:var(--muted);font-size:10.5px;font-weight:600}
     #bnav a.on{color:var(--brand);background:var(--brand-soft)}
 
@@ -312,6 +312,10 @@
         <a href="#/conversions">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></svg>
           <span>Conversions</span>
+        </a>
+        <a href="#/general">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z"/></svg>
+          <span>General</span>
         </a>
         <a href="#/settings">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -443,6 +447,17 @@
         </div>
       </section>
 
+      <!-- 5b. Features (Star Visibility & Secured API Vault) -->
+      <section id="p-general" class="pg hide">
+        <div class="top">
+          <div>
+            <h1>General Controls</h1>
+            <p class="d" style="margin:0">Manage template star watermark visibility and secured API &amp; secrets configuration.</p>
+          </div>
+        </div>
+        <div id="features-grid" class="g2" style="margin-top:16px;align-items:start"></div>
+      </section>
+
       <!-- 6. Settings -->
       <section id="p-settings" class="pg hide">
         <h1>System &amp; Admin Settings</h1>
@@ -488,6 +503,7 @@
       <a href="#/users">Users</a>
       <a href="#/templates">Templates</a>
       <a href="#/conversions">Logs</a>
+      <a href="#/general">General</a>
       <a href="#/settings">Config</a>
     </nav>
   </div>

@@ -170,7 +170,7 @@
   function route() {
     try { ensureMainUserSeeded(); } catch (_) {}
     const p = (location.hash.slice(2) || "overview").split("/")[0];
-    const page = !admSession ? "login" : ["overview", "payments", "users", "templates", "conversions", "settings"].includes(p) ? p : "overview";
+    const page = !admSession ? "login" : ["overview", "payments", "users", "templates", "conversions", "general", "settings"].includes(p) ? p : "overview";
     try {
       document.body.classList.toggle("is-login", page === "login");
       if (Q("#side")) Q("#side").classList.toggle("hide", page === "login");
@@ -1524,11 +1524,12 @@
   }
   function mountAdminStarControl() {
     if (document.getElementById("fayda-admin-star-ctrl")) return;
-    const host = document.querySelector("main, .main, .content, .container") || document.body;
+    const host = document.getElementById("features-grid") || document.getElementById("p-features") || document.body;
     if (!host) return;
     const card = document.createElement("div");
     card.id = "fayda-admin-star-ctrl";
-    card.style.cssText = "background:#ffffff;color:#111111;border:1px solid #d1d5db;border-radius:10px;padding:16px;margin:16px 0;font-family:system-ui,sans-serif;max-width:460px;";
+    card.className = "card";
+    card.style.cssText = "margin:0;padding:20px;font-family:inherit;";
     const pct = getStoredStarPct();
     card.innerHTML =
       '<div style="font-weight:700;font-size:15px;margin-bottom:6px;">Template Star Visibility & Brightness</div>' +
@@ -1545,7 +1546,7 @@
       '  <button type="button" id="fayda-star-bright" style="padding:6px 12px;border:1px solid #111;border-radius:6px;background:#111;color:#fff;cursor:pointer;">Bright (100%)</button>' +
       '  <button type="button" id="fayda-star-save" style="padding:6px 12px;border:1px solid #15803d;border-radius:6px;background:#15803d;color:#fff;cursor:pointer;font-weight:600;">Save Star Setting</button>' +
       '</div>';
-    host.insertBefore(card, host.firstChild);
+    host.appendChild(card);
 
     const slider = document.getElementById("fayda-star-slider");
     const valLbl = document.getElementById("fayda-star-val");
@@ -1653,12 +1654,13 @@
 
   function mountSecureVaultCard() {
     if (document.getElementById("fayda-admin-vault-card")) return;
-    const starCard = document.getElementById("fayda-star-card");
-    const host = (starCard && starCard.parentElement) || document.querySelector("main") || document.body;
+    const host = document.getElementById("features-grid") || document.getElementById("p-features") || document.body;
+    if (!host) return;
 
     const card = document.createElement("section");
     card.id = "fayda-admin-vault-card";
-    card.style.cssText = "margin:14px 0;padding:14px 16px;border:1px solid #cbd5e1;border-radius:12px;background:#f8fafc;color:#0f172a;font-family:system-ui,-apple-system,sans-serif;";
+    card.className = "card";
+    card.style.cssText = "margin:0;padding:20px;font-family:inherit;";
     card.innerHTML =
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
         '<div>' +
@@ -1707,11 +1709,7 @@
         '<div id="fv-list"></div>' +
       '</div>';
 
-    if (starCard && starCard.nextSibling) {
-      host.insertBefore(card, starCard.nextSibling);
-    } else {
-      host.insertBefore(card, host.firstChild);
-    }
+    host.appendChild(card);
 
     const presetEl = document.getElementById("fv-preset");
     const nameEl = document.getElementById("fv-key-name");
