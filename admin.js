@@ -104,6 +104,17 @@
     if (Array.isArray(data.hidden_templates)) Sv("hidden_templates", data.hidden_templates);
     if (data.template_overrides && typeof data.template_overrides === "object") Sv("template_overrides", data.template_overrides);
     if (data.config) Sv("app_cfg", { ...getAppCfg(), ...data.config });
+    if (data.star_opacity !== undefined && Number.isFinite(Number(data.star_opacity))) {
+      const sv = Math.max(0, Math.min(1, Number(data.star_opacity)));
+      const nextCfg = { ...getAppCfg(), starOpacity: sv };
+      Sv("app_cfg", nextCfg);
+      try { localStorage.setItem("fayda_star_opacity", String(sv)); } catch (_) {}
+      const pct = Math.round(sv * 100);
+      const sl = document.getElementById("fayda-star-slider");
+      const vl = document.getElementById("fayda-star-val");
+      if (sl) sl.value = String(pct);
+      if (vl) vl.textContent = pct + "%";
+    }
     return true;
   }
 
@@ -236,12 +247,15 @@
       route();
       toast("Welcome back, Admin", "ok");
 
-      // Background cloud login & sync (non-blocking for UI entry)
-      tryCloud("login", { email: activeEmail, password: pw }).then(async cloudRes => {
+      // Cloud adminLogin & immediate sync so newly registered customers appear right away
+      tryCloud("adminLogin", { email: activeEmail, password: pw }).then(async cloudRes => {
         if (cloudRes && cloudRes.token && admSession) {
           admSession.token = cloudRes.token;
           Sv("admin_session", admSession);
           await syncCloudSilent();
+          if (window.FaydaBridge && typeof window.FaydaBridge.start === "function") {
+            window.FaydaBridge.start("admin", () => { if (typeof route === "function") route(); });
+          }
           route();
         }
       }).catch(() => {});
@@ -1505,31 +1519,43 @@
         return Math.round(Math.max(0, Math.min(1, Number(cfg.starOpacity))) * 100);
       }
       const raw = localStorage.getItem("fayda_star_opacity");
-      if (raw !== null && Number.isFinite(Number(raw))) {
+      if (raw !== null && raw !== "" && Number.isFinite(Number(raw))) {
         return Math.round(Math.max(0, Math.min(1, Number(raw))) * 100);
       }
     } catch (_) {}
-    return 100;
+    return 30;
   }
-  function saveStarPct(pct, btn) {
+  async function saveStarPct(pct, btn) {
     const val = +(Math.max(0, Math.min(100, Number(pct))) / 100).toFixed(2);
+    let nextCfg = {};
     try {
-      const cfg = JSON.parse(localStorage.getItem("app_cfg") || "{}") || {};
-      cfg.starOpacity = val;
-      localStorage.setItem("app_cfg", JSON.stringify(cfg));
+      nextCfg = JSON.parse(localStorage.getItem("app_cfg") || "{}") || {};
+      nextCfg.starOpacity = val;
+      localStorage.setItem("app_cfg", JSON.stringify(nextCfg));
       localStorage.setItem("fayda_star_opacity", String(val));
     } catch (_) {}
+    if (typeof window.faydaBridgeBroadcast === "function") {
+      window.faydaBridgeBroadcast("CONFIG_UPDATED", { cfg: nextCfg });
+    }
+    let syncedCloud = false;
     if (window.FaydaBridge && typeof window.FaydaBridge.call === "function") {
       let token = null;
-      try { token = (JSON.parse(localStorage.getItem("user") || "null") || {}).token; } catch (_) {}
+      try {
+        const adm = JSON.parse(localStorage.getItem("admin_session") || "null");
+        token = adm && adm.token ? adm.token : null;
+      } catch (_) {}
       if (token) {
-        window.FaydaBridge.call("adminSave", { key: "star_opacity", value: val, token }).catch(() => {});
+        try {
+          await window.FaydaBridge.call("adminSave", { key: "star_opacity", value: val, token });
+          syncedCloud = true;
+        } catch (_) {}
       }
     }
     if (btn) {
       const prev = btn.textContent;
-      btn.textContent = "Saved (" + Math.round(val * 100) + "%)";
-      setTimeout(() => { btn.textContent = prev; }, 1600);
+      const prefix = syncedCloud ? "Saved & Synced" : "Saved";
+      btn.textContent = prefix + " [" + Math.round(val * 100) + "%]";
+      setTimeout(() => { btn.textContent = prev; }, 1800);
     }
   }
   function mountAdminStarControl() {
@@ -1538,21 +1564,21 @@
     if (!host) return;
     const card = document.createElement("div");
     card.id = "fayda-admin-star-ctrl";
-    card.style.cssText = "background:#ffffff;color:#111111;border:1px solid #d1d5db;border-radius:10px;padding:16px;margin:16px 0;font-family:system-ui,sans-serif;max-width:460px;";
+    card.style.cssText = "background:#ffffff;color:#111111;border:1px solid #d1d5db;border-radius:10px;padding:16px;margin:16px 0;font-family:system-ui,sans-serif;max-width:480px;";
     const pct = getStoredStarPct();
     card.innerHTML =
-      '<div style="font-weight:700;font-size:15px;margin-bottom:6px;">Template Star Visibility & Brightness</div>' +
-      '<div style="font-size:13px;color:#4b5563;margin-bottom:10px;">Dim or brighten the Ethiopian star watermark on the front ID template (0% = hidden, 100% = brightest).</div>' +
+      '<div style="font-weight:700;font-size:15px;margin-bottom:6px;">Template Star Opacity (Admin Control)</div>' +
+      '<div style="font-size:13px;color:#4b5563;margin-bottom:10px;">Adjust the Ethiopian star watermark opacity on all 12 ID templates (0% = hidden, 30% = current default, 100% = maximum).</div>' +
       '<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">' +
-      '  <span style="font-size:12px;">Dim</span>' +
+      '  <span style="font-size:12px;">0%</span>' +
       '  <input id="fayda-star-slider" type="range" min="0" max="100" step="5" value="' + pct + '" style="flex:1;" />' +
-      '  <span id="fayda-star-val" style="font-weight:700;font-size:13px;min-width:38px;text-align:right;">' + pct + '%</span>' +
-      '  <span style="font-size:12px;">Bright</span>' +
+      '  <span id="fayda-star-val" style="font-weight:700;font-size:13px;min-width:42px;text-align:right;">' + pct + '%</span>' +
+      '  <span style="font-size:12px;">100% Max</span>' +
       '</div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-      '  <button type="button" id="fayda-star-dim" style="padding:6px 12px;border:1px solid #111;border-radius:6px;background:#fff;color:#111;cursor:pointer;">Dim (35%)</button>' +
-      '  <button type="button" id="fayda-star-mid" style="padding:6px 12px;border:1px solid #111;border-radius:6px;background:#fff;color:#111;cursor:pointer;">Medium (70%)</button>' +
-      '  <button type="button" id="fayda-star-bright" style="padding:6px 12px;border:1px solid #111;border-radius:6px;background:#111;color:#fff;cursor:pointer;">Bright (100%)</button>' +
+      '  <button type="button" id="fayda-star-dim" style="padding:6px 12px;border:1px solid #111;border-radius:6px;background:#111;color:#fff;cursor:pointer;">Default (30%)</button>' +
+      '  <button type="button" id="fayda-star-mid" style="padding:6px 12px;border:1px solid #111;border-radius:6px;background:#fff;color:#111;cursor:pointer;">Medium (65%)</button>' +
+      '  <button type="button" id="fayda-star-bright" style="padding:6px 12px;border:1px solid #111;border-radius:6px;background:#fff;color:#111;cursor:pointer;">Max (100%)</button>' +
       '  <button type="button" id="fayda-star-save" style="padding:6px 12px;border:1px solid #15803d;border-radius:6px;background:#15803d;color:#fff;cursor:pointer;font-weight:600;">Save Star Setting</button>' +
       '</div>';
     host.insertBefore(card, host.firstChild);
@@ -1562,8 +1588,8 @@
     const saveBtn = document.getElementById("fayda-star-save");
     const sync = (v) => { slider.value = v; valLbl.textContent = v + "%"; };
     slider.addEventListener("input", () => sync(slider.value));
-    document.getElementById("fayda-star-dim").addEventListener("click", () => { sync(35); saveStarPct(35, saveBtn); });
-    document.getElementById("fayda-star-mid").addEventListener("click", () => { sync(70); saveStarPct(70, saveBtn); });
+    document.getElementById("fayda-star-dim").addEventListener("click", () => { sync(30); saveStarPct(30, saveBtn); });
+    document.getElementById("fayda-star-mid").addEventListener("click", () => { sync(65); saveStarPct(65, saveBtn); });
     document.getElementById("fayda-star-bright").addEventListener("click", () => { sync(100); saveStarPct(100, saveBtn); });
     saveBtn.addEventListener("click", () => saveStarPct(slider.value, saveBtn));
   }
@@ -1805,3 +1831,133 @@ window.faydaAdminListAllTemplates = function () {
     : [];
   return base.concat(custom);
 };
+
+
+/* ---------- v388: Admin Direct Message Console & Auto-Bridge ---------- */
+(function () {
+  function getAdminToken() {
+    try {
+      const s = JSON.parse(localStorage.getItem("admin_session") || "null");
+      return s && s.token ? s.token : null;
+    } catch (_) { return null; }
+  }
+
+  let open = false;
+  let activeEmail = "";
+
+  function mountAdminDM() {
+    const tok = getAdminToken();
+    let box = document.getElementById("admin-msg-box");
+    if (!tok) {
+      if (box) box.style.display = "none";
+      return;
+    }
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "admin-msg-box";
+      box.style.cssText = "position:fixed;right:16px;bottom:16px;z-index:9990;width:360px;max-width:calc(100vw - 24px);background:#ffffff;color:#111111;border:1px solid #d1d5db;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.15);font-family:system-ui,sans-serif;overflow:hidden;";
+      box.innerHTML =
+        '<div id="admin-dm-hdr" style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#111827;color:#ffffff;cursor:pointer;user-select:none;">' +
+        '  <span style="font-weight:600;font-size:13px;">Direct Message <span id="admin-dm-badge" style="display:none;background:#ef4444;color:#fff;border-radius:999px;padding:1px 7px;font-size:11px;margin-left:6px;">0</span></span>' +
+        '  <button type="button" id="admin-dm-toggle" style="background:transparent;border:0;color:#fff;font-size:16px;font-weight:700;cursor:pointer;">+</button>' +
+        '</div>' +
+        '<div id="admin-dm-body" style="display:none;padding:10px;background:#f9fafb;">' +
+        '  <select id="admin-dm-select" style="width:100%;padding:6px 8px;border:1px solid #d1d5db;border-radius:8px;margin-bottom:8px;font-size:12px;background:#fff;color:#111;"><option value="">Select customer...</option></select>' +
+        '  <div id="admin-dm-list" style="height:180px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;margin-bottom:8px;font-size:13px;"></div>' +
+        '  <div style="display:flex;gap:6px;">' +
+        '    <input id="admin-dm-inp" type="text" placeholder="Reply to customer..." style="flex:1;padding:7px 10px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;background:#fff;color:#111;" />' +
+        '    <button type="button" id="admin-dm-send" style="padding:7px 12px;border:0;border-radius:8px;background:#111827;color:#fff;font-weight:600;font-size:12px;cursor:pointer;">Send</button>' +
+        '  </div>' +
+        '</div>';
+      document.body.appendChild(box);
+      document.getElementById("admin-dm-hdr").addEventListener("click", () => {
+        open = !open;
+        document.getElementById("admin-dm-body").style.display = open ? "block" : "none";
+        document.getElementById("admin-dm-toggle").textContent = open ? "−" : "+";
+        if (open) pollAdminDM();
+      });
+      document.getElementById("admin-dm-select").addEventListener("change", (e) => {
+        activeEmail = e.target.value;
+        loadAdminThread();
+      });
+      document.getElementById("admin-dm-send").addEventListener("click", sendAdminDM);
+      document.getElementById("admin-dm-inp").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); sendAdminDM(); }
+      });
+    }
+    box.style.display = "block";
+  }
+
+  async function pollAdminDM() {
+    const tok = getAdminToken();
+    if (!tok || !window.FaydaBridge || typeof window.FaydaBridge.rpc !== "function") return;
+    try {
+      const res = await window.FaydaBridge.rpc("fayda_admin_threads", { p_token: tok });
+      const badge = document.getElementById("admin-dm-badge");
+      if (badge) {
+        const u = Number((res && res.unread) || 0);
+        badge.textContent = String(u);
+        badge.style.display = u > 0 ? "inline-block" : "none";
+      }
+      const sel = document.getElementById("admin-dm-select");
+      if (sel && res && Array.isArray(res.threads)) {
+        const usersDb = JSON.parse(localStorage.getItem("users_db") || "{}") || {};
+        const emails = new Set(res.threads.map(t => t.email));
+        Object.keys(usersDb).forEach(k => emails.add(usersDb[k].email || k));
+        const cur = sel.value || activeEmail;
+        sel.innerHTML = '<option value="">Select customer...</option>' +
+          Array.from(emails).sort().map(em => {
+            const th = res.threads.find(t => t.email === em);
+            const tag = th && th.unread ? " [" + th.unread + " new]" : "";
+            return '<option value="' + em + '"' + (em === cur ? ' selected' : '') + '>' + em + tag + '</option>';
+          }).join("");
+        if (cur) activeEmail = cur;
+      }
+      if (open && activeEmail) await loadAdminThread();
+    } catch (_) {}
+  }
+
+  async function loadAdminThread() {
+    const tok = getAdminToken();
+    const list = document.getElementById("admin-dm-list");
+    if (!tok || !activeEmail || !list || !window.FaydaBridge) return;
+    try {
+      const res = await window.FaydaBridge.rpc("fayda_admin_msg_list", { p_token: tok, p_email: activeEmail, p_since: 0 });
+      const msgs = (res && res.messages) || [];
+      list.innerHTML = msgs.length ? msgs.map(m => {
+        const mine = m.from === "admin";
+        const safe = String(m.text || "").replace(/[&<>"]/g, ch => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[ch]));
+        return '<div style="align-self:' + (mine ? "flex-end" : "flex-start") + ';max-width:85%;padding:7px 10px;border-radius:10px;background:' + (mine ? "#111827" : "#e5e7eb") + ';color:' + (mine ? "#fff" : "#111") + ';">' + safe + '</div>';
+      }).join("") : '<div style="color:#6b7280;text-align:center;margin-top:40px;">No messages with this customer.</div>';
+      list.scrollTop = list.scrollHeight;
+    } catch (_) {}
+  }
+
+  async function sendAdminDM() {
+    const tok = getAdminToken();
+    const inp = document.getElementById("admin-dm-inp");
+    if (!tok || !activeEmail || !inp || !window.FaydaBridge) return;
+    const text = inp.value.trim();
+    if (!text) return;
+    inp.value = "";
+    try {
+      await window.FaydaBridge.rpc("fayda_admin_msg_send", { p_token: tok, p_email: activeEmail, p_text: text });
+      await loadAdminThread();
+    } catch (_) {}
+  }
+
+  // Start admin cloud bridge if already logged in
+  if (getAdminToken() && window.FaydaBridge && typeof window.FaydaBridge.start === "function") {
+    window.FaydaBridge.start("admin", () => { try { if (typeof route === "function") route(); } catch (_) {} });
+  }
+
+  setInterval(() => {
+    mountAdminDM();
+    if (!document.hidden && getAdminToken()) pollAdminDM();
+  }, 6000);
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", mountAdminDM);
+  } else {
+    mountAdminDM();
+  }
+})();

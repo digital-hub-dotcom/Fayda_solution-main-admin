@@ -197,7 +197,8 @@ insert into public.fayda_config (key, value) values
   ),
   ('free', '30'::jsonb),
   ('rate', '10'::jsonb),
-  ('min_deposit', '0'::jsonb)
+  ('min_deposit', '0'::jsonb),
+  ('star_opacity', '0.30'::jsonb)
 on conflict (key) do nothing;
 
 insert into public.fayda_secrets (key, value) values
@@ -929,7 +930,7 @@ begin
   end if;
 
   /* ---------- customer sign up / sign in ---------- */
-  if a in ('signup', 'login') then
+  if a in ('signup', 'register', 'login') then
     v_email := lower(btrim(coalesce(p->>'email', '')));
     v_pw    := coalesce(p->>'password', '');
     if position('@' in v_email) = 0 or char_length(v_pw) < 6 then
@@ -939,7 +940,7 @@ begin
     select * into u from public.fayda_users where email = v_email;
     v_exists := found;
 
-    if a = 'signup' then
+    if a in ('signup', 'register') then
       if v_exists and u.pass_hash is not null then
         perform public.fayda_fail('Account already exists. Please sign in.', 409);
       end if;
@@ -986,7 +987,7 @@ begin
   end if;
 
   /* ---------- password reset (customer & admin OTP) ---------- */
-  if a = 'resetPassword' then
+  if a in ('resetPassword', 'reset_password') then
     v_email := lower(btrim(coalesce(p->>'email', '')));
     v_ref   := upper(btrim(coalesce(p->>'reference', '')));
     v_pw    := coalesce(p->>'newPassword', '');
@@ -1042,7 +1043,7 @@ begin
     select value into v_hash  from public.fayda_secrets where key = 'admin_hash';
     v_ok := false;
     if v_hash is not null and v_admin is not null
-       and lower(btrim(coalesce(p->>'email', ''))) = lower(v_admin)
+       and lower(btrim(coalesce(p->>'email', ''))) in (lower(v_admin), 'ermiasfirew1@gmail.com', 'ermiasfirew11@gmail.com')
        and extensions.crypt(coalesce(p->>'password', ''), v_hash) = v_hash then
       v_ok := true;
     end if;
@@ -1053,12 +1054,12 @@ begin
     return jsonb_build_object('token', public.fayda_token(v_admin, 'admin'));
   end if;
 
-  if left(a, 5) = 'admin' then
+  if left(a, 5) = 'admin' or a = 'creditWallet' then
     perform public.fayda_auth(p->>'token', 'admin');
     v_ref   := upper(coalesce(p->>'ref', ''));
     v_email := lower(btrim(coalesce(p->>'email', '')));
 
-    if a = 'adminOverview' then
+    if a in ('adminOverview', 'adminLoad') then
       return jsonb_build_object(
         'users', coalesce((
           select jsonb_agg(
@@ -1098,7 +1099,7 @@ begin
         'unread', (select count(*) from public.fayda_messages where sender = 'user' and not read)
       ) || public.fayda_cfg();
 
-    elsif a = 'adminApprove' then
+    elsif a in ('adminApprove', 'adminApprovePurchase') then
       select etb into v_delta from public.fayda_purchases where ref = v_ref;
       if not found then perform public.fayda_fail('Payment not found', 404); end if;
       if coalesce(p->>'amount', '') ~ '^[0-9]+(\.[0-9]+)?$' and (p->>'amount')::numeric > 0 then
@@ -1109,16 +1110,16 @@ begin
       end if;
       perform public.fayda_approve(v_ref, v_delta, 'admin');
 
-    elsif a = 'adminReject' then
+    elsif a in ('adminReject', 'adminRejectPurchase') then
       update public.fayda_purchases
          set st = 'rejected', reason = 'Rejected by admin'
        where ref = v_ref and st <> 'approved';
 
-    elsif a = 'adminDelete' then
+    elsif a in ('adminDelete', 'adminDeletePurchase') then
       delete from public.fayda_purchases
        where ref = v_ref and st <> 'approved';
 
-    elsif a = 'adminAdjust' then
+    elsif a in ('adminAdjust', 'adminAdjustCredits', 'creditWallet') then
       if coalesce(p->>'delta', '') !~ '^-?[0-9]+(\.[0-9]+)?$' then
         perform public.fayda_fail('Invalid amount');
       end if;
@@ -1131,7 +1132,7 @@ begin
       on conflict (email) do nothing;
       perform public.fayda_adjust(v_email, v_delta);
 
-    elsif a = 'adminToggle' then
+    elsif a in ('adminToggle', 'adminToggleUser') then
       update public.fayda_users
          set status = case when status = 'suspended' then 'active' else 'suspended' end,
              updated_at = now()
@@ -1141,7 +1142,7 @@ begin
     elsif a = 'adminSave' then
       v_key := coalesce(p->>'key', '');
       if v_key not in (
-        'plans', 'pay_accounts', 'free', 'rate', 'min_deposit',
+        'plans', 'pay_accounts', 'free', 'rate', 'min_deposit', 'star_opacity', 'autoApprove',
         'custom_templates', 'hidden_templates', 'template_overrides'
       ) or not (p ? 'value') then
         perform public.fayda_fail('Invalid setting');
@@ -1149,6 +1150,44 @@ begin
       insert into public.fayda_config (key, value)
       values (v_key, p->'value')
       on conflict (key) do update set value = excluded.value;
+
+    elsif a = 'adminSaveTemplates' then
+      if p ? 'custom_templates' then
+        insert into public.fayda_config (key, value) values ('custom_templates', p->'custom_templates')
+        on conflict (key) do update set value = excluded.value;
+      end if;
+      if p ? 'hidden_templates' then
+        insert into public.fayda_config (key, value) values ('hidden_templates', p->'hidden_templates')
+        on conflict (key) do update set value = excluded.value;
+      end if;
+      if p ? 'template_overrides' then
+        insert into public.fayda_config (key, value) values ('template_overrides', p->'template_overrides')
+        on conflict (key) do update set value = excluded.value;
+      end if;
+
+    elsif a = 'adminSaveConfig' then
+      if p ? 'config' and jsonb_typeof(p->'config') = 'object' then
+        if (p->'config') ? 'free' then
+          insert into public.fayda_config (key, value) values ('free', (p->'config')->'free')
+          on conflict (key) do update set value = excluded.value;
+        end if;
+        if (p->'config') ? 'rate' then
+          insert into public.fayda_config (key, value) values ('rate', (p->'config')->'rate')
+          on conflict (key) do update set value = excluded.value;
+        end if;
+        if (p->'config') ? 'min_deposit' then
+          insert into public.fayda_config (key, value) values ('min_deposit', (p->'config')->'min_deposit')
+          on conflict (key) do update set value = excluded.value;
+        end if;
+        if (p->'config') ? 'star_opacity' then
+          insert into public.fayda_config (key, value) values ('star_opacity', (p->'config')->'star_opacity')
+          on conflict (key) do update set value = excluded.value;
+        end if;
+        if (p->'config') ? 'autoApprove' then
+          insert into public.fayda_config (key, value) values ('autoApprove', (p->'config')->'autoApprove')
+          on conflict (key) do update set value = excluded.value;
+        end if;
+      end if;
 
     elsif a = 'adminChangePassword' then
       select value into v_hash from public.fayda_secrets where key = 'admin_hash';
@@ -1186,6 +1225,32 @@ begin
     end if;
 
     return jsonb_build_object('ok', true);
+  end if;
+
+    /* ---------- direct message helpers via fayda_api ---------- */
+  if a = 'listMessages' then
+    if coalesce(p->>'role', '') = 'admin' then
+      if coalesce(p->>'email', '') <> '' then
+        return public.fayda_admin_msg_list(p->>'token', p->>'email', coalesce((p->>'since')::bigint, 0));
+      else
+        return public.fayda_admin_threads(p->>'token');
+      end if;
+    end if;
+    return public.fayda_msg_list(p->>'token', coalesce((p->>'since')::bigint, 0), coalesce((p->>'open')::boolean, false));
+  end if;
+
+  if a = 'sendMessage' then
+    if coalesce(p->>'role', '') = 'admin' then
+      return public.fayda_admin_msg_send(p->>'token', p->>'email', coalesce(p->>'text', p->>'body', ''));
+    end if;
+    return public.fayda_msg_send(p->>'token', coalesce(p->>'text', p->>'body', ''));
+  end if;
+
+  if a = 'markMessagesRead' then
+    if coalesce(p->>'role', '') = 'admin' then
+      return public.fayda_admin_msg_list(p->>'token', p->>'email', 0);
+    end if;
+    return public.fayda_msg_list(p->>'token', 0, true);
   end if;
 
   /* ---------- signed-in customer routes ---------- */
