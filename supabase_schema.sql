@@ -1143,7 +1143,7 @@ begin
       v_key := coalesce(p->>'key', '');
       if v_key not in (
         'plans', 'pay_accounts', 'free', 'rate', 'min_deposit', 'star_opacity', 'autoApprove',
-        'custom_templates', 'hidden_templates', 'template_overrides'
+        'custom_templates', 'hidden_templates', 'template_overrides', 'emailjs_config', 'fayda_opacity', 'flag_opacity', 'layer_opacities'
       ) or not (p ? 'value') then
         perform public.fayda_fail('Invalid setting');
       end if;

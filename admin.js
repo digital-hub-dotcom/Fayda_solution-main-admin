@@ -1621,19 +1621,28 @@
     card.style.cssText = "background:#ffffff;color:#111111;border:1px solid #e2e8f0;border-radius:12px;padding:18px;margin:0 0 18px 0;font-family:system-ui,sans-serif;max-width:560px;";
     const pct = getStoredStarPct();
     card.innerHTML =
-      '<div style="font-weight:700;font-size:15px;margin-bottom:6px;">Template Star Opacity (Admin Control)</div>' +
-      '<div style="font-size:13px;color:#4b5563;margin-bottom:10px;">Adjust the Ethiopian star watermark opacity on all 12 ID templates (0% = hidden, 30% = current default, 100% = maximum).</div>' +
-      '<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">' +
-      '  <span style="font-size:12px;">0%</span>' +
+      '<div style="font-weight:700;font-size:15px;margin-bottom:4px;">Template Controller &amp; Layer Opacity (Admin Control)</div>' +
+      '<div style="font-size:13px;color:#4b5563;margin-bottom:12px;">Control opacity for the Star watermark (default 30%, max 100%), Fayda (ፋይዳ) Amharic logo, and Flag across all 12 ID templates.</div>' +
+      '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">' +
+      '  <span style="font-size:12px;min-width:110px;font-weight:600;">Star Opacity</span>' +
       '  <input id="fayda-star-slider" type="range" min="0" max="100" step="5" value="' + pct + '" style="flex:1;" />' +
-      '  <span id="fayda-star-val" style="font-weight:700;font-size:13px;min-width:42px;text-align:right;">' + pct + '%</span>' +
-      '  <span style="font-size:12px;">100% Max</span>' +
+      '  <span id="fayda-star-val" style="font-weight:700;font-size:13px;min-width:44px;text-align:right;">' + pct + '%</span>' +
+      '</div>' +
+      '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">' +
+      '  <span style="font-size:12px;min-width:110px;font-weight:600;">ፋይዳ Logo</span>' +
+      '  <input id="fayda-logo-slider" type="range" min="0" max="100" step="5" value="100" style="flex:1;" />' +
+      '  <span id="fayda-logo-val" style="font-weight:700;font-size:13px;min-width:44px;text-align:right;">100%</span>' +
+      '</div>' +
+      '<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">' +
+      '  <span style="font-size:12px;min-width:110px;font-weight:600;">Flag Opacity</span>' +
+      '  <input id="fayda-flag-slider" type="range" min="0" max="100" step="5" value="100" style="flex:1;" />' +
+      '  <span id="fayda-flag-val" style="font-weight:700;font-size:13px;min-width:44px;text-align:right;">100%</span>' +
       '</div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
       '  <button type="button" id="fayda-star-dim" style="padding:6px 12px;border:1px solid #111;border-radius:6px;background:#111;color:#fff;cursor:pointer;">Default (30%)</button>' +
       '  <button type="button" id="fayda-star-mid" style="padding:6px 12px;border:1px solid #111;border-radius:6px;background:#fff;color:#111;cursor:pointer;">Medium (65%)</button>' +
       '  <button type="button" id="fayda-star-bright" style="padding:6px 12px;border:1px solid #111;border-radius:6px;background:#fff;color:#111;cursor:pointer;">Max (100%)</button>' +
-      '  <button type="button" id="fayda-star-save" style="padding:6px 12px;border:1px solid #15803d;border-radius:6px;background:#15803d;color:#fff;cursor:pointer;font-weight:600;">Save Star Setting</button>' +
+      '  <button type="button" id="fayda-star-save" style="padding:6px 12px;border:1px solid #15803d;border-radius:6px;background:#15803d;color:#fff;cursor:pointer;font-weight:600;">Save Layer Settings</button>' +
       '</div>';
     const topHdr = host.querySelector(".top");
     if (topHdr && topHdr.nextSibling) host.insertBefore(card, topHdr.nextSibling);
@@ -1660,7 +1669,41 @@
     document.getElementById("fayda-star-dim").addEventListener("click", () => { sync(30); saveStarPct(30, saveBtn); });
     document.getElementById("fayda-star-mid").addEventListener("click", () => { sync(65); saveStarPct(65, saveBtn); });
     document.getElementById("fayda-star-bright").addEventListener("click", () => { sync(100); saveStarPct(100, saveBtn); });
-    saveBtn.addEventListener("click", () => saveStarPct(slider.value, saveBtn));
+    const logoSl = document.getElementById("fayda-logo-slider");
+    const logoVl = document.getElementById("fayda-logo-val");
+    const flagSl = document.getElementById("fayda-flag-slider");
+    const flagVl = document.getElementById("fayda-flag-val");
+    try {
+      const cfg = JSON.parse(localStorage.getItem("app_cfg") || "{}") || {};
+      const lp = Math.round(Math.max(0, Math.min(1, Number(cfg.faydaOpacity ?? 1))) * 100);
+      const fp = Math.round(Math.max(0, Math.min(1, Number(cfg.flagOpacity ?? 1))) * 100);
+      if (logoSl) logoSl.value = String(lp);
+      if (logoVl) logoVl.textContent = lp + "%";
+      if (flagSl) flagSl.value = String(fp);
+      if (flagVl) flagVl.textContent = fp + "%";
+    } catch (_) {}
+    if (logoSl && logoVl) logoSl.addEventListener("input", () => { logoVl.textContent = logoSl.value + "%"; });
+    if (flagSl && flagVl) flagSl.addEventListener("input", () => { flagVl.textContent = flagSl.value + "%"; });
+    saveBtn.addEventListener("click", async () => {
+      await saveStarPct(slider.value, saveBtn);
+      const lv = +(Math.max(0, Math.min(100, Number(logoSl ? logoSl.value : 100))) / 100).toFixed(2);
+      const fv = +(Math.max(0, Math.min(100, Number(flagSl ? flagSl.value : 100))) / 100).toFixed(2);
+      try {
+        const cfg = JSON.parse(localStorage.getItem("app_cfg") || "{}") || {};
+        cfg.faydaOpacity = lv;
+        cfg.flagOpacity = fv;
+        localStorage.setItem("app_cfg", JSON.stringify(cfg));
+        if (typeof window.faydaBridgeBroadcast === "function") {
+          window.faydaBridgeBroadcast("CONFIG_UPDATED", { cfg });
+        }
+        const adm = JSON.parse(localStorage.getItem("admin_session") || "null");
+        const tok = adm && adm.token ? adm.token : null;
+        if (tok && window.FaydaBridge && typeof window.FaydaBridge.call === "function") {
+          await window.FaydaBridge.call("adminSave", { key: "fayda_opacity", value: lv, token: tok }).catch(() => {});
+          await window.FaydaBridge.call("adminSave", { key: "flag_opacity", value: fv, token: tok }).catch(() => {});
+        }
+      } catch (_) {}
+    });
   }
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", mountAdminStarControl);
@@ -2029,4 +2072,72 @@ window.faydaAdminListAllTemplates = function () {
   } else {
     mountAdminDM();
   }
+})();
+
+
+/* ---------- v390: Admin Settings EmailJS Config & Template Controller Bridge ---------- */
+(function () {
+  function mountSettingsExtras() {
+    const host = document.getElementById("p-settings");
+    if (!host || document.getElementById("fayda-emailjs-card")) return;
+
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem("emailjs_cfg") || "{}") || {}; } catch (_) {}
+
+    const card = document.createElement("div");
+    card.id = "fayda-emailjs-card";
+    card.className = "card";
+    card.style.cssText = "margin-top:16px;padding:18px;border:1px solid #cbd5e1;border-radius:12px;background:#ffffff;color:#0f172a;";
+    card.innerHTML =
+      '<h2 style="margin:0 0 4px 0;font-size:17px;">EmailJS Mail Config</h2>' +
+      '<p class="d" style="margin:0 0 12px 0;">Gmail service &amp; template IDs for OTP / notification emails.</p>' +
+      '<div style="display:grid;gap:10px;">' +
+      '  <div><label style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;">Service ID</label>' +
+      '    <input id="ejs-service-id" type="text" value="' + String(saved.serviceId || "service_5f9y8sp").replace(/"/g, "&quot;") + '" style="width:100%;padding:9px 12px;border:1px solid #cbd5e1;border-radius:8px;"></div>' +
+      '  <div><label style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;">Template ID</label>' +
+      '    <input id="ejs-template-id" type="text" value="' + String(saved.templateId || "template_qum6x3o").replace(/"/g, "&quot;") + '" style="width:100%;padding:9px 12px;border:1px solid #cbd5e1;border-radius:8px;"></div>' +
+      '  <div><label style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;">Public Key</label>' +
+      '    <input id="ejs-public-key" type="text" value="' + String(saved.publicKey || "bw_id_SENguzJFCOG").replace(/"/g, "&quot;") + '" style="width:100%;padding:9px 12px;border:1px solid #cbd5e1;border-radius:8px;"></div>' +
+      '  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">' +
+      '    <button type="button" id="ejs-save-btn" class="btn primary" style="flex:1;min-width:180px;">Save EmailJS Config</button>' +
+      '    <a href="#/templates" class="btn o">Open Template Controller →</a>' +
+      '  </div>' +
+      '  <div id="ejs-status" style="font-size:12px;color:#475569;"></div>' +
+      '</div>';
+
+    host.appendChild(card);
+
+    const btn = document.getElementById("ejs-save-btn");
+    const st = document.getElementById("ejs-status");
+    if (btn) {
+      btn.addEventListener("click", async () => {
+        const cfg = {
+          serviceId: (document.getElementById("ejs-service-id").value || "").trim(),
+          templateId: (document.getElementById("ejs-template-id").value || "").trim(),
+          publicKey: (document.getElementById("ejs-public-key").value || "").trim()
+        };
+        try { localStorage.setItem("emailjs_cfg", JSON.stringify(cfg)); } catch (_) {}
+        if (typeof window.faydaBridgeBroadcast === "function") {
+          window.faydaBridgeBroadcast("CONFIG_UPDATED", { cfg: { emailjs_config: cfg } });
+        }
+        try {
+          const adm = JSON.parse(localStorage.getItem("admin_session") || "null");
+          const tok = adm && adm.token ? adm.token : null;
+          if (tok && window.FaydaBridge && typeof window.FaydaBridge.call === "function") {
+            await window.FaydaBridge.call("adminSave", { key: "emailjs_config", value: cfg, token: tok });
+          }
+          if (st) { st.textContent = "Saved & synced EmailJS config."; st.style.color = "#15803d"; }
+        } catch (_) {
+          if (st) { st.textContent = "Saved locally (run SQL schema for cloud sync)."; st.style.color = "#b45309"; }
+        }
+      });
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", mountSettingsExtras);
+  } else {
+    mountSettingsExtras();
+  }
+  window.addEventListener("hashchange", mountSettingsExtras);
 })();
