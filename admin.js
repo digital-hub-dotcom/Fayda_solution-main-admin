@@ -80,26 +80,67 @@
     return null;
   }
 
+  function setSqlStatus(state, text) {
+    const pill = document.getElementById("sql-status-pill");
+    if (!pill) return;
+    pill.className = "sql-status-pill" + (state === "ok" ? " ok" : state === "err" ? " err" : "");
+    pill.innerHTML = '<span class="sql-status-dot"></span><span>' + String(text || "") + '</span>';
+  }
+
+  async function ensureAdminCloudToken(forceRefresh = false) {
+    if (!admSession) return null;
+    if (admSession.token && !forceRefresh) return admSession.token;
+    const cfg = getAdmCfg() || {};
+    const email = (admSession.email || cfg.email || "ermiasfirew1@gmail.com").trim().toLowerCase();
+    const pass = cfg.pass || "admin123";
+    const res = await tryCloud("adminLogin", { email, password: pass });
+    if (res && res.token) {
+      admSession.token = res.token;
+      Sv("admin_session", admSession);
+      return admSession.token;
+    }
+    return null;
+  }
+
   async function syncCloudSilent() {
-    if (!admSession || !admSession.token) return false;
-    const data = await tryCloud("adminOverview", {});
-    if (!data) return false;
+    if (!admSession) return false;
+    setSqlStatus("", "Syncing live SQL data…");
+    let tok = await ensureAdminCloudToken(false);
+    let data = tok ? await tryCloud("adminOverview", {}) : null;
+    if (!data) {
+      tok = await ensureAdminCloudToken(true);
+      if (tok) data = await tryCloud("adminOverview", {});
+    }
+    if (!data) {
+      setSqlStatus("err", "SQL not synced — sign out & sign in or run supabase_schema.sql");
+      return false;
+    }
     if (Array.isArray(data.users)) {
       const db = {};
-      data.users.forEach(u => { db[u.email.toLowerCase()] = u; });
+      data.users.forEach(u => {
+        if (!u || !u.email) return;
+        db[u.email.toLowerCase()] = {
+          email: u.email,
+          name: u.name || "",
+          status: u.status || "active",
+          created: u.created || Date.now(),
+          left: Number(u.left ?? 0),
+          used: Number(u.used ?? 0),
+          total: Number(u.total ?? 0)
+        };
+      });
       Sv("users_db", db);
     }
     if (Array.isArray(data.purchases)) Sv("purch", data.purchases);
-    const convRows = Array.isArray(data.conversions) ? data.conversions : (Array.isArray(data.uses) ? data.uses : null);
-    if (convRows) {
-      const localH = getHist();
-      const merged = convRows.map(c => {
-        const tsVal = typeof c.ts === "number" ? c.ts : (c.ts ? Date.parse(c.ts) : Date.now());
-        const match = localH.find(l => l.fcn === c.fcn && l.file === c.file);
-        return match ? { ...c, ts: tsVal, img: match.img } : { ...c, ts: tsVal };
-      });
-      Sv("hist", merged);
-    }
+    const convRows = Array.isArray(data.conversions) ? data.conversions : (Array.isArray(data.uses) ? data.uses : []);
+    const localH = getHist();
+    const merged = convRows.map(c => {
+      const tsVal = typeof c.ts === "number" ? c.ts : (c.ts ? Date.parse(c.ts) : Date.now());
+      const match = localH.find(l => l.fcn === c.fcn && l.file === c.file);
+      return match ? { ...c, ts: tsVal, img: match.img } : { ...c, ts: tsVal };
+    });
+    Sv("hist", merged);
+
     if (Array.isArray(data.custom_templates)) Sv("custom_templates", data.custom_templates);
     if (Array.isArray(data.hidden_templates)) Sv("hidden_templates", data.hidden_templates);
     if (data.template_overrides && typeof data.template_overrides === "object") Sv("template_overrides", data.template_overrides);
@@ -114,7 +155,11 @@
       const vl = document.getElementById("fayda-star-val");
       if (sl) sl.value = String(pct);
       if (vl) vl.textContent = pct + "%";
+      if (typeof window.__faydaHighlightStarPreset === "function") window.__faydaHighlightStarPreset(pct);
     }
+    const uCount = Array.isArray(data.users) ? data.users.length : 0;
+    const pCount = Array.isArray(data.purchases) ? data.purchases.length : 0;
+    setSqlStatus("ok", "Live SQL Connected · " + uCount + " users · " + pCount + " payments");
     return true;
   }
 
@@ -1506,6 +1551,14 @@
   };
 
   route();
+  if (admSession) {
+    syncCloudSilent().then(ok => {
+      if (ok) route();
+      if (window.FaydaBridge && typeof window.FaydaBridge.start === "function") {
+        window.FaydaBridge.start("admin", () => { try { route(); } catch (_) {} });
+      }
+    }).catch(() => {});
+  }
 })();
 
 
@@ -1560,11 +1613,12 @@
   }
   function mountAdminStarControl() {
     if (document.getElementById("fayda-admin-star-ctrl")) return;
-    const host = document.querySelector("main, .main, .content, .container") || document.body;
+    const host = document.getElementById("p-templates") || document.querySelector("main");
     if (!host) return;
     const card = document.createElement("div");
     card.id = "fayda-admin-star-ctrl";
-    card.style.cssText = "background:#ffffff;color:#111111;border:1px solid #d1d5db;border-radius:10px;padding:16px;margin:16px 0;font-family:system-ui,sans-serif;max-width:480px;";
+    card.className = "card";
+    card.style.cssText = "background:#ffffff;color:#111111;border:1px solid #e2e8f0;border-radius:12px;padding:18px;margin:0 0 18px 0;font-family:system-ui,sans-serif;max-width:560px;";
     const pct = getStoredStarPct();
     card.innerHTML =
       '<div style="font-weight:700;font-size:15px;margin-bottom:6px;">Template Star Opacity (Admin Control)</div>' +
@@ -1581,12 +1635,27 @@
       '  <button type="button" id="fayda-star-bright" style="padding:6px 12px;border:1px solid #111;border-radius:6px;background:#fff;color:#111;cursor:pointer;">Max (100%)</button>' +
       '  <button type="button" id="fayda-star-save" style="padding:6px 12px;border:1px solid #15803d;border-radius:6px;background:#15803d;color:#fff;cursor:pointer;font-weight:600;">Save Star Setting</button>' +
       '</div>';
-    host.insertBefore(card, host.firstChild);
+    const topHdr = host.querySelector(".top");
+    if (topHdr && topHdr.nextSibling) host.insertBefore(card, topHdr.nextSibling);
+    else host.appendChild(card);
 
     const slider = document.getElementById("fayda-star-slider");
     const valLbl = document.getElementById("fayda-star-val");
     const saveBtn = document.getElementById("fayda-star-save");
-    const sync = (v) => { slider.value = v; valLbl.textContent = v + "%"; };
+    const highlightPreset = (v) => {
+      const n = Number(v);
+      const map = [["fayda-star-dim", 30], ["fayda-star-mid", 65], ["fayda-star-bright", 100]];
+      map.forEach(([id, target]) => {
+        const b = document.getElementById(id);
+        if (!b) return;
+        const active = Math.abs(n - target) <= 2;
+        b.style.background = active ? "#111" : "#fff";
+        b.style.color = active ? "#fff" : "#111";
+      });
+    };
+    window.__faydaHighlightStarPreset = highlightPreset;
+    const sync = (v) => { slider.value = v; valLbl.textContent = v + "%"; highlightPreset(v); };
+    highlightPreset(pct);
     slider.addEventListener("input", () => sync(slider.value));
     document.getElementById("fayda-star-dim").addEventListener("click", () => { sync(30); saveStarPct(30, saveBtn); });
     document.getElementById("fayda-star-mid").addEventListener("click", () => { sync(65); saveStarPct(65, saveBtn); });
@@ -1624,14 +1693,14 @@
     if (statusEl) { statusEl.textContent = "Saving securely..."; statusEl.style.color = "#0369a1"; }
     try {
       // Primary: save to Supabase admin-only RPC if available
-      if (window.sb && typeof window.sb.rpc === "function") {
-        const { data, error } = await window.sb.rpc("fayda_admin_set_secret", {
+      if (window.FaydaBridge && typeof window.FaydaBridge.rpc === "function") {
+        const data = await window.FaydaBridge.rpc("fayda_admin_set_secret", {
           p_key_name: keyName,
           p_key_value: keyValue,
           p_provider: provider || "custom"
         });
-        if (!error) {
-          if (statusEl) { statusEl.textContent = "Saved to secured server vault (" + keyName + ")."; statusEl.style.color = "#15803d"; }
+        if (data && data.ok) {
+          if (statusEl) { statusEl.textContent = "Saved to secured Supabase vault (" + keyName + ")."; statusEl.style.color = "#15803d"; }
           return { ok: true, mode: "supabase", data };
         }
       }
@@ -1658,9 +1727,9 @@
     if (!listEl) return;
     let rows = [];
     try {
-      if (window.sb && typeof window.sb.rpc === "function") {
-        const { data, error } = await window.sb.rpc("fayda_admin_list_secrets");
-        if (!error && Array.isArray(data)) rows = data;
+      if (window.FaydaBridge && typeof window.FaydaBridge.rpc === "function") {
+        const data = await window.FaydaBridge.rpc("fayda_admin_list_secrets", {});
+        if (Array.isArray(data)) rows = data;
       }
     } catch (_) {}
     if (!rows.length) {
@@ -1689,8 +1758,7 @@
 
   function mountSecureVaultCard() {
     if (document.getElementById("fayda-admin-vault-card")) return;
-    const starCard = document.getElementById("fayda-star-card");
-    const host = (starCard && starCard.parentElement) || document.querySelector("main") || document.body;
+    const host = document.getElementById("p-settings") || document.querySelector("main") || document.body;
 
     const card = document.createElement("section");
     card.id = "fayda-admin-vault-card";
@@ -1743,11 +1811,7 @@
         '<div id="fv-list"></div>' +
       '</div>';
 
-    if (starCard && starCard.nextSibling) {
-      host.insertBefore(card, starCard.nextSibling);
-    } else {
-      host.insertBefore(card, host.firstChild);
-    }
+    host.appendChild(card);
 
     const presetEl = document.getElementById("fv-preset");
     const nameEl = document.getElementById("fv-key-name");
@@ -1855,7 +1919,7 @@ window.faydaAdminListAllTemplates = function () {
     if (!box) {
       box = document.createElement("div");
       box.id = "admin-msg-box";
-      box.style.cssText = "position:fixed;right:16px;bottom:16px;z-index:9990;width:360px;max-width:calc(100vw - 24px);background:#ffffff;color:#111111;border:1px solid #d1d5db;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.15);font-family:system-ui,sans-serif;overflow:hidden;";
+      box.style.cssText = "position:fixed;right:14px;bottom:76px;z-index:9990;width:auto;min-width:170px;max-width:calc(100vw - 24px);background:#ffffff;color:#111111;border:1px solid #cbd5e1;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.16);font-family:system-ui,sans-serif;overflow:hidden;";
       box.innerHTML =
         '<div id="admin-dm-hdr" style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#111827;color:#ffffff;cursor:pointer;user-select:none;">' +
         '  <span style="font-weight:600;font-size:13px;">Direct Message <span id="admin-dm-badge" style="display:none;background:#ef4444;color:#fff;border-radius:999px;padding:1px 7px;font-size:11px;margin-left:6px;">0</span></span>' +
@@ -1872,6 +1936,11 @@ window.faydaAdminListAllTemplates = function () {
       document.body.appendChild(box);
       document.getElementById("admin-dm-hdr").addEventListener("click", () => {
         open = !open;
+        const b = document.getElementById("admin-msg-box");
+        if (b) {
+          b.style.width = open ? "340px" : "auto";
+          b.style.borderRadius = open ? "12px" : "999px";
+        }
         document.getElementById("admin-dm-body").style.display = open ? "block" : "none";
         document.getElementById("admin-dm-toggle").textContent = open ? "−" : "+";
         if (open) pollAdminDM();

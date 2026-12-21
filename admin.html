@@ -197,7 +197,33 @@
       .pg{padding:18px 14px 92px}
       .g2,.edit-row,.pay-row{grid-template-columns:1fr}
     }
-  </style>
+  
+/* v389: Professional Admin Layout & Mobile Polish */
+.sql-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
+  margin-top: 8px;
+}
+.sql-status-pill.ok { background: #ecfdf5; border-color: #86efac; color: #166534; }
+.sql-status-pill.err { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
+.sql-status-dot { width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; display: inline-block; }
+.sql-status-pill.ok .sql-status-dot { background: #16a34a; }
+.sql-status-pill.err .sql-status-dot { background: #dc2626; }
+.tbl-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; width: 100%; }
+.tbl-wrap table { width: 100%; min-width: 560px; border-collapse: collapse; }
+@media (max-width: 860px) {
+  main { padding-bottom: 110px !important; }
+  #admin-msg-box { bottom: 76px !important; right: 12px !important; }
+}
+</style>
 
 <style id="fayda-admin-responsive-all-screens">
   html, body {
@@ -347,7 +373,7 @@
       <!-- 1. Overview -->
       <section id="p-overview" class="pg hide">
         <div class="top">
-          <div><h1>Admin Dashboard</h1><p class="d" style="margin:0">Live summary of revenue, payments, users, and conversions.</p></div>
+          <div><h1>Admin Dashboard</h1><p class="d" style="margin:0">Live summary of revenue, payments, users, and conversions.</p><div id="sql-status-pill" class="sql-status-pill"><span class="sql-status-dot"></span><span>Connecting to Supabase SQL…</span></div></div>
           <button class="btn o" id="refresh-all" type="button">↻ Refresh Data</button>
         </div>
 
@@ -492,9 +518,9 @@
     </nav>
   </div>
 
-  <script src="admin-templates.js?v=388"></script>
-  <script src="fayda-bridge.js?v=388"></script>
-  <script src="admin.js?v=388"></script>
+  <script src="admin-templates.js?v=389"></script>
+  <script src="fayda-bridge.js?v=389"></script>
+  <script src="admin.js?v=389"></script>
 <script>
   window.addEventListener("error", function (e) {
     var msg = (e && e.message) || "Unexpected script error";

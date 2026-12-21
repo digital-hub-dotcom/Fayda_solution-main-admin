@@ -1,5 +1,5 @@
 {
-  "version": "388",
+  "version": "389",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -291,5 +291,13 @@
     "directMessageEnabled": true,
     "schemaFile": "admin-repo/supabase_schema.sql"
   },
-  "stack": "HTML/JS + Supabase SQL (PostgreSQL RPC)"
+  "stack": "HTML/JS + Supabase SQL (PostgreSQL RPC)",
+  "adminUiFix": {
+    "starControlTab": "#p-templates",
+    "secretsVaultTab": "#p-settings",
+    "vaultRpcWired": true,
+    "autoAdminReauth": true,
+    "sqlStatusBadge": true,
+    "directMessageMobileOffsetPx": 76
+  }
 }
