@@ -2551,3 +2551,172 @@ window.faydaAdminListAllTemplates = function () {
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
 })();
+
+
+/* ---------- v397: Direct Supabase PostgREST Cross-Device Messaging (Phone <-> Admin) ---------- */
+(function () {
+  if (typeof window === "undefined" || typeof document === "undefined") return;
+
+  const MSG_KEY = "fayda_portal_messages_v1";
+  const DEFAULT_BASE = "https://uspcpkohblqmijsdhokg.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_0hLzaZ8jfjcEuuWQO_lNPg_7tfKa9JY";
+
+  function getBaseUrl() {
+    try {
+      const cfg = JSON.parse(localStorage.getItem("app_cfg") || "null");
+      if (cfg && cfg.api) {
+        return String(cfg.api).replace(/\/functions\/v1\/api\/?$/i, "").replace(/\/+$/, "");
+      }
+    } catch (_) {}
+    return DEFAULT_BASE;
+  }
+
+  function sbHeaders(extra) {
+    return Object.assign({
+      "Content-Type": "application/json",
+      "apikey": SUPABASE_KEY,
+      "Authorization": "Bearer " + SUPABASE_KEY
+    }, extra || {});
+  }
+
+  function readLocal() {
+    try {
+      const a = JSON.parse(localStorage.getItem(MSG_KEY) || "[]");
+      return Array.isArray(a) ? a : [];
+    } catch (_) { return []; }
+  }
+
+  function writeLocal(list) {
+    const clean = (Array.isArray(list) ? list : []).slice(-500);
+    try { localStorage.setItem(MSG_KEY, JSON.stringify(clean)); } catch (_) {}
+    try { window.dispatchEvent(new CustomEvent("fayda:msgs-sync", { detail: clean })); } catch (_) {}
+    try { window.dispatchEvent(new CustomEvent("fayda:messages-updated", { detail: clean })); } catch (_) {}
+  }
+
+  function mergeLocal(incoming) {
+    const map = new Map();
+    readLocal().forEach(m => { if (m && m.id) map.set(String(m.id), m); });
+    (incoming || []).forEach(m => {
+      if (!m || !m.id) return;
+      const norm = {
+        id: String(m.id),
+        sender: m.sender === "admin" ? "admin" : "customer",
+        customerEmail: String(m.customerEmail || m.customer_email || "customer@fayda.local").trim().toLowerCase(),
+        text: String(m.text || ""),
+        t: Number(m.t || m.created_at || Date.now()),
+        readByAdmin: Boolean(m.readByAdmin !== undefined ? m.readByAdmin : m.read_by_admin),
+        readByCustomer: Boolean(m.readByCustomer !== undefined ? m.readByCustomer : m.read_by_customer)
+      };
+      map.set(norm.id, Object.assign({}, map.get(norm.id) || {}, norm));
+    });
+    const merged = Array.from(map.values()).sort((a, b) => (a.t || 0) - (b.t || 0));
+    writeLocal(merged);
+    return merged;
+  }
+
+  async function pushToSupabase(msg) {
+    const base = getBaseUrl();
+    // 1. Direct PostgREST insert into public.fayda_messages
+    try {
+      const r = await fetch(base + "/rest/v1/fayda_messages", {
+        method: "POST",
+        headers: sbHeaders({ "Prefer": "resolution=merge-duplicates,return=representation" }),
+        body: JSON.stringify({
+          id: msg.id,
+          sender: msg.sender,
+          customer_email: msg.customerEmail,
+          text: msg.text,
+          created_at: msg.t,
+          read_by_admin: msg.readByAdmin,
+          read_by_customer: msg.readByCustomer
+        })
+      });
+      if (r.ok) return true;
+    } catch (_) {}
+
+    // 2. Fallback: store inside fayda_config (key = 'portal_messages_v1') if table isn't created yet
+    try {
+      const all = readLocal();
+      const r2 = await fetch(base + "/rest/v1/rpc/fayda_api", {
+        method: "POST",
+        headers: sbHeaders(),
+        body: JSON.stringify({ p: { action: "adminSave", key: "portal_messages_v1", value: all } })
+      });
+      if (r2.ok) return true;
+    } catch (_) {}
+    return false;
+  }
+
+  async function pullFromSupabase(customerEmail) {
+    const base = getBaseUrl();
+    const em = customerEmail ? String(customerEmail).trim().toLowerCase() : null;
+
+    // 1. Direct PostgREST select from public.fayda_messages
+    try {
+      const qs = em
+        ? "?customer_email=eq." + encodeURIComponent(em) + "&order=created_at.asc&limit=500"
+        : "?order=created_at.asc&limit=500";
+      const r = await fetch(base + "/rest/v1/fayda_messages" + qs, {
+        method: "GET",
+        headers: sbHeaders()
+      });
+      if (r.ok) {
+        const rows = await r.json().catch(() => null);
+        if (Array.isArray(rows)) return mergeLocal(rows);
+      }
+    } catch (_) {}
+
+    // 2. Fallback: load from fayda_config via RPC
+    try {
+      const r2 = await fetch(base + "/rest/v1/rpc/fayda_api", {
+        method: "POST",
+        headers: sbHeaders(),
+        body: JSON.stringify({ p: { action: "adminLoad", key: "portal_messages_v1" } })
+      });
+      const j2 = await r2.json().catch(() => null);
+      if (j2 && Array.isArray(j2.value)) {
+        return mergeLocal(j2.value);
+      }
+    } catch (_) {}
+
+    return readLocal();
+  }
+
+  // Upgrade FaydaPortalSync & FaydaMessaging seamlessly
+  const sendFn = async function (sender, customerEmail, text) {
+    const body = String(text || "").trim();
+    if (!body) return null;
+    const em = String(customerEmail || "customer@fayda.local").trim().toLowerCase();
+    const msg = {
+      id: "m_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8),
+      sender: sender === "admin" ? "admin" : "customer",
+      customerEmail: em,
+      text: body,
+      t: Date.now(),
+      readByAdmin: sender === "admin",
+      readByCustomer: sender === "customer"
+    };
+    mergeLocal([msg]);
+    await pushToSupabase(msg);
+    return msg;
+  };
+
+  window.FaydaPortalSync = Object.assign(window.FaydaPortalSync || {}, {
+    listMessages: readLocal,
+    sendMessage: sendFn,
+    pullMessages: pullFromSupabase
+  });
+  window.FaydaMessaging = Object.assign(window.FaydaMessaging || {}, {
+    list: readLocal,
+    sendMessage: ({ sender, customerEmail, text }) => sendFn(sender, customerEmail, text),
+    pullCloud: pullFromSupabase
+  });
+
+  // Poll Supabase every 3s so cross-phone messages appear promptly
+  setInterval(() => { pullFromSupabase().catch(() => {}); }, 3000);
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => pullFromSupabase());
+  } else {
+    pullFromSupabase();
+  }
+})();
