@@ -90,7 +90,7 @@
       if (c.emailjs_config && typeof c.emailjs_config === "object") set("emailjs_cfg", c.emailjs_config);
       if (c.fayda_opacity !== undefined && Number.isFinite(Number(c.fayda_opacity))) cfg.faydaOpacity = Math.max(0, Math.min(1, Number(c.fayda_opacity)));
       if (c.flag_opacity !== undefined && Number.isFinite(Number(c.flag_opacity))) cfg.flagOpacity = Math.max(0, Math.min(1, Number(c.flag_opacity)));
-      if (c.star_opacity !== undefined && Number.isFinite(Number(c.star_opacity))) {
+      if (Date.now() >= (window._faydaLayerDirtyUntil || 0) && c.star_opacity !== undefined && Number.isFinite(Number(c.star_opacity))) {
         const starVal = Math.max(0, Math.min(1, Number(c.star_opacity)));
         const prevStar = cfg.starOpacity;
         cfg.starOpacity = starVal;

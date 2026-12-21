@@ -1,5 +1,5 @@
 {
-  "version": "395",
+  "version": "397",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -259,10 +259,17 @@
   "starWatermark": {
     "enabled": true,
     "separatedOverlay": true,
-    "asset": "star_watermark_v395.png",
+    "asset": "star_watermark_v397.png",
+    "style": "interlaced_pentagram_with_5_tapered_rays",
     "defaultOpacity": 0.3,
     "maxOpacity": 1.0,
     "blendMode": "multiply",
+    "position": {
+      "cx": 858,
+      "cy": 248,
+      "w": 216,
+      "h": 216
+    },
     "applyToAllTemplates": true
   },
   "templatesUpdated": {
@@ -328,5 +335,14 @@
     "pcNav": "sidebar",
     "directMessageOffsetMobilePx": 78,
     "directMessageOffsetPcPx": 18
+  },
+  "faydaWordmark": {
+    "cleanedGreenishDebris": true,
+    "antiAliasedMetallicBronze": true
+  },
+  "adminSliderFix": {
+    "dirtyLockMs": 30000,
+    "autoSaveOnRelease": true,
+    "autoTokenRetry": true
   }
 }

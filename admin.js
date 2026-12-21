@@ -101,6 +101,7 @@
     }
     return null;
   }
+  window.__faydaEnsureAdminToken = ensureAdminCloudToken;
 
   async function syncCloudSilent() {
     if (!admSession) return false;
@@ -145,7 +146,8 @@
     if (Array.isArray(data.hidden_templates)) Sv("hidden_templates", data.hidden_templates);
     if (data.template_overrides && typeof data.template_overrides === "object") Sv("template_overrides", data.template_overrides);
     if (data.config) Sv("app_cfg", { ...getAppCfg(), ...data.config });
-    if (data.star_opacity !== undefined && Number.isFinite(Number(data.star_opacity))) {
+    const _layersLocked = Date.now() < (window._faydaLayerDirtyUntil || 0);
+    if (!_layersLocked && data.star_opacity !== undefined && Number.isFinite(Number(data.star_opacity))) {
       const sv = Math.max(0, Math.min(1, Number(data.star_opacity)));
       const nextCfg = { ...getAppCfg(), starOpacity: sv };
       Sv("app_cfg", nextCfg);
@@ -157,7 +159,7 @@
       if (vl) vl.textContent = pct + "%";
       if (typeof window.__faydaHighlightStarPreset === "function") window.__faydaHighlightStarPreset(pct);
     }
-    if (data.fayda_opacity !== undefined && Number.isFinite(Number(data.fayda_opacity))) {
+    if (!_layersLocked && data.fayda_opacity !== undefined && Number.isFinite(Number(data.fayda_opacity))) {
       const lv = Math.max(0, Math.min(1, Number(data.fayda_opacity)));
       Sv("app_cfg", { ...getAppCfg(), faydaOpacity: lv });
       const lp = Math.round(lv * 100);
@@ -166,7 +168,7 @@
       if (lsl) lsl.value = String(lp);
       if (lvl) lvl.textContent = lp + "%";
     }
-    if (data.flag_opacity !== undefined && Number.isFinite(Number(data.flag_opacity))) {
+    if (!_layersLocked && data.flag_opacity !== undefined && Number.isFinite(Number(data.flag_opacity))) {
       const fv = Math.max(0, Math.min(1, Number(data.flag_opacity)));
       Sv("app_cfg", { ...getAppCfg(), flagOpacity: fv });
       const fp = Math.round(fv * 100);
@@ -1653,20 +1655,39 @@
     if (typeof window.faydaBridgeBroadcast === "function") {
       window.faydaBridgeBroadcast("CONFIG_UPDATED", { cfg: nextCfg });
     }
+    window._faydaLayerDirtyUntil = Date.now() + 25000;
     let syncedCloud = false;
     if (window.FaydaBridge && typeof window.FaydaBridge.call === "function") {
       let token = null;
-      try {
-        const adm = JSON.parse(localStorage.getItem("admin_session") || "null");
-        token = adm && adm.token ? adm.token : null;
-      } catch (_) {}
+      if (typeof window.__faydaEnsureAdminToken === "function") {
+        token = await window.__faydaEnsureAdminToken(false).catch(() => null);
+      }
+      if (!token) {
+        try {
+          const adm = JSON.parse(localStorage.getItem("admin_session") || "null");
+          token = adm && adm.token ? adm.token : null;
+        } catch (_) {}
+      }
+      const pushAll = async (tk) => {
+        await window.FaydaBridge.call("adminSave", { key: "star_opacity", value: sv, token: tk });
+        await window.FaydaBridge.call("adminSave", { key: "fayda_opacity", value: lv, token: tk });
+        await window.FaydaBridge.call("adminSave", { key: "flag_opacity", value: fv, token: tk });
+      };
       if (token) {
         try {
-          await window.FaydaBridge.call("adminSave", { key: "star_opacity", value: sv, token });
-          await window.FaydaBridge.call("adminSave", { key: "fayda_opacity", value: lv, token });
-          await window.FaydaBridge.call("adminSave", { key: "flag_opacity", value: fv, token });
+          await pushAll(token);
           syncedCloud = true;
-        } catch (_) {}
+        } catch (_) {
+          if (typeof window.__faydaEnsureAdminToken === "function") {
+            const freshTk = await window.__faydaEnsureAdminToken(true).catch(() => null);
+            if (freshTk) {
+              try {
+                await pushAll(freshTk);
+                syncedCloud = true;
+              } catch (__) {}
+            }
+          }
+        }
       }
     }
     if (btn) {
@@ -1737,9 +1758,13 @@
     window.__faydaHighlightStarPreset = highlightPreset;
     highlightPreset(sp);
 
-    starSl.addEventListener("input", () => { starVl.textContent = starSl.value + "%"; highlightPreset(starSl.value); });
-    logoSl.addEventListener("input", () => { logoVl.textContent = logoSl.value + "%"; });
-    flagSl.addEventListener("input", () => { flagVl.textContent = flagSl.value + "%"; });
+    const markDirty = () => { window._faydaLayerDirtyUntil = Date.now() + 30000; };
+    starSl.addEventListener("input", () => { markDirty(); starVl.textContent = starSl.value + "%"; highlightPreset(starSl.value); });
+    logoSl.addEventListener("input", () => { markDirty(); logoVl.textContent = logoSl.value + "%"; });
+    flagSl.addEventListener("input", () => { markDirty(); flagVl.textContent = flagSl.value + "%"; });
+    starSl.addEventListener("change", () => saveAllLayers(starSl.value, logoSl.value, flagSl.value, saveBtn));
+    logoSl.addEventListener("change", () => saveAllLayers(starSl.value, logoSl.value, flagSl.value, saveBtn));
+    flagSl.addEventListener("change", () => saveAllLayers(starSl.value, logoSl.value, flagSl.value, saveBtn));
 
     const setAll = (v) => {
       starSl.value = logoSl.value = flagSl.value = String(v);
