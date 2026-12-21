@@ -224,21 +224,39 @@
   #admin-msg-box { bottom: 76px !important; right: 12px !important; }
 }
 
-/* v391: Mobile Bottom Nav & Settings Parity */
+/* v392: Auto-Adaptive Mobile / PC Navigation */
 #bnav {
+  display: none;
   position: fixed;
   left: 0; right: 0; bottom: 0;
   z-index: 9980;
   background: #ffffff;
   border-top: 1px solid #e2e8f0;
-  padding: 6px 4px env(safe-area-inset-bottom, 6px);
+  padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 -4px 18px rgba(15, 23, 42, 0.06);
 }
 #bnav nav {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 2px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
   align-items: center;
 }
+
+/* Desktop / PC (> 860px): Sidebar visible, bottom bar hidden */
+@media (min-width: 861px) {
+  body:not(.is-login) #side { display: flex !important; }
+  #bnav { display: none !important; }
+  main { padding-bottom: 32px !important; }
+  #admin-msg-box, #cust-msg-box { bottom: 18px !important; right: 18px !important; }
+}
+/* Mobile / Tablet (<= 860px): Bottom bar visible, sidebar hidden */
+@media (max-width: 860px) {
+  #side { display: none !important; }
+  body:not(.is-login) #bnav { display: block !important; }
+  main, .pg { padding-bottom: 116px !important; }
+  #admin-msg-box, #cust-msg-box { bottom: 78px !important; right: 12px !important; }
+}
+body.is-login #bnav { display: none !important; }
 #bnav nav a, #bnav nav button {
   display: flex;
   flex-direction: column;
@@ -558,9 +576,9 @@
     </nav>
   </div>
 
-  <script src="admin-templates.js?v=391"></script>
-  <script src="fayda-bridge.js?v=391"></script>
-  <script src="admin.js?v=391"></script>
+  <script src="admin-templates.js?v=392"></script>
+  <script src="fayda-bridge.js?v=392"></script>
+  <script src="admin.js?v=392"></script>
 <script>
   window.addEventListener("error", function (e) {
     var msg = (e && e.message) || "Unexpected script error";
@@ -577,5 +595,31 @@
     }
   });
 </script>
+
+<script>
+(function () {
+  function syncDeviceMode() {
+    var isMobile = window.matchMedia("(max-width: 860px)").matches
+      || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "") && window.innerWidth <= 900;
+    document.documentElement.dataset.deviceMode = isMobile ? "mobile" : "pc";
+    document.body.classList.toggle("is-mobile", isMobile);
+    document.body.classList.toggle("is-pc", !isMobile);
+    var side = document.getElementById("side");
+    var bnav = document.getElementById("bnav");
+    var isLogin = document.body.classList.contains("is-login");
+    if (side && !isLogin) side.style.display = isMobile ? "none" : "flex";
+    if (bnav) bnav.style.display = (!isLogin && isMobile) ? "block" : "none";
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", syncDeviceMode);
+  } else {
+    syncDeviceMode();
+  }
+  window.addEventListener("resize", syncDeviceMode);
+  window.addEventListener("orientationchange", syncDeviceMode);
+  window.addEventListener("hashchange", syncDeviceMode);
+})();
+</script>
+
 </body>
 </html>
