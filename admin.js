@@ -1758,18 +1758,18 @@ window.faydaAdminListAllTemplates = function () {
 /* ---------- v393: PVC-Bold Animated All-12 Star Overlay (1000077695.png) ---------- */
 (function () {
   const PVC_PROFILES = {
-    1:  { opacity: 1.0, scale: 1.08, strokeW: 3.0, tint: "rgba(14, 118, 92, 0.96)",  accent: "rgba(86, 168, 62, 0.90)",  outline: "rgba(8, 64, 48, 0.92)" },
-    2:  { opacity: 1.0, scale: 1.10, strokeW: 3.1, tint: "rgba(10, 104, 100, 0.96)", accent: "rgba(44, 158, 124, 0.90)", outline: "rgba(6, 58, 56, 0.92)" },
-    3:  { opacity: 1.0, scale: 1.08, strokeW: 3.0, tint: "rgba(48, 114, 52, 0.96)",  accent: "rgba(134, 166, 48, 0.90)", outline: "rgba(28, 68, 32, 0.92)" },
-    4:  { opacity: 1.0, scale: 1.12, strokeW: 3.2, tint: "rgba(10, 88, 100, 0.97)",  accent: "rgba(34, 138, 152, 0.90)", outline: "rgba(6, 50, 58, 0.92)" },
-    5:  { opacity: 1.0, scale: 1.08, strokeW: 3.0, tint: "rgba(22, 110, 84, 0.96)",  accent: "rgba(104, 164, 66, 0.90)", outline: "rgba(12, 64, 48, 0.92)" },
-    6:  { opacity: 1.0, scale: 1.14, strokeW: 3.3, tint: "rgba(8, 84, 80, 0.98)",    accent: "rgba(156, 102, 26, 0.94)", outline: "rgba(5, 48, 46, 0.94)" },
-    7:  { opacity: 1.0, scale: 1.08, strokeW: 3.0, tint: "rgba(34, 122, 74, 0.96)",  accent: "rgba(122, 172, 72, 0.90)", outline: "rgba(20, 72, 44, 0.92)" },
-    8:  { opacity: 1.0, scale: 1.10, strokeW: 3.1, tint: "rgba(16, 98, 112, 0.96)",  accent: "rgba(66, 156, 138, 0.90)", outline: "rgba(10, 58, 68, 0.92)" },
-    9:  { opacity: 1.0, scale: 1.10, strokeW: 3.1, tint: "rgba(58, 104, 46, 0.96)",  accent: "rgba(156, 142, 38, 0.90)", outline: "rgba(34, 62, 28, 0.92)" },
-    10: { opacity: 1.0, scale: 1.08, strokeW: 3.0, tint: "rgba(14, 112, 86, 0.96)",  accent: "rgba(64, 162, 102, 0.90)", outline: "rgba(8, 66, 50, 0.92)" },
-    11: { opacity: 1.0, scale: 1.12, strokeW: 3.2, tint: "rgba(20, 92, 118, 0.97)",  accent: "rgba(84, 158, 122, 0.90)", outline: "rgba(12, 54, 70, 0.92)" },
-    12: { opacity: 1.0, scale: 1.14, strokeW: 3.3, tint: "rgba(12, 90, 78, 0.98)",   accent: "rgba(144, 116, 36, 0.94)", outline: "rgba(7, 52, 46, 0.94)" }
+    1:  { opacity: 0.30, scale: 1.08, strokeW: 3.0, tint: "rgba(14, 118, 92, 0.96)",  accent: "rgba(86, 168, 62, 0.90)",  outline: "rgba(8, 64, 48, 0.92)" },
+    2:  { opacity: 0.30, scale: 1.10, strokeW: 3.1, tint: "rgba(10, 104, 100, 0.96)", accent: "rgba(44, 158, 124, 0.90)", outline: "rgba(6, 58, 56, 0.92)" },
+    3:  { opacity: 0.30, scale: 1.08, strokeW: 3.0, tint: "rgba(48, 114, 52, 0.96)",  accent: "rgba(134, 166, 48, 0.90)", outline: "rgba(28, 68, 32, 0.92)" },
+    4:  { opacity: 0.30, scale: 1.12, strokeW: 3.2, tint: "rgba(10, 88, 100, 0.97)",  accent: "rgba(34, 138, 152, 0.90)", outline: "rgba(6, 50, 58, 0.92)" },
+    5:  { opacity: 0.30, scale: 1.08, strokeW: 3.0, tint: "rgba(22, 110, 84, 0.96)",  accent: "rgba(104, 164, 66, 0.90)", outline: "rgba(12, 64, 48, 0.92)" },
+    6:  { opacity: 0.30, scale: 1.14, strokeW: 3.3, tint: "rgba(8, 84, 80, 0.98)",    accent: "rgba(156, 102, 26, 0.94)", outline: "rgba(5, 48, 46, 0.94)" },
+    7:  { opacity: 0.30, scale: 1.08, strokeW: 3.0, tint: "rgba(34, 122, 74, 0.96)",  accent: "rgba(122, 172, 72, 0.90)", outline: "rgba(20, 72, 44, 0.92)" },
+    8:  { opacity: 0.30, scale: 1.10, strokeW: 3.1, tint: "rgba(16, 98, 112, 0.96)",  accent: "rgba(66, 156, 138, 0.90)", outline: "rgba(10, 58, 68, 0.92)" },
+    9:  { opacity: 0.30, scale: 1.10, strokeW: 3.1, tint: "rgba(58, 104, 46, 0.96)",  accent: "rgba(156, 142, 38, 0.90)", outline: "rgba(34, 62, 28, 0.92)" },
+    10: { opacity: 0.30, scale: 1.08, strokeW: 3.0, tint: "rgba(14, 112, 86, 0.96)",  accent: "rgba(64, 162, 102, 0.90)", outline: "rgba(8, 66, 50, 0.92)" },
+    11: { opacity: 0.30, scale: 1.12, strokeW: 3.2, tint: "rgba(20, 92, 118, 0.97)",  accent: "rgba(84, 158, 122, 0.90)", outline: "rgba(12, 54, 70, 0.92)" },
+    12: { opacity: 0.30, scale: 1.14, strokeW: 3.3, tint: "rgba(12, 90, 78, 0.98)",   accent: "rgba(144, 116, 36, 0.94)", outline: "rgba(7, 52, 46, 0.94)" }
   };
 
   function resolveTplId() {
@@ -1899,7 +1899,7 @@ window.faydaAdminListAllTemplates = function () {
 
   window.FAYDA_ALL_12_STAR_PROFILES = PVC_PROFILES;
   window.FAYDA_STAR_WATERMARK_SOURCE = "1000077695.png";
-  window.FAYDA_STAR_WATERMARK_OPACITY = 1.0;
+  window.FAYDA_STAR_WATERMARK_OPACITY = 0.30;
   window.faydaDrawStarWatermark = function (ctx, x, y, w, h, opacity, tplId) {
     const size = Math.min(w || 240, h || 240);
     drawPvcStar(ctx, (x || 0) + (w || size) / 2, (y || 0) + (h || size) / 2, size * 0.52, opacity, tplId);
@@ -2305,4 +2305,29 @@ window.faydaAdminListAllTemplates = function () {
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
+})();
+
+
+/* ---------- v395: Scale Mapping Override (1.0 = 30% Star Opacity on Admin) ---------- */
+(function () {
+  if (typeof window === "undefined") return;
+  const origDrawStar = window.faydaDrawStarWatermark;
+  const origDrawSharp = window.faydaDrawSharpStarWatermark;
+  const mapOp = (op) => {
+    const n = (typeof op === "number" && Number.isFinite(op)) ? op : 1.0;
+    return Math.max(0, Math.min(1, n * 0.30));
+  };
+  window.FAYDA_STAR_SCALE_ONE_IS_30_PCT = true;
+  window.FAYDA_STAR_WATERMARK_OPACITY = 0.30;
+  window._starOpacity = 0.30;
+  if (typeof origDrawStar === "function") {
+    window.faydaDrawStarWatermark = function (ctx, x, y, w, h, opacity, tplId) {
+      return origDrawStar(ctx, x, y, w, h, mapOp(opacity), tplId);
+    };
+  }
+  if (typeof origDrawSharp === "function") {
+    window.faydaDrawSharpStarWatermark = function (ctx, cx, cy, r, opacity, tplId) {
+      return origDrawSharp(ctx, cx, cy, r, mapOp(opacity), tplId);
+    };
+  }
 })();
