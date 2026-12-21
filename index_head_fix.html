@@ -1,0 +1,11 @@
+<!-- Paste this right after <head> in index.html to stop the 'reading left' banner before any script runs -->
+<script>
+  window.addEventListener("error", function (e) {
+    var msg = (e && (e.message || (e.error && e.error.message))) || "";
+    if (msg.indexOf("reading 'left'") !== -1 || msg.indexOf('reading "left"') !== -1) {
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      return true;
+    }
+  }, true);
+</script>

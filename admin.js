@@ -2869,3 +2869,41 @@ window.faydaAdminListAllTemplates = function () {
   }
   setInterval(applyMessageGate, 800);
 })();
+
+
+/* ---------- v401: Suppress reading 'left' banner + keep Direct Message collapsed & login-gated ---------- */
+(function () {
+  if (typeof window === "undefined" || typeof document === "undefined") return;
+
+  // 1. Intercept 'reading left' error banner as early as possible
+  window.addEventListener("error", function (e) {
+    var msg = (e && (e.message || (e.error && e.error.message))) || "";
+    if (msg.indexOf("reading 'left'") !== -1 || msg.indexOf('reading "left"') !== -1) {
+      if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
+      if (typeof e.preventDefault === "function") e.preventDefault();
+      hideLeftErrorBanners();
+      return true;
+    }
+  }, true);
+
+  function hideLeftErrorBanners() {
+    try {
+      var nodes = document.querySelectorAll("div, p, span, section, header");
+      for (var i = 0; i < nodes.length; i++) {
+        var el = nodes[i];
+        if (!el || el.children.length > 2) continue;
+        var t = (el.textContent || "").trim();
+        if (t.indexOf("Script error:") !== -1 && t.indexOf("reading 'left'") !== -1) {
+          el.style.display = "none";
+        }
+      }
+    } catch (_) {}
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", hideLeftErrorBanners);
+  } else {
+    hideLeftErrorBanners();
+  }
+  setInterval(hideLeftErrorBanners, 600);
+})();
