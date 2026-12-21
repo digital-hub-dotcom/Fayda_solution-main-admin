@@ -197,7 +197,7 @@
     "field_labels_applied_to_canvas_var": "lc & OLIVE"
   },
   "starVisibility": {
-    "defaultOpacity": 0.30,
+    "defaultOpacity": 1.0,
     "minOpacity": 0.0,
     "maxOpacity": 1.0,
     "adminControlKey": "star_opacity",
@@ -207,7 +207,7 @@
     "highContrastClarity": true,
     "matchTemplateBackground": true,
     "shadowRemoved": true,
-    "blendAlpha": 0.85.82
+    "blendAlpha": 0.82
   },
   "telebirrVerification": {
     "beneficiaryName": "Ermias",
@@ -263,16 +263,6 @@
   },
   "templatesUpdated": {
     "count": 12,
-    "starReplacedOnAll12": true,
-    "starHighVisibility": true,
-    "starMaxOpacity": 0.30,
-    "pvcPrintBold": true,
-    "animatedOverlay": true,
-    "syncedMessaging": true,
-    "syncedStarOpacityControl": false, "adminStarOpacity": 0.30, "starScaleOneIs30Pct": true,
-    "starLiveRedraw": true,
-    "starDetectionEnabled": true,
-    "starSource": "1000077695.png",
     "sourceImage": "image_e23ee5.jpg",
     "customTemplatesAllowedAtAdmin": true,
     "bridgeSync": {
@@ -296,27 +286,3 @@
   },
   "stack": "HTML/JS + Supabase SQL (PostgreSQL RPC)"
 }
-
-/* ---------- v395: Scale Mapping Override (1.0 = 30% Star Opacity on Admin) ---------- */
-(function () {
-  if (typeof window === "undefined") return;
-  const origDrawStar = window.faydaDrawStarWatermark;
-  const origDrawSharp = window.faydaDrawSharpStarWatermark;
-  const mapOp = (op) => {
-    const n = (typeof op === "number" && Number.isFinite(op)) ? op : 1.0;
-    return Math.max(0, Math.min(1, n * 0.30));
-  };
-  window.FAYDA_STAR_SCALE_ONE_IS_30_PCT = true;
-  window.FAYDA_STAR_WATERMARK_OPACITY = 0.30;
-  window._starOpacity = 0.30;
-  if (typeof origDrawStar === "function") {
-    window.faydaDrawStarWatermark = function (ctx, x, y, w, h, opacity, tplId) {
-      return origDrawStar(ctx, x, y, w, h, mapOp(opacity), tplId);
-    };
-  }
-  if (typeof origDrawSharp === "function") {
-    window.faydaDrawSharpStarWatermark = function (ctx, cx, cy, r, opacity, tplId) {
-      return origDrawSharp(ctx, cx, cy, r, mapOp(opacity), tplId);
-    };
-  }
-})();
