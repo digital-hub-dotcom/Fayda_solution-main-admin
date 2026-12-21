@@ -157,6 +157,24 @@
       if (vl) vl.textContent = pct + "%";
       if (typeof window.__faydaHighlightStarPreset === "function") window.__faydaHighlightStarPreset(pct);
     }
+    if (data.fayda_opacity !== undefined && Number.isFinite(Number(data.fayda_opacity))) {
+      const lv = Math.max(0, Math.min(1, Number(data.fayda_opacity)));
+      Sv("app_cfg", { ...getAppCfg(), faydaOpacity: lv });
+      const lp = Math.round(lv * 100);
+      const lsl = document.getElementById("fayda-logo-slider");
+      const lvl = document.getElementById("fayda-logo-val");
+      if (lsl) lsl.value = String(lp);
+      if (lvl) lvl.textContent = lp + "%";
+    }
+    if (data.flag_opacity !== undefined && Number.isFinite(Number(data.flag_opacity))) {
+      const fv = Math.max(0, Math.min(1, Number(data.flag_opacity)));
+      Sv("app_cfg", { ...getAppCfg(), flagOpacity: fv });
+      const fp = Math.round(fv * 100);
+      const fsl = document.getElementById("fayda-flag-slider");
+      const fvl = document.getElementById("fayda-flag-val");
+      if (fsl) fsl.value = String(fp);
+      if (fvl) fvl.textContent = fp + "%";
+    }
     const uCount = Array.isArray(data.users) ? data.users.length : 0;
     const pCount = Array.isArray(data.purchases) ? data.purchases.length : 0;
     setSqlStatus("ok", "Live SQL Connected · " + uCount + " users · " + pCount + " payments");
@@ -519,15 +537,27 @@
         <button class="btn primary" id="mu-go" type="button" style="width:100%">Apply Credits</button>
       </div>
     `);
-    Q("#mu-go").onclick = () => {
-      const em = Q("#mu-em").value.trim();
+    Q("#mu-go").onclick = async () => {
+      const em = Q("#mu-em").value.trim().toLowerCase();
       const cr = Number(Q("#mu-cr").value);
-      if (!em.includes("@") || isNaN(cr)) return toast("Enter valid email and number", "err");
+      if (!em.includes("@") || isNaN(cr) || cr === 0) return toast("Enter valid email and non-zero amount", "err");
+      const btn = Q("#mu-go");
+      if (btn) { btn.disabled = true; btn.textContent = "Saving to SQL..."; }
+      let tok = await ensureAdminCloudToken(false);
+      let res = tok ? await tryCloud("adminAdjust", { email: em, delta: cr }) : null;
+      if (!res) {
+        tok = await ensureAdminCloudToken(true);
+        if (tok) res = await tryCloud("adminAdjust", { email: em, delta: cr });
+      }
+      if (!res) {
+        if (btn) { btn.disabled = false; btn.textContent = "Apply Credits"; }
+        return toast("SQL save failed — sign out & sign in or check Supabase schema", "err");
+      }
       creditUser(em, cr);
-      tryCloud("adminAdjustCredits", { email: em, delta: cr });
-      toast(`Updated ${em} (${cr >= 0 ? "+" : ""}${cr} credits)`, "ok");
+      await syncCloudSilent();
+      toast(`Saved to SQL: ${em} (${cr >= 0 ? "+" : ""}${cr})`, "ok");
       closeModal();
-      renderUsers();
+      route();
     };
   };
 
@@ -541,25 +571,50 @@
         <input id="adj-n" type="number" step="0.5" value="10">
         <button class="btn primary" id="adj-go" type="button" style="width:100%;margin-top:14px">Save Adjustment</button>
       `);
-      Q("#adj-go").onclick = () => {
+      Q("#adj-go").onclick = async () => {
         const n = Number(Q("#adj-n").value);
         if (isNaN(n) || n === 0) return toast("Enter a non-zero number", "err");
+        const btn = Q("#adj-go");
+        if (btn) { btn.disabled = true; btn.textContent = "Saving to SQL..."; }
+        let tok = await ensureAdminCloudToken(false);
+        let res = tok ? await tryCloud("adminAdjust", { email: em, delta: n }) : null;
+        if (!res) {
+          tok = await ensureAdminCloudToken(true);
+          if (tok) res = await tryCloud("adminAdjust", { email: em, delta: n });
+        }
+        if (!res) {
+          if (btn) { btn.disabled = false; btn.textContent = "Save Adjustment"; }
+          return toast("SQL save failed — sign out & sign in or check Supabase schema", "err");
+        }
         creditUser(em, n);
-        tryCloud("adminAdjustCredits", { email: em, delta: n });
-        toast(`Adjusted ${em} by ${n > 0 ? "+" : ""}${n}`, "ok");
+        await syncCloudSilent();
+        toast(`Saved to SQL: ${em} (${n > 0 ? "+" : ""}${n})`, "ok");
         closeModal();
-        renderUsers();
+        route();
       };
     }
     if (s) {
       const db = getUsers();
       const k = s.dataset.toggle.toLowerCase();
       if (!db[k]) return;
-      db[k].status = db[k].status === "suspended" ? "active" : "suspended";
-      Sv("users_db", db);
-      tryCloud("adminToggleUser", { email: db[k].email });
-      toast(`${db[k].email} is now ${db[k].status}`, "ok");
-      renderUsers();
+      const targetEmail = db[k].email;
+      s.disabled = true;
+      (async () => {
+        let tok = await ensureAdminCloudToken(false);
+        let res = tok ? await tryCloud("adminToggle", { email: targetEmail }) : null;
+        if (!res) {
+          tok = await ensureAdminCloudToken(true);
+          if (tok) res = await tryCloud("adminToggle", { email: targetEmail });
+        }
+        if (!res) {
+          s.disabled = false;
+          return toast("SQL suspend/activate failed — sign out & sign in", "err");
+        }
+        await syncCloudSilent();
+        const fresh = getUsers()[k];
+        toast(`${targetEmail} is now ${(fresh && fresh.status) || "updated"}`, "ok");
+        route();
+      })();
     }
   };
 
@@ -1630,13 +1685,13 @@
       '</div>' +
       '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">' +
       '  <span style="font-size:12px;min-width:110px;font-weight:600;">ፋይዳ Logo</span>' +
-      '  <input id="fayda-logo-slider" type="range" min="0" max="100" step="5" value="100" style="flex:1;" />' +
-      '  <span id="fayda-logo-val" style="font-weight:700;font-size:13px;min-width:44px;text-align:right;">100%</span>' +
+      '  <input id="fayda-logo-slider" type="range" min="0" max="100" step="5" value="30" style="flex:1;" />' +
+      '  <span id="fayda-logo-val" style="font-weight:700;font-size:13px;min-width:44px;text-align:right;">30%</span>' +
       '</div>' +
       '<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">' +
       '  <span style="font-size:12px;min-width:110px;font-weight:600;">Flag Opacity</span>' +
-      '  <input id="fayda-flag-slider" type="range" min="0" max="100" step="5" value="100" style="flex:1;" />' +
-      '  <span id="fayda-flag-val" style="font-weight:700;font-size:13px;min-width:44px;text-align:right;">100%</span>' +
+      '  <input id="fayda-flag-slider" type="range" min="0" max="100" step="5" value="30" style="flex:1;" />' +
+      '  <span id="fayda-flag-val" style="font-weight:700;font-size:13px;min-width:44px;text-align:right;">30%</span>' +
       '</div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
       '  <button type="button" id="fayda-star-dim" style="padding:6px 12px;border:1px solid #111;border-radius:6px;background:#111;color:#fff;cursor:pointer;">Default (30%)</button>' +
@@ -1675,8 +1730,8 @@
     const flagVl = document.getElementById("fayda-flag-val");
     try {
       const cfg = JSON.parse(localStorage.getItem("app_cfg") || "{}") || {};
-      const lp = Math.round(Math.max(0, Math.min(1, Number(cfg.faydaOpacity ?? 1))) * 100);
-      const fp = Math.round(Math.max(0, Math.min(1, Number(cfg.flagOpacity ?? 1))) * 100);
+      const lp = Math.round(Math.max(0, Math.min(1, Number(cfg.faydaOpacity ?? 0.30))) * 100);
+      const fp = Math.round(Math.max(0, Math.min(1, Number(cfg.flagOpacity ?? 0.30))) * 100);
       if (logoSl) logoSl.value = String(lp);
       if (logoVl) logoVl.textContent = lp + "%";
       if (flagSl) flagSl.value = String(fp);

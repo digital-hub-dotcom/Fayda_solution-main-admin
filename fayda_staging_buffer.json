@@ -1,5 +1,5 @@
 {
-  "version": "392",
+  "version": "393",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -302,11 +302,10 @@
   },
   "layerOpacityControls": {
     "starDefault": 0.3,
-    "starMax": 1.0,
-    "faydaLogoDefault": 1.0,
-    "flagDefault": 1.0,
-    "emailjsConfigEnabled": true,
-    "templateControllerInTemplatesTab": true
+    "faydaLogoDefault": 0.3,
+    "flagDefault": 0.3,
+    "maxOpacity": 1.0,
+    "directCanvasAlpha": true
   },
   "adminSettingsParity": {
     "appBackendConfig": true,
