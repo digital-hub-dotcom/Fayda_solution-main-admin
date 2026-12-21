@@ -521,7 +521,7 @@
     showOliveCorner: true,
     starX: 0.72,
     starY: 0.55,
-    starScale: 0,
+    starScale: 1.0,
     sunburstRays: 72,
     showBottomMask: false,
     matrixSeed: "FAYDA-ET-2026-SEC",
@@ -774,55 +774,9 @@
         ctx.save();
         ctx.translate(scx, scy);
 
-        // Segmented/dashed radial sunburst micro-lines fanning outward
-        const rayCount = Math.max(24, Math.min(144, Number(cfg.sunburstRays) || 72));
-        ctx.strokeStyle = "rgba(86, 134, 112, 0.26)";
-        ctx.lineWidth = 0.85;
-        ctx.setLineDash([4, 4, 9, 4]);
-        for (let i = 0; i < rayCount; i++) {
-          const a = (i / rayCount) * Math.PI * 2;
-          ctx.beginPath();
-          ctx.moveTo(Math.cos(a) * (sr * 0.22), Math.sin(a) * (sr * 0.22));
-          ctx.lineTo(Math.cos(a) * (sr * 1.18), Math.sin(a) * (sr * 1.18));
-          ctx.stroke();
+        if (typeof window.faydaDrawSharpStarWatermark === "function") {
+          window.faydaDrawSharpStarWatermark(ctx, 0, 0, sr * 1.15, 0.85);
         }
-        ctx.setLineDash([]);
-
-        // Interlaced 5-pointed star with hatched/lined ribbon arms & thin light anti-bleed outlines
-        const pts = [];
-        for (let i = 0; i < 5; i++) {
-          const a = ((i * 144) - 90) * Math.PI / 180;
-          pts.push([Math.cos(a) * sr, Math.sin(a) * sr]);
-        }
-        const traceStar = () => {
-          ctx.beginPath();
-          ctx.moveTo(pts[0][0], pts[0][1]);
-          for (let i = 1; i <= 5; i++) ctx.lineTo(pts[i % 5][0], pts[i % 5][1]);
-          ctx.closePath();
-        };
-        ctx.lineJoin = "miter";
-        ctx.miterLimit = 6;
-        // Template background-matched star ribbon (no shadow, no separate hard-coded color)
-        const starGrad = ctx.createLinearGradient(-sr, -sr, sr, sr);
-        starGrad.addColorStop(0, pal[0]);
-        starGrad.addColorStop(0.5, pal[1] || pal[0]);
-        starGrad.addColorStop(1, pal[3] || pal[2] || pal[0]);
-        ctx.save();
-        ctx.globalAlpha = 0.82;
-        ctx.shadowColor = "transparent";
-        ctx.shadowBlur = 0;
-        traceStar();
-        ctx.lineWidth = 9.5;
-        ctx.strokeStyle = starGrad;
-        ctx.stroke();
-        ctx.restore();
-        // Inner fine hatched centerline
-        traceStar();
-        ctx.lineWidth = 2.2;
-        ctx.setLineDash([2.5, 2.5]);
-        ctx.strokeStyle = "rgba(255,255,255,0.78)";
-        ctx.stroke();
-        ctx.setLineDash([]);
         ctx.restore();
 
         // Optional toggleable white rectangular mask box near lower-center/right
@@ -1793,3 +1747,81 @@ window.faydaAdminListAllTemplates = function () {
     : [];
   return base.concat(custom);
 };
+
+
+/* ---------- v387: Guilloche Star Watermark Replacement (image_fc9bcc.jpg style) ---------- */
+(function () {
+  function drawGuillocheStar(ctx, cx, cy, r, opacity) {
+    if (!ctx) return;
+    const rad = Math.max(8, Number(r) || 120);
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.globalAlpha = (typeof opacity === "number") ? Math.max(0, Math.min(1, opacity)) : 0.85;
+
+    // 1. Outer 5-pointed star + inner inverted pentagram interlaced guilloche strokes
+    const outerPts = [];
+    const innerPts = [];
+    for (let i = 0; i < 5; i++) {
+      const aOut = ((i * 72) - 90) * Math.PI / 180;
+      const aIn = ((i * 72) + 90) * Math.PI / 180;
+      outerPts.push([Math.cos(aOut) * rad, Math.sin(aOut) * rad]);
+      innerPts.push([Math.cos(aIn) * (rad * 0.56), Math.sin(aIn) * (rad * 0.56)]);
+    }
+
+    const strokeStarPath = (pts, step, lw, color) => {
+      ctx.beginPath();
+      for (let i = 0; i < 5; i++) {
+        const p1 = pts[i];
+        const p2 = pts[(i + step) % 5];
+        ctx.moveTo(p1[0], p1[1]);
+        ctx.lineTo(p2[0], p2[1]);
+      }
+      ctx.strokeStyle = color;
+      ctx.lineWidth = lw;
+      ctx.lineJoin = "miter";
+      ctx.stroke();
+    };
+
+    // Multi-pass fine guilloche/hatch lines along the star arms
+    for (let k = -3; k <= 3; k++) {
+      const alpha = 0.22 + (3 - Math.abs(k)) * 0.06;
+      strokeStarPath(outerPts, 2, 1.1 + k * 0.15, `rgba(46, 148, 122, ${alpha})`);
+      strokeStarPath(innerPts, 2, 0.9, `rgba(116, 178, 118, ${alpha * 0.85})`);
+    }
+
+    // 2. 5 radiating spikes between star points (matching image_fc9bcc.jpg)
+    for (let i = 0; i < 5; i++) {
+      const ang = ((i * 72) - 54) * Math.PI / 180;
+      const baseR = rad * 0.44;
+      const tipR = rad * 0.96;
+      const spread = 0.075;
+      const tx = Math.cos(ang) * tipR;
+      const ty = Math.sin(ang) * tipR;
+      const lx = Math.cos(ang - spread) * baseR;
+      const ly = Math.sin(ang - spread) * baseR;
+      const rx = Math.cos(ang + spread) * baseR;
+      const ry = Math.sin(ang + spread) * baseR;
+
+      ctx.beginPath();
+      ctx.moveTo(lx, ly);
+      ctx.lineTo(tx, ty);
+      ctx.lineTo(rx, ry);
+      ctx.closePath();
+      ctx.strokeStyle = "rgba(52, 152, 126, 0.48)";
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  window.FAYDA_STAR_WATERMARK_URI = "";
+  window.FAYDA_STAR_WATERMARK_OPACITY = 0.85;
+  window.faydaDrawStarWatermark = function (ctx, x, y, w, h, opacity) {
+    const size = Math.min(w || 240, h || 240);
+    drawGuillocheStar(ctx, (x || 0) + (w || size) / 2, (y || 0) + (h || size) / 2, size * 0.48, opacity);
+  };
+  window.faydaDrawSharpStarWatermark = function (ctx, cx, cy, r, opacity) {
+    drawGuillocheStar(ctx, cx || 0, cy || 0, r || 120, opacity);
+  };
+})();
