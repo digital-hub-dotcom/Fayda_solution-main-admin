@@ -1617,28 +1617,38 @@
 })();
 
 
-/* ---------- v394: Template Layer Opacity (Star Removed, Flag Intact, ፋይዳ Active) ---------- */
+/* ---------- v395: Admin Layer Opacity Controller (Star, ፋይዳ Logo & Flag — Default 30%) ---------- */
 (function () {
   if (typeof window === "undefined" || typeof document === "undefined") return;
-  function getStoredFaydaPct() {
+
+  function readPct(key, fallback) {
     try {
       const cfg = JSON.parse(localStorage.getItem("app_cfg") || "null");
-      if (cfg && cfg.faydaOpacity !== undefined && Number.isFinite(Number(cfg.faydaOpacity))) {
-        return Math.round(Math.max(0, Math.min(1, Number(cfg.faydaOpacity))) * 100);
+      if (cfg && cfg[key] !== undefined && Number.isFinite(Number(cfg[key]))) {
+        return Math.round(Math.max(0, Math.min(1, Number(cfg[key]))) * 100);
+      }
+      if (key === "starOpacity") {
+        const raw = localStorage.getItem("fayda_star_opacity");
+        if (raw !== null && raw !== "" && Number.isFinite(Number(raw))) {
+          return Math.round(Math.max(0, Math.min(1, Number(raw))) * 100);
+        }
       }
     } catch (_) {}
-    return 30;
+    return fallback;
   }
-  async function saveFaydaPct(pct, btn) {
-    const val = +(Math.max(0, Math.min(100, Number(pct))) / 100).toFixed(2);
+
+  async function saveAllLayers(starPct, faydaPct, flagPct, btn) {
+    const sv = +(Math.max(0, Math.min(100, Number(starPct))) / 100).toFixed(2);
+    const lv = +(Math.max(0, Math.min(100, Number(faydaPct))) / 100).toFixed(2);
+    const fv = +(Math.max(0, Math.min(100, Number(flagPct))) / 100).toFixed(2);
     let nextCfg = {};
     try {
       nextCfg = JSON.parse(localStorage.getItem("app_cfg") || "{}") || {};
-      nextCfg.faydaOpacity = val;
-      nextCfg.starOpacity = 0;
-      nextCfg.flagOpacity = 1;
+      nextCfg.starOpacity = sv;
+      nextCfg.faydaOpacity = lv;
+      nextCfg.flagOpacity = fv;
       localStorage.setItem("app_cfg", JSON.stringify(nextCfg));
-      localStorage.setItem("fayda_star_opacity", "0");
+      localStorage.setItem("fayda_star_opacity", String(sv));
     } catch (_) {}
     if (typeof window.faydaBridgeBroadcast === "function") {
       window.faydaBridgeBroadcast("CONFIG_UPDATED", { cfg: nextCfg });
@@ -1652,18 +1662,20 @@
       } catch (_) {}
       if (token) {
         try {
-          await window.FaydaBridge.call("adminSave", { key: "fayda_opacity", value: val, token });
-          await window.FaydaBridge.call("adminSave", { key: "star_opacity", value: 0, token }).catch(() => {});
+          await window.FaydaBridge.call("adminSave", { key: "star_opacity", value: sv, token });
+          await window.FaydaBridge.call("adminSave", { key: "fayda_opacity", value: lv, token });
+          await window.FaydaBridge.call("adminSave", { key: "flag_opacity", value: fv, token });
           syncedCloud = true;
         } catch (_) {}
       }
     }
     if (btn) {
       const prev = btn.textContent;
-      btn.textContent = (syncedCloud ? "Saved & Synced [" : "Saved [") + Math.round(val * 100) + "%]";
-      setTimeout(() => { btn.textContent = prev; }, 1800);
+      btn.textContent = (syncedCloud ? "Saved & Synced" : "Saved") + " (" + Math.round(sv * 100) + "% / " + Math.round(lv * 100) + "% / " + Math.round(fv * 100) + "%)";
+      setTimeout(() => { btn.textContent = prev; }, 2000);
     }
   }
+
   function mountAdminLayerControl() {
     if (document.getElementById("fayda-admin-star-ctrl")) return;
     const host = document.getElementById("p-templates") || document.querySelector("main");
@@ -1672,31 +1684,49 @@
     card.id = "fayda-admin-star-ctrl";
     card.className = "card";
     card.style.cssText = "background:#ffffff;color:#111111;border:1px solid #e2e8f0;border-radius:12px;padding:18px;margin:0 0 18px 0;font-family:system-ui,sans-serif;max-width:560px;";
-    const pct = getStoredFaydaPct();
+    const sp = readPct("starOpacity", 30);
+    const lp = readPct("faydaOpacity", 30);
+    const fp = readPct("flagOpacity", 30);
     card.innerHTML =
       '<div style="font-weight:700;font-size:15px;margin-bottom:4px;">Template Controller &amp; Layer Opacity (Admin Control)</div>' +
-      '<div style="font-size:13px;color:#4b5563;margin-bottom:12px;">Star watermark is <b>removed</b> across all 12 templates. Ethiopian Flag stays intact (100%). Adjust <b>ፋይዳ</b> (Amharic) logo opacity below (30% default, 100% max).</div>' +
-      '<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">' +
+      '<div style="font-size:13px;color:#4b5563;margin-bottom:12px;">Clean star-free templates with separated transparent Star overlay, <b>ፋይዳ</b> (Amharic) logo, and Ethiopian Flag. All three default to <b>30%</b> (0% = hidden, 100% = max).</div>' +
+      '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">' +
+      '  <span style="font-size:12px;min-width:110px;font-weight:600;">Star Overlay</span>' +
+      '  <input id="fayda-star-slider" type="range" min="0" max="100" step="5" value="' + sp + '" style="flex:1;" />' +
+      '  <span id="fayda-star-val" style="font-weight:700;font-size:13px;min-width:44px;text-align:right;">' + sp + '%</span>' +
+      '</div>' +
+      '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">' +
       '  <span style="font-size:12px;min-width:110px;font-weight:600;">ፋይዳ Logo</span>' +
-      '  <input id="fayda-logo-slider" type="range" min="0" max="100" step="5" value="' + pct + '" style="flex:1;" />' +
-      '  <span id="fayda-logo-val" style="font-weight:700;font-size:13px;min-width:44px;text-align:right;">' + pct + '%</span>' +
+      '  <input id="fayda-logo-slider" type="range" min="0" max="100" step="5" value="' + lp + '" style="flex:1;" />' +
+      '  <span id="fayda-logo-val" style="font-weight:700;font-size:13px;min-width:44px;text-align:right;">' + lp + '%</span>' +
+      '</div>' +
+      '<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">' +
+      '  <span style="font-size:12px;min-width:110px;font-weight:600;">Flag Opacity</span>' +
+      '  <input id="fayda-flag-slider" type="range" min="0" max="100" step="5" value="' + fp + '" style="flex:1;" />' +
+      '  <span id="fayda-flag-val" style="font-weight:700;font-size:13px;min-width:44px;text-align:right;">' + fp + '%</span>' +
       '</div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-      '  <button type="button" id="fayda-logo-dim" style="padding:6px 12px;border:1px solid #111;border-radius:6px;background:#111;color:#fff;cursor:pointer;">Default (30%)</button>' +
-      '  <button type="button" id="fayda-logo-mid" style="padding:6px 12px;border:1px solid #111;border-radius:6px;background:#fff;color:#111;cursor:pointer;">Medium (65%)</button>' +
-      '  <button type="button" id="fayda-logo-bright" style="padding:6px 12px;border:1px solid #111;border-radius:6px;background:#fff;color:#111;cursor:pointer;">Max (100%)</button>' +
-      '  <button type="button" id="fayda-logo-save" style="padding:6px 12px;border:1px solid #15803d;border-radius:6px;background:#15803d;color:#fff;cursor:pointer;font-weight:600;">Save ፋይዳ Opacity</button>' +
+      '  <button type="button" id="fayda-star-dim" style="padding:6px 12px;border:1px solid #111;border-radius:6px;background:#111;color:#fff;cursor:pointer;">Default All (30%)</button>' +
+      '  <button type="button" id="fayda-star-mid" style="padding:6px 12px;border:1px solid #111;border-radius:6px;background:#fff;color:#111;cursor:pointer;">Medium (65%)</button>' +
+      '  <button type="button" id="fayda-star-bright" style="padding:6px 12px;border:1px solid #111;border-radius:6px;background:#fff;color:#111;cursor:pointer;">Max (100%)</button>' +
+      '  <button type="button" id="fayda-star-save" style="padding:6px 12px;border:1px solid #15803d;border-radius:6px;background:#15803d;color:#fff;cursor:pointer;font-weight:600;">Save Layer Settings</button>' +
       '</div>';
+
     const topHdr = host.querySelector(".top");
     if (topHdr && topHdr.nextSibling) host.insertBefore(card, topHdr.nextSibling);
     else host.appendChild(card);
 
-    const slider = document.getElementById("fayda-logo-slider");
-    const valLbl = document.getElementById("fayda-logo-val");
-    const saveBtn = document.getElementById("fayda-logo-save");
+    const starSl = document.getElementById("fayda-star-slider");
+    const starVl = document.getElementById("fayda-star-val");
+    const logoSl = document.getElementById("fayda-logo-slider");
+    const logoVl = document.getElementById("fayda-logo-val");
+    const flagSl = document.getElementById("fayda-flag-slider");
+    const flagVl = document.getElementById("fayda-flag-val");
+    const saveBtn = document.getElementById("fayda-star-save");
+
     const highlightPreset = (v) => {
       const n = Number(v);
-      [["fayda-logo-dim", 30], ["fayda-logo-mid", 65], ["fayda-logo-bright", 100]].forEach(([id, target]) => {
+      [["fayda-star-dim", 30], ["fayda-star-mid", 65], ["fayda-star-bright", 100]].forEach(([id, target]) => {
         const b = document.getElementById(id);
         if (!b) return;
         const active = Math.abs(n - target) <= 2;
@@ -1704,14 +1734,25 @@
         b.style.color = active ? "#fff" : "#111";
       });
     };
-    const sync = (v) => { slider.value = v; valLbl.textContent = v + "%"; highlightPreset(v); };
-    highlightPreset(pct);
-    slider.addEventListener("input", () => sync(slider.value));
-    document.getElementById("fayda-logo-dim").addEventListener("click", () => { sync(30); saveFaydaPct(30, saveBtn); });
-    document.getElementById("fayda-logo-mid").addEventListener("click", () => { sync(65); saveFaydaPct(65, saveBtn); });
-    document.getElementById("fayda-logo-bright").addEventListener("click", () => { sync(100); saveFaydaPct(100, saveBtn); });
-    saveBtn.addEventListener("click", () => saveFaydaPct(slider.value, saveBtn));
+    window.__faydaHighlightStarPreset = highlightPreset;
+    highlightPreset(sp);
+
+    starSl.addEventListener("input", () => { starVl.textContent = starSl.value + "%"; highlightPreset(starSl.value); });
+    logoSl.addEventListener("input", () => { logoVl.textContent = logoSl.value + "%"; });
+    flagSl.addEventListener("input", () => { flagVl.textContent = flagSl.value + "%"; });
+
+    const setAll = (v) => {
+      starSl.value = logoSl.value = flagSl.value = String(v);
+      starVl.textContent = logoVl.textContent = flagVl.textContent = v + "%";
+      highlightPreset(v);
+      saveAllLayers(v, v, v, saveBtn);
+    };
+    document.getElementById("fayda-star-dim").addEventListener("click", () => setAll(30));
+    document.getElementById("fayda-star-mid").addEventListener("click", () => setAll(65));
+    document.getElementById("fayda-star-bright").addEventListener("click", () => setAll(100));
+    saveBtn.addEventListener("click", () => saveAllLayers(starSl.value, logoSl.value, flagSl.value, saveBtn));
   }
+
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", mountAdminLayerControl);
   } else {

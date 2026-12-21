@@ -82,7 +82,7 @@
     } else if (!Array.isArray(get("custom_pay")) || get("custom_pay").length === 0) {
       set("custom_pay", fallbackAccounts);
     }
-    if (c.rate !== undefined || c.min_deposit !== undefined || c.star_opacity !== undefined || c.free !== undefined) {
+    if (c.rate !== undefined || c.min_deposit !== undefined || c.star_opacity !== undefined || c.fayda_opacity !== undefined || c.flag_opacity !== undefined || c.free !== undefined) {
       const cfg = get("app_cfg") || {};
       if (c.rate !== undefined) cfg.rate = Number(c.rate) || 10;
       if (c.min_deposit !== undefined) cfg.minDeposit = Number(c.min_deposit) || 0;

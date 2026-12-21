@@ -1,5 +1,5 @@
 {
-  "version": "394",
+  "version": "395",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -257,8 +257,13 @@
     "keepFixedBoxPipeline": true
   },
   "starWatermark": {
-    "enabled": false,
-    "removed": true
+    "enabled": true,
+    "separatedOverlay": true,
+    "asset": "star_watermark_v395.png",
+    "defaultOpacity": 0.3,
+    "maxOpacity": 1.0,
+    "blendMode": "multiply",
+    "applyToAllTemplates": true
   },
   "templatesUpdated": {
     "count": 12,
@@ -295,11 +300,12 @@
     "directMessageMobileOffsetPx": 76
   },
   "layerOpacityControls": {
-    "starRemoved": true,
-    "flagIntact": true,
-    "flagDefault": 1.0,
+    "starDefault": 0.3,
     "faydaLogoDefault": 0.3,
-    "faydaLogoMax": 1.0
+    "flagDefault": 0.3,
+    "minOpacity": 0.0,
+    "maxOpacity": 1.0,
+    "cleanStarFreeTemplates": true
   },
   "adminSettingsParity": {
     "appBackendConfig": true,
