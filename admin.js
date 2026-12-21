@@ -602,7 +602,7 @@
       if (cfg.showUpperWave) {
         ctx.save();
         ctx.strokeStyle = cfg.strokeLeft;
-        ctx.globalAlpha = 0.34;
+        ctx.globalAlpha = 0.52;
         ctx.lineWidth = 0.95;
         for (let k = 0; k < 14; k++) {
           ctx.beginPath();
@@ -624,7 +624,7 @@
         ribGrad.addColorStop(0, cfg.ribbonLeft);
         ribGrad.addColorStop(1, cfg.ribbonRight);
         ctx.strokeStyle = ribGrad;
-        ctx.globalAlpha = 0.32;
+        ctx.globalAlpha = 0.48;
         ctx.lineWidth = 1.05;
         const centerCurve = x => ph * (0.20 + 0.14 * Math.sin((x / pw) * Math.PI * 1.15) + 0.18 * (x / pw));
         for (let x = 0; x <= pw; x += 5.5) {
@@ -1749,16 +1749,47 @@ window.faydaAdminListAllTemplates = function () {
 };
 
 
-/* ---------- v387: Guilloche Star Watermark Replacement (image_fc9bcc.jpg style) ---------- */
+
+
+
+
+/* ---------- v392 (Max Opacity 1.0): High-Visibility All-12 Templates Star Replacement (image_ff3537.jpg) ---------- */
 (function () {
-  function drawGuillocheStar(ctx, cx, cy, r, opacity) {
+  const TEMPLATE_STAR_PROFILES = {
+    1:  { opacity: 1.0, scale: 1.06, strokeW: 2.3, tint: "rgba(18, 128, 98, 0.88)",  accent: "rgba(96, 178, 72, 0.80)",  outline: "rgba(12, 82, 64, 0.72)" },
+    2:  { opacity: 1.0, scale: 1.08, strokeW: 2.4, tint: "rgba(14, 112, 108, 0.90)", accent: "rgba(56, 168, 134, 0.82)", outline: "rgba(8, 74, 72, 0.74)" },
+    3:  { opacity: 1.0, scale: 1.05, strokeW: 2.3, tint: "rgba(58, 124, 62, 0.88)",  accent: "rgba(146, 176, 58, 0.80)", outline: "rgba(38, 84, 42, 0.72)" },
+    4:  { opacity: 1.0, scale: 1.10, strokeW: 2.5, tint: "rgba(12, 96, 108, 0.90)",  accent: "rgba(42, 148, 162, 0.82)", outline: "rgba(8, 62, 72, 0.75)" },
+    5:  { opacity: 1.0, scale: 1.06, strokeW: 2.3, tint: "rgba(28, 118, 92, 0.88)",  accent: "rgba(116, 174, 76, 0.80)", outline: "rgba(18, 78, 60, 0.72)" },
+    6:  { opacity: 1.00, scale: 1.12, strokeW: 2.6, tint: "rgba(10, 92, 88, 0.92)",   accent: "rgba(168, 114, 34, 0.86)", outline: "rgba(6, 58, 56, 0.78)" },
+    7:  { opacity: 1.0, scale: 1.05, strokeW: 2.3, tint: "rgba(42, 132, 82, 0.88)",  accent: "rgba(134, 182, 82, 0.80)", outline: "rgba(26, 86, 54, 0.72)" },
+    8:  { opacity: 1.0, scale: 1.07, strokeW: 2.4, tint: "rgba(22, 108, 122, 0.89)", accent: "rgba(78, 166, 148, 0.81)", outline: "rgba(14, 70, 82, 0.74)" },
+    9:  { opacity: 1.0, scale: 1.08, strokeW: 2.4, tint: "rgba(68, 112, 54, 0.89)",  accent: "rgba(168, 152, 48, 0.82)", outline: "rgba(44, 74, 36, 0.74)" },
+    10: { opacity: 1.0, scale: 1.06, strokeW: 2.3, tint: "rgba(18, 122, 94, 0.89)",  accent: "rgba(76, 172, 112, 0.81)", outline: "rgba(12, 80, 62, 0.73)" },
+    11: { opacity: 1.0, scale: 1.09, strokeW: 2.5, tint: "rgba(28, 102, 128, 0.90)", accent: "rgba(96, 168, 132, 0.82)", outline: "rgba(18, 66, 84, 0.75)" },
+    12: { opacity: 1.00, scale: 1.12, strokeW: 2.6, tint: "rgba(16, 98, 86, 0.92)",   accent: "rgba(154, 126, 44, 0.86)", outline: "rgba(10, 64, 56, 0.78)" }
+  };
+
+  function resolveTplId() {
+    try {
+      if (window._activeTemplateId) return Number(window._activeTemplateId);
+      const sel = document.querySelector("#tpl-select, select[data-tpl], .tpl-card.on");
+      if (sel && sel.value) return Number(sel.value) || 1;
+      if (sel && sel.dataset && sel.dataset.id) return Number(sel.dataset.id) || 1;
+    } catch (_) {}
+    return 1;
+  }
+
+  function drawHighVisStar(ctx, cx, cy, r, opacity, tplId) {
     if (!ctx) return;
-    const rad = Math.max(8, Number(r) || 120);
+    const id = Number(tplId || resolveTplId()) || 1;
+    const prof = TEMPLATE_STAR_PROFILES[id] || TEMPLATE_STAR_PROFILES[1];
+    const rad = Math.max(10, (Number(r) || 120) * prof.scale);
+
     ctx.save();
     ctx.translate(cx, cy);
-    ctx.globalAlpha = (typeof opacity === "number") ? Math.max(0, Math.min(1, opacity)) : 0.85;
+    ctx.globalAlpha = (typeof opacity === "number") ? Math.max(0, Math.min(1, opacity)) : prof.opacity;
 
-    // 1. Outer 5-pointed star + inner inverted pentagram interlaced guilloche strokes
     const outerPts = [];
     const innerPts = [];
     for (let i = 0; i < 5; i++) {
@@ -1782,19 +1813,29 @@ window.faydaAdminListAllTemplates = function () {
       ctx.stroke();
     };
 
-    // Multi-pass fine guilloche/hatch lines along the star arms
-    for (let k = -3; k <= 3; k++) {
-      const alpha = 0.22 + (3 - Math.abs(k)) * 0.06;
-      strokeStarPath(outerPts, 2, 1.1 + k * 0.15, `rgba(46, 148, 122, ${alpha})`);
-      strokeStarPath(innerPts, 2, 0.9, `rgba(116, 178, 118, ${alpha * 0.85})`);
+    // Soft light halo behind star so lines pop against guilloche background
+    ctx.save();
+    ctx.globalAlpha = 0.52;
+    strokeStarPath(outerPts, 2, prof.strokeW * 3.4, "rgba(255, 255, 255, 0.92)");
+    ctx.restore();
+
+    // Bold outer & inner interlaced star strokes
+    strokeStarPath(outerPts, 2, prof.strokeW * 2.6, prof.outline);
+    strokeStarPath(outerPts, 2, prof.strokeW * 1.55, prof.tint);
+    strokeStarPath(innerPts, 2, prof.strokeW * 1.15, prof.accent);
+
+    // Multi-pass guilloche hatching along arms for high visibility
+    for (let k = -2; k <= 2; k++) {
+      const alpha = 0.78 + (2 - Math.abs(k)) * 0.10;
+      strokeStarPath(outerPts, 2, 0.9 + Math.abs(k) * 0.25, prof.tint.replace(/[^,]+\)$/, alpha + ")"));
     }
 
-    // 2. 5 radiating spikes between star points (matching image_fc9bcc.jpg)
+    // 5 radiating spikes between star points
     for (let i = 0; i < 5; i++) {
       const ang = ((i * 72) - 54) * Math.PI / 180;
       const baseR = rad * 0.44;
-      const tipR = rad * 0.96;
-      const spread = 0.075;
+      const tipR = rad * 1.02;
+      const spread = 0.082;
       const tx = Math.cos(ang) * tipR;
       const ty = Math.sin(ang) * tipR;
       const lx = Math.cos(ang - spread) * baseR;
@@ -1807,399 +1848,32 @@ window.faydaAdminListAllTemplates = function () {
       ctx.lineTo(tx, ty);
       ctx.lineTo(rx, ry);
       ctx.closePath();
-      ctx.strokeStyle = "rgba(52, 152, 126, 0.48)";
-      ctx.lineWidth = 1.1;
+      ctx.fillStyle = prof.accent;
+      ctx.globalAlpha = 0.48;
+      ctx.fill();
+      ctx.globalAlpha = prof.opacity;
+      ctx.strokeStyle = prof.tint;
+      ctx.lineWidth = prof.strokeW * 0.95;
       ctx.stroke();
     }
 
     ctx.restore();
   }
 
-  window.FAYDA_STAR_WATERMARK_URI = "";
-  window.FAYDA_STAR_WATERMARK_OPACITY = 0.85;
-  window.faydaDrawStarWatermark = function (ctx, x, y, w, h, opacity) {
+  window.FAYDA_ALL_12_STAR_PROFILES = TEMPLATE_STAR_PROFILES;
+  window.FAYDA_STAR_WATERMARK_SOURCE = "image_ff3537.jpg";
+  window.FAYDA_STAR_WATERMARK_OPACITY = 1.0;
+  window.faydaDrawStarWatermark = function (ctx, x, y, w, h, opacity, tplId) {
     const size = Math.min(w || 240, h || 240);
-    drawGuillocheStar(ctx, (x || 0) + (w || size) / 2, (y || 0) + (h || size) / 2, size * 0.48, opacity);
+    drawHighVisStar(ctx, (x || 0) + (w || size) / 2, (y || 0) + (h || size) / 2, size * 0.50, opacity, tplId);
   };
-  window.faydaDrawSharpStarWatermark = function (ctx, cx, cy, r, opacity) {
-    drawGuillocheStar(ctx, cx || 0, cy || 0, r || 120, opacity);
+  window.faydaDrawSharpStarWatermark = function (ctx, cx, cy, r, opacity, tplId) {
+    drawHighVisStar(ctx, cx || 0, cy || 0, (r || 120) * 1.06, opacity, tplId);
   };
-})();
-
-
-/* ---------- v388: Two-Way Customer <-> Admin Portal Messaging (General Control -> Message) ---------- */
-(function () {
-  if (typeof window === "undefined" || typeof document === "undefined") return;
-
-  const STORAGE_KEY = "fayda_portal_messages_v1";
-  const CHANNEL_NAME = "fayda_portal_messages_sync_v1";
-  const SUPABASE_API = "https://uspcpkohblqmijsdhokg.supabase.co/functions/v1/api";
-  const SUPABASE_KEY = "sb_publishable_0hLzaZ8jfjcEuuWQO_lNPg_7tfKa9JY";
-
-  let bc = null;
-  try {
-    if (typeof BroadcastChannel !== "undefined") {
-      bc = new BroadcastChannel(CHANNEL_NAME);
-    }
-  } catch (_) {}
-
-  function readAll() {
-    try {
-      const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-      return Array.isArray(raw) ? raw : [];
-    } catch (_) {
-      return [];
-    }
-  }
-
-  function writeAll(list, broadcast = true) {
-    const clean = Array.isArray(list) ? list.slice(-500) : [];
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(clean));
-    } catch (_) {}
-    if (broadcast) {
-      try {
-        if (bc) bc.postMessage({ type: "messages_updated", ts: Date.now() });
-      } catch (_) {}
-      try {
-        window.dispatchEvent(new CustomEvent("fayda:messages-updated", { detail: clean }));
-      } catch (_) {}
-    }
-  }
-
-  function getCurrentUserEmail() {
-    try {
-      const u = JSON.parse(localStorage.getItem("user") || "null");
-      if (u && u.email) return String(u.email).trim().toLowerCase();
-    } catch (_) {}
-    try {
-      const adm = JSON.parse(localStorage.getItem("admin_session") || "null");
-      if (adm && adm.email) return String(adm.email).trim().toLowerCase();
-    } catch (_) {}
-    return "customer@fayda.local";
-  }
-
-  function getApiEndpoint() {
-    try {
-      const cfg = JSON.parse(localStorage.getItem("app_cfg") || "null");
-      if (cfg && cfg.api) return String(cfg.api);
-    } catch (_) {}
-    return SUPABASE_API;
-  }
-
-  async function syncCloud(action, payload) {
-    const endpoint = getApiEndpoint();
-    const baseUrl = endpoint.replace(/\/functions\/v1\/api\/?$/i, "").replace(/\/+$/, "");
-    const body = Object.assign({ action }, payload || {});
-    try {
-      const r = await fetch(endpoint, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "apikey": SUPABASE_KEY,
-          "Authorization": "Bearer " + SUPABASE_KEY
-        },
-        body: JSON.stringify(body)
-      });
-      const j = await r.json().catch(() => null);
-      if (r.ok && j && !j.error) return j;
-    } catch (_) {}
-    if (baseUrl) {
-      try {
-        const rr = await fetch(baseUrl + "/rest/v1/rpc/fayda_api", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "apikey": SUPABASE_KEY,
-            "Authorization": "Bearer " + SUPABASE_KEY
-          },
-          body: JSON.stringify({ p: body })
-        });
-        const jj = await rr.json().catch(() => null);
-        if (rr.ok && jj && !jj.error) return jj;
-      } catch (_) {}
-    }
-    return null;
-  }
-
-  function mergeMessages(incoming) {
-    if (!Array.isArray(incoming) || !incoming.length) return readAll();
-    const map = new Map();
-    readAll().forEach(m => { if (m && m.id) map.set(String(m.id), m); });
-    incoming.forEach(m => {
-      if (!m || !m.id) return;
-      const key = String(m.id);
-      const prev = map.get(key);
-      map.set(key, Object.assign({}, prev || {}, m));
-    });
-    const merged = Array.from(map.values()).sort((a, b) => (a.t || 0) - (b.t || 0));
-    writeAll(merged, true);
-    return merged;
-  }
-
-  window.FaydaMessaging = {
-    list: readAll,
-    sendMessage: async function ({ sender, customerEmail, text, replyToId }) {
-      const bodyText = String(text || "").trim();
-      if (!bodyText) return null;
-      const email = String(customerEmail || getCurrentUserEmail() || "customer@fayda.local").trim().toLowerCase();
-      const msg = {
-        id: "msg_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8),
-        sender: sender === "admin" ? "admin" : "customer",
-        customerEmail: email,
-        text: bodyText,
-        replyToId: replyToId || null,
-        t: Date.now(),
-        readByAdmin: sender === "admin",
-        readByCustomer: sender === "customer"
-      };
-      const next = readAll().concat([msg]);
-      writeAll(next, true);
-      const res = await syncCloud("sendMessage", { message: msg });
-      if (res && Array.isArray(res.messages)) mergeMessages(res.messages);
-      return msg;
-    },
-    markRead: function (role, customerEmail) {
-      const email = customerEmail ? String(customerEmail).trim().toLowerCase() : null;
-      const next = readAll().map(m => {
-        if (email && String(m.customerEmail || "").toLowerCase() !== email) return m;
-        if (role === "admin") return Object.assign({}, m, { readByAdmin: true });
-        return Object.assign({}, m, { readByCustomer: true });
-      });
-      writeAll(next, true);
-    },
-    pullCloud: async function (customerEmail) {
-      const res = await syncCloud("listMessages", { customerEmail: customerEmail || null });
-      if (res && Array.isArray(res.messages)) return mergeMessages(res.messages);
-      return readAll();
+  window.faydaApplyStarToAllTemplates = function (ctx, cx, cy, r, tplId) {
+    for (let id = 1; id <= 12; id++) {
+      if (tplId && Number(tplId) !== id) continue;
+      drawHighVisStar(ctx, cx, cy, r, undefined, id);
     }
   };
-
-  function esc(s) {
-    return String(s || "").replace(/[&<>"']/g, c => ({
-      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-    }[c]));
-  }
-
-  /* ---------- Admin Portal: General Control -> Message ---------- */
-  function mountAdminMessageTab() {
-    const isAdminPage = Boolean(document.getElementById("p-general") || document.getElementById("p-settings") || document.getElementById("kpi-grid"));
-    if (!isAdminPage) return;
-
-    let generalSec = document.getElementById("p-general");
-    if (!generalSec) {
-      const host = document.querySelector("main") || document.querySelector(".wrap") || document.body;
-      generalSec = document.createElement("section");
-      generalSec.id = "p-general";
-      generalSec.className = "pg hide";
-      generalSec.innerHTML = '<div class="card" style="margin:0;padding:20px;"><h2 style="margin:0 0 8px;">General Control</h2><p class="d" style="margin:0;">Manage portal-wide controls and customer messaging.</p></div>';
-      host.appendChild(generalSec);
-    }
-
-    // Add nav link under General Control if sidebar/bottom nav exists
-    const navs = document.querySelectorAll("#side nav, #bnav nav");
-    navs.forEach(nav => {
-      if (!nav.querySelector('a[href="#/general"]')) {
-        const a = document.createElement("a");
-        a.href = "#/general";
-        a.innerHTML = '💬 <span>General · Message</span>';
-        nav.appendChild(a);
-      }
-    });
-
-    if (document.getElementById("fayda-admin-msg-panel")) return;
-
-    const panel = document.createElement("div");
-    panel.id = "fayda-admin-msg-panel";
-    panel.className = "card";
-    panel.style.cssText = "margin-top:16px;padding:18px;border:1px solid var(--border,#cbd5e1);border-radius:12px;background:var(--card,#fff);";
-    panel.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
-        <div>
-          <h3 style="margin:0;font-size:16px;font-weight:800;">Message (Customer ↔ Admin)</h3>
-          <small style="color:#64748b;">Receive messages from the Customer Portal and send replies back directly.</small>
-        </div>
-        <div style="display:flex;gap:8px;align-items:center;">
-          <select id="adm-msg-thread" style="padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;font-size:13px;min-width:210px;"></select>
-          <button type="button" id="adm-msg-refresh" class="btn o" style="padding:7px 12px;font-size:12.5px;">↻ Sync</button>
-        </div>
-      </div>
-      <div id="adm-msg-log" style="max-height:320px;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;margin-bottom:12px;"></div>
-      <form id="adm-msg-form" style="display:flex;gap:8px;">
-        <input id="adm-msg-input" type="text" placeholder="Type reply to send back to customer..." style="flex:1;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:13.5px;" />
-        <button type="submit" class="btn primary" style="padding:10px 16px;font-size:13.5px;font-weight:700;">Send to Customer</button>
-      </form>
-    `;
-    generalSec.appendChild(panel);
-
-    let selectedCustomer = "";
-
-    function renderAdminMessages() {
-      const all = window.FaydaMessaging.list();
-      const emails = Array.from(new Set(all.map(m => String(m.customerEmail || "customer@fayda.local").toLowerCase())));
-      if (!emails.length) emails.push("customer@fayda.local");
-      if (!selectedCustomer || !emails.includes(selectedCustomer)) {
-        selectedCustomer = emails[emails.length - 1];
-      }
-
-      const sel = document.getElementById("adm-msg-thread");
-      if (sel) {
-        sel.innerHTML = emails.map(em => {
-          const unread = all.filter(m => String(m.customerEmail || "").toLowerCase() === em && m.sender === "customer" && !m.readByAdmin).length;
-          return `<option value="${esc(em)}" ${em === selectedCustomer ? "selected" : ""}>${esc(em)}${unread ? " (" + unread + " new)" : ""}</option>`;
-        }).join("");
-      }
-
-      window.FaydaMessaging.markRead("admin", selectedCustomer);
-
-      const thread = all.filter(m => String(m.customerEmail || "customer@fayda.local").toLowerCase() === selectedCustomer);
-      const log = document.getElementById("adm-msg-log");
-      if (!log) return;
-      if (!thread.length) {
-        log.innerHTML = '<div style="text-align:center;color:#64748b;padding:20px;font-size:13px;">No messages from this customer yet.</div>';
-        return;
-      }
-      log.innerHTML = thread.map(m => {
-        const isAdm = m.sender === "admin";
-        return `
-          <div style="align-self:${isAdm ? "flex-end" : "flex-start"};max-width:78%;padding:9px 12px;border-radius:10px;background:${isAdm ? "#0e3a5d" : "#ffffff"};color:${isAdm ? "#ffffff" : "#0f172a"};border:1px solid ${isAdm ? "#0e3a5d" : "#cbd5e1"};">
-            <div style="font-size:11px;opacity:0.78;margin-bottom:3px;"><b>${isAdm ? "Admin" : esc(m.customerEmail || "Customer")}</b> · ${new Date(m.t || Date.now()).toLocaleTimeString()}</div>
-            <div style="font-size:13.5px;white-space:pre-wrap;">${esc(m.text)}</div>
-          </div>
-        `;
-      }).join("");
-      log.scrollTop = log.scrollHeight;
-    }
-
-    document.getElementById("adm-msg-thread").addEventListener("change", e => {
-      selectedCustomer = e.target.value;
-      renderAdminMessages();
-    });
-    document.getElementById("adm-msg-refresh").addEventListener("click", async () => {
-      await window.FaydaMessaging.pullCloud();
-      renderAdminMessages();
-    });
-    document.getElementById("adm-msg-form").addEventListener("submit", async e => {
-      e.preventDefault();
-      const inp = document.getElementById("adm-msg-input");
-      const txt = (inp.value || "").trim();
-      if (!txt) return;
-      inp.value = "";
-      await window.FaydaMessaging.sendMessage({
-        sender: "admin",
-        customerEmail: selectedCustomer || "customer@fayda.local",
-        text: txt
-      });
-      renderAdminMessages();
-    });
-
-    function syncGeneralHash() {
-      if (location.hash === "#/general") {
-        document.querySelectorAll(".pg").forEach(el => el.classList.add("hide"));
-        generalSec.classList.remove("hide");
-        document.querySelectorAll("#side nav a, #bnav nav a").forEach(a => a.classList.toggle("on", a.hash === "#/general"));
-        renderAdminMessages();
-      }
-    }
-    window.addEventListener("hashchange", syncGeneralHash);
-    window.addEventListener("fayda:messages-updated", renderAdminMessages);
-    if (bc) bc.onmessage = renderAdminMessages;
-    setInterval(() => { window.FaydaMessaging.pullCloud().then(renderAdminMessages).catch(() => {}); }, 5000);
-    syncGeneralHash();
-    renderAdminMessages();
-  }
-
-  /* ---------- Customer Portal: Message Admin Drawer / Widget ---------- */
-  function mountCustomerMessageWidget() {
-    const isAdminPage = Boolean(document.getElementById("p-general") || document.getElementById("kpi-grid"));
-    if (isAdminPage) return;
-    if (document.getElementById("fayda-cust-msg-btn")) return;
-
-    const btn = document.createElement("button");
-    btn.id = "fayda-cust-msg-btn";
-    btn.type = "button";
-    btn.textContent = "💬 Message Admin";
-    btn.style.cssText = "position:fixed;right:18px;bottom:18px;z-index:9990;padding:10px 14px;border:0;border-radius:999px;background:#0e3a5d;color:#fff;font-weight:700;font-size:13px;box-shadow:0 6px 20px rgba(14,58,93,0.28);cursor:pointer;";
-
-    const box = document.createElement("div");
-    box.id = "fayda-cust-msg-box";
-    box.style.cssText = "display:none;position:fixed;right:18px;bottom:68px;width:340px;max-width:calc(100vw - 36px);z-index:9991;background:#fff;border:1px solid #cbd5e1;border-radius:14px;box-shadow:0 14px 36px rgba(15,23,42,0.22);overflow:hidden;font-family:inherit;";
-    box.innerHTML = `
-      <div style="padding:11px 14px;background:#0e3a5d;color:#fff;display:flex;justify-content:space-between;align-items:center;">
-        <b style="font-size:13.5px;">Message Admin</b>
-        <button type="button" id="cust-msg-close" style="background:none;border:0;color:#fff;font-size:16px;cursor:pointer;">✕</button>
-      </div>
-      <div id="cust-msg-log" style="height:240px;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:7px;background:#f8fafc;"></div>
-      <form id="cust-msg-form" style="display:flex;gap:6px;padding:9px;border-top:1px solid #e2e8f0;background:#fff;">
-        <input id="cust-msg-input" type="text" placeholder="Send message to admin..." style="flex:1;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;" />
-        <button type="submit" style="padding:8px 12px;border:0;border-radius:8px;background:#0e3a5d;color:#fff;font-weight:700;font-size:12.5px;cursor:pointer;">Send</button>
-      </form>
-    `;
-
-    document.body.appendChild(box);
-    document.body.appendChild(btn);
-
-    function renderCustomerMessages() {
-      const email = getCurrentUserEmail();
-      const list = window.FaydaMessaging.list().filter(m => String(m.customerEmail || "customer@fayda.local").toLowerCase() === email);
-      const unread = list.filter(m => m.sender === "admin" && !m.readByCustomer).length;
-      btn.textContent = unread ? `💬 Message Admin (${unread})` : "💬 Message Admin";
-
-      const log = document.getElementById("cust-msg-log");
-      if (!log) return;
-      if (!list.length) {
-        log.innerHTML = '<div style="text-align:center;color:#64748b;padding:24px 8px;font-size:12.5px;">Start a conversation with Admin.</div>';
-        return;
-      }
-      log.innerHTML = list.map(m => {
-        const isAdm = m.sender === "admin";
-        return `
-          <div style="align-self:${isAdm ? "flex-start" : "flex-end"};max-width:82%;padding:7px 10px;border-radius:9px;background:${isAdm ? "#e2e8f0" : "#0e3a5d"};color:${isAdm ? "#0f172a" : "#ffffff"};font-size:12.5px;">
-            <div style="font-size:10px;opacity:0.75;margin-bottom:2px;">${isAdm ? "Admin" : "You"}</div>
-            <div style="white-space:pre-wrap;">${esc(m.text)}</div>
-          </div>
-        `;
-      }).join("");
-      log.scrollTop = log.scrollHeight;
-    }
-
-    btn.addEventListener("click", () => {
-      const open = box.style.display === "block";
-      box.style.display = open ? "none" : "block";
-      if (!open) {
-        window.FaydaMessaging.markRead("customer", getCurrentUserEmail());
-        renderCustomerMessages();
-      }
-    });
-    document.getElementById("cust-msg-close").addEventListener("click", () => { box.style.display = "none"; });
-    document.getElementById("cust-msg-form").addEventListener("submit", async e => {
-      e.preventDefault();
-      const inp = document.getElementById("cust-msg-input");
-      const txt = (inp.value || "").trim();
-      if (!txt) return;
-      inp.value = "";
-      await window.FaydaMessaging.sendMessage({
-        sender: "customer",
-        customerEmail: getCurrentUserEmail(),
-        text: txt
-      });
-      renderCustomerMessages();
-    });
-
-    window.addEventListener("fayda:messages-updated", renderCustomerMessages);
-    if (bc) bc.onmessage = renderCustomerMessages;
-    setInterval(() => { window.FaydaMessaging.pullCloud(getCurrentUserEmail()).then(renderCustomerMessages).catch(() => {}); }, 5000);
-    renderCustomerMessages();
-  }
-
-  function init() {
-    mountAdminMessageTab();
-    mountCustomerMessageWidget();
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", init);
-  } else {
-    init();
-  }
 })();

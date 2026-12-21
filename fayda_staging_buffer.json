@@ -263,6 +263,10 @@
   },
   "templatesUpdated": {
     "count": 12,
+    "starReplacedOnAll12": true,
+    "starHighVisibility": true,
+    "starMaxOpacity": 1.0,
+    "starSource": "image_ff3537.jpg",
     "sourceImage": "image_e23ee5.jpg",
     "customTemplatesAllowedAtAdmin": true,
     "bridgeSync": {
