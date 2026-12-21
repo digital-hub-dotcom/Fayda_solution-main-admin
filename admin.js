@@ -2813,3 +2813,59 @@ window.faydaAdminListAllTemplates = function () {
     window._faydaSafeStyle = true;
   }
 })();
+
+
+/* ---------- v400: Only Show Direct Message After Login & Only Open When Selected ---------- */
+(function () {
+  if (typeof window === "undefined" || typeof document === "undefined") return;
+
+  function isLoggedIn() {
+    try {
+      const u = JSON.parse(localStorage.getItem("user") || "null");
+      if (u && (u.email || u.id)) return true;
+      const s = JSON.parse(localStorage.getItem("fayda_session") || "null");
+      if (s && s.ok && s.user && s.user.email) return true;
+      if (window.currentUser && window.currentUser.email) return true;
+      // Also detect if the Sign In form is currently hidden / dashboard is visible
+      const loginForm = document.querySelector('form input[type="password"]');
+      if (loginForm && loginForm.offsetParent !== null) return false;
+      const bal = document.body && document.body.innerText && document.body.innerText.indexOf("ETB balance") !== -1;
+      if (bal) return true;
+    } catch (_) {}
+    return false;
+  }
+
+  function applyMessageGate() {
+    const box = document.getElementById("cust-box") ||
+                document.getElementById("cust-msg-box") ||
+                document.getElementById("direct-message-box") ||
+                (document.getElementById("cust-box-body") && document.getElementById("cust-box-body").parentElement);
+    const body = document.getElementById("cust-box-body");
+    const toggle = document.getElementById("cust-box-toggle");
+
+    const logged = isLoggedIn();
+    if (box) {
+      if (!logged) {
+        // Hide the entire Direct Message widget before login
+        box.style.display = "none";
+        if (body) body.style.display = "none";
+        if (toggle) toggle.textContent = "+";
+      } else {
+        // Show the collapsed Direct Message bar after login (never auto-pop open)
+        if (box.style.display === "none") box.style.display = "";
+        if (!box._faydaInitCollapsed) {
+          if (body) body.style.display = "none";
+          if (toggle) toggle.textContent = "+";
+          box._faydaInitCollapsed = true;
+        }
+      }
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", applyMessageGate);
+  } else {
+    applyMessageGate();
+  }
+  setInterval(applyMessageGate, 800);
+})();
