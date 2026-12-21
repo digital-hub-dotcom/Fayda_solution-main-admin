@@ -1,5 +1,5 @@
 {
-  "version": "399",
+  "version": "400",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -267,10 +267,10 @@
     "maxOpacity": 1.0,
     "blendMode": "multiply",
     "position": {
-      "cx": 827,
-      "cy": 326,
-      "w": 277,
-      "h": 277
+      "cx": 816,
+      "cy": 306,
+      "w": 302,
+      "h": 302
     },
     "applyToAllTemplates": true
   },
