@@ -55,16 +55,6 @@
     const baseUrl = endpoint.replace(/\/functions\/v1\/api\/?$/i, "").replace(/\/+$/, "");
     const bodyObj = { action, token: admSession && admSession.token, ...payload };
 
-    try {
-      const r = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "apikey": SUPABASE_KEY, "Authorization": "Bearer " + SUPABASE_KEY },
-        body: JSON.stringify(bodyObj)
-      });
-      const j = await r.json().catch(() => null);
-      if (r.ok && j && !j.error) return j;
-    } catch (_) {}
-
     if (baseUrl) {
       try {
         const rr = await fetch(baseUrl + "/rest/v1/rpc/fayda_api", {
@@ -76,6 +66,17 @@
         if (rr.ok && jj && !jj.error) return jj;
       } catch (_) {}
     }
+
+    try {
+      const r = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "apikey": SUPABASE_KEY, "Authorization": "Bearer " + SUPABASE_KEY },
+        body: JSON.stringify(bodyObj)
+      });
+      const j = await r.json().catch(() => null);
+      if (r.ok && j && !j.error) return j;
+    } catch (_) {}
+
     return null;
   }
 
@@ -89,11 +90,13 @@
       Sv("users_db", db);
     }
     if (Array.isArray(data.purchases)) Sv("purch", data.purchases);
-    if (Array.isArray(data.conversions)) {
+    const convRows = Array.isArray(data.conversions) ? data.conversions : (Array.isArray(data.uses) ? data.uses : null);
+    if (convRows) {
       const localH = getHist();
-      const merged = data.conversions.map(c => {
+      const merged = convRows.map(c => {
+        const tsVal = typeof c.ts === "number" ? c.ts : (c.ts ? Date.parse(c.ts) : Date.now());
         const match = localH.find(l => l.fcn === c.fcn && l.file === c.file);
-        return match ? { ...c, img: match.img } : c;
+        return match ? { ...c, ts: tsVal, img: match.img } : { ...c, ts: tsVal };
       });
       Sv("hist", merged);
     }
@@ -370,6 +373,13 @@
     route();
     toast("Data refreshed", "ok");
   };
+  if (!window._faydaAdminPollTimer) {
+    window._faydaAdminPollTimer = setInterval(async () => {
+      if (document.hidden || !admSession || !admSession.token) return;
+      const ok = await syncCloudSilent();
+      if (ok && typeof route === "function") route();
+    }, 15000);
+  }
 
   /* 2. Payments */
   function renderPayments() {

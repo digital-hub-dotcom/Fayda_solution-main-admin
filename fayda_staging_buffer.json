@@ -1,5 +1,5 @@
 {
-  "version": "385",
+  "version": "387",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -280,6 +280,9 @@
   "supabaseRpcFix": {
     "url": "https://uspcpkohblqmijsdhokg.supabase.co",
     "endpoint": "/rest/v1/rpc/fayda_api",
+    "rpcFirst": true,
+    "adminAutoPollMs": 15000,
+    "conversionsAlias": true,
     "droppedOverload": "public.fayda_api(text, jsonb)",
     "schemaFile": "admin-repo/supabase_schema.sql",
     "starEnabled": false
