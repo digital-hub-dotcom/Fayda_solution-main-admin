@@ -8,6 +8,48 @@
   const POLL_MS = 3000;
 
   const get = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch { return null; } };
+
+  function parseFaydaTs(val) {
+    if (val === null || val === undefined || val === "") return NaN;
+    if (val instanceof Date) return isNaN(val.getTime()) ? NaN : val.getTime();
+    if (typeof val === "object") {
+      const pick = val.t ?? val.ts ?? val.date ?? val.created_at ?? val.createdAt ?? val.timestamp ?? val.approvedAt ?? val.updated_at;
+      return pick !== undefined && pick !== val ? parseFaydaTs(pick) : NaN;
+    }
+    if (typeof val === "number") {
+      if (!Number.isFinite(val) || val <= 0) return NaN;
+      return val < 1e11 ? Math.round(val * 1000) : Math.round(val);
+    }
+    const s = String(val).trim();
+    if (!s) return NaN;
+    if (/^\d{9,16}(?:\.\d+)?$/.test(s)) {
+      const n = Number(s);
+      if (!Number.isFinite(n) || n <= 0) return NaN;
+      return n < 1e11 ? Math.round(n * 1000) : Math.round(n);
+    }
+    const direct = Date.parse(s);
+    if (Number.isFinite(direct)) return direct;
+    // Normalize Postgres "YYYY-MM-DD HH:MM:SS(.sss)(+00|+00:00|Z)" -> ISO 8601
+    const iso = s.replace(/^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)/, "$1T$2")
+                 .replace(/([+-]\d{2})$/, "$1:00")
+                 .replace(/([+-]\d{2})(\d{2})$/, "$1:$2");
+    const parsed = Date.parse(iso);
+    return Number.isFinite(parsed) ? parsed : NaN;
+  }
+  function fmtFaydaDateParts(val) {
+    const ms = parseFaydaTs(val);
+    if (!Number.isFinite(ms)) return null;
+    const d = new Date(ms);
+    if (isNaN(d.getTime())) return null;
+    return {
+      ms,
+      date: d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
+      time: d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" }),
+      shortDate: d.toLocaleDateString()
+    };
+  }
+  window.parseFaydaTs = parseFaydaTs;
+  window.fmtFaydaDateParts = fmtFaydaDateParts;
   const set = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
   let onSync = null, started = false, lastSt = null, busy = false;
 
@@ -140,8 +182,14 @@
       const me = await asUser("me");
       applyConfig(me);
       applyBal(me.bal);
-      set("purch", me.purchases);
-      announce(me.purchases);
+      const normPurch = Array.isArray(me.purchases)
+        ? me.purchases.map(p => {
+            const pTs = parseFaydaTs(p);
+            return Number.isFinite(pTs) ? { ...p, t: pTs, ts: pTs } : p;
+          })
+        : [];
+      set("purch", normPurch);
+      announce(normPurch);
       if (onSync) onSync(me);
       return me;
     } catch (e) {
@@ -287,14 +335,27 @@
         data.users.forEach(u => { if (u && u.email) db[u.email.toLowerCase()] = u; });
         set("users_db", db);
       }
-      if (Array.isArray(data.purchases)) set("purch", data.purchases);
+      if (Array.isArray(data.purchases)) {
+        set("purch", data.purchases.map(p => {
+          const pTs = parseFaydaTs(p);
+          return Number.isFinite(pTs) ? { ...p, t: pTs, ts: pTs } : p;
+        }));
+      }
       if (Array.isArray(data.conversions || data.uses)) {
         const rows = data.conversions || data.uses;
-        const localH = get("hist") || [];
+        const localH = Array.isArray(get("hist")) ? get("hist") : [];
         const merged = rows.map(c => {
-          const tsVal = typeof c.ts === "number" ? c.ts : (c.ts ? Date.parse(c.ts) : Date.now());
-          const match = localH.find(l => l.fcn === c.fcn && l.file === c.file);
-          return match ? { ...c, ts: tsVal, img: match.img } : { ...c, ts: tsVal };
+          let tsVal = parseFaydaTs(c);
+          const match = localH.find(l => l && l.fcn === c.fcn && l.file === c.file && (!Number.isFinite(tsVal) || !Number.isFinite(parseFaydaTs(l)) || Math.abs(parseFaydaTs(l) - tsVal) < 60000))
+                     || localH.find(l => l && l.fcn === c.fcn && l.file === c.file);
+          if (!Number.isFinite(tsVal) && match) tsVal = parseFaydaTs(match);
+          const base = { ...c };
+          if (Number.isFinite(tsVal)) { base.t = tsVal; base.ts = tsVal; }
+          if (match) {
+            if (match.img && !base.img) base.img = match.img;
+            if (match.snap && !base.snap) base.snap = match.snap;
+          }
+          return base;
         });
         set("hist", merged);
       }

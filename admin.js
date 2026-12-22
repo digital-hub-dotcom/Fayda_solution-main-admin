@@ -33,6 +33,36 @@
   const getAppCfg = () => Lg("app_cfg") || { api: SUPABASE_API, free: 3, autoApprove: false };
   const getPurch = () => Lg("purch") || [];
   const getUsers = () => { const u = Lg("users_db"); return (u && typeof u === "object" && !Array.isArray(u)) ? u : {}; };
+    function _admParseTs(val) {
+    if (typeof window.parseFaydaTs === "function") return window.parseFaydaTs(val);
+    if (val === null || val === undefined || val === "") return NaN;
+    if (typeof val === "object") {
+      const p = val.t ?? val.ts ?? val.date ?? val.created_at ?? val.createdAt ?? val.timestamp ?? val.updated_at;
+      return p !== undefined && p !== val ? _admParseTs(p) : NaN;
+    }
+    if (typeof val === "number") return Number.isFinite(val) && val > 0 ? (val < 1e11 ? Math.round(val * 1000) : Math.round(val)) : NaN;
+    const s = String(val).trim();
+    if (/^\d{9,16}(?:\.\d+)?$/.test(s)) { const n = Number(s); return Number.isFinite(n) && n > 0 ? (n < 1e11 ? Math.round(n * 1000) : Math.round(n)) : NaN; }
+    const direct = Date.parse(s);
+    if (Number.isFinite(direct)) return direct;
+    const iso = s.replace(/^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)/, "$1T$2")
+                 .replace(/([+-]\d{2})$/, "$1:00")
+                 .replace(/([+-]\d{2})(\d{2})$/, "$1:$2");
+    const d = Date.parse(iso);
+    return Number.isFinite(d) ? d : NaN;
+  }
+  function _admFmtDateTime(val) {
+    const ms = _admParseTs(val);
+    if (!Number.isFinite(ms)) return "—";
+    const d = new Date(ms);
+    return isNaN(d.getTime()) ? "—" : d.toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  }
+  function _admFmtDate(val) {
+    const ms = _admParseTs(val);
+    if (!Number.isFinite(ms)) return "—";
+    const d = new Date(ms);
+    return isNaN(d.getTime()) ? "—" : d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  }
   const getHist = () => Lg("hist") || [];
 
   let admSession = Lg("admin_session");
@@ -133,13 +163,26 @@
       });
       Sv("users_db", db);
     }
-    if (Array.isArray(data.purchases)) Sv("purch", data.purchases);
+    if (Array.isArray(data.purchases)) {
+      Sv("purch", data.purchases.map(p => {
+        const pTs = _admParseTs(p);
+        return Number.isFinite(pTs) ? { ...p, t: pTs, ts: pTs } : p;
+      }));
+    }
     const convRows = Array.isArray(data.conversions) ? data.conversions : (Array.isArray(data.uses) ? data.uses : []);
     const localH = getHist();
     const merged = convRows.map(c => {
-      const tsVal = typeof c.ts === "number" ? c.ts : (c.ts ? Date.parse(c.ts) : Date.now());
-      const match = localH.find(l => l.fcn === c.fcn && l.file === c.file);
-      return match ? { ...c, ts: tsVal, img: match.img } : { ...c, ts: tsVal };
+      let tsVal = _admParseTs(c);
+      const match = localH.find(l => l && l.fcn === c.fcn && l.file === c.file && (!Number.isFinite(tsVal) || !Number.isFinite(_admParseTs(l)) || Math.abs(_admParseTs(l) - tsVal) < 60000))
+                 || localH.find(l => l && l.fcn === c.fcn && l.file === c.file);
+      if (!Number.isFinite(tsVal) && match) tsVal = _admParseTs(match);
+      const out = { ...c };
+      if (Number.isFinite(tsVal)) { out.t = tsVal; out.ts = tsVal; }
+      if (match) {
+        if (match.img && !out.img) out.img = match.img;
+        if (match.snap && !out.snap) out.snap = match.snap;
+      }
+      return out;
     });
     Sv("hist", merged);
 
@@ -488,7 +531,7 @@
         <td><small>${x.method || "—"}</small></td>
         <td><code><b>${x.ref || "—"}</b></code></td>
         <td><b>${Number(x.etb || 0).toLocaleString()} ETB</b></td>
-        <td><small>${new Date(x.t).toLocaleString()}</small></td>
+        <td><small>${_admFmtDateTime(x)}</small></td>
         <td><span class="st ${st}">${st}</span></td>
         <td class="acts">
           <button class="btn o" data-ver="${idx}" type="button" style="padding:6px 10px;font-size:12.5px">🔍 Receipt</button>
@@ -530,7 +573,7 @@
         <td><b style="color:var(--brand);font-size:16px">${u.left}</b></td>
         <td>${u.used} / ${u.total}</td>
         <td><span class="st ${st}">${st}</span></td>
-        <td><small>${u.created ? new Date(u.created).toLocaleDateString() : "—"}</small></td>
+        <td><small>${_admFmtDate(u.created)}</small></td>
         <td class="acts">
           <button class="btn o" data-topup="${u.email}" type="button">+ Credits</button>
           <button class="btn o" data-toggle="${u.email}" type="button">${st === "suspended" ? "Activate" : "Suspend"}</button>
@@ -1529,7 +1572,7 @@
       <tr>
         <td><b>${h.email || "—"}</b></td>
         <td><b>${h.fcn}</b><br><small>${h.file}</small></td>
-        <td><small>${new Date(h.t).toLocaleString()}</small></td>
+        <td><small>${_admFmtDateTime(h)}</small></td>
         <td>${h.img ? `<img src="${h.img}" style="height:44px;border-radius:6px;border:1px solid var(--border)">` : "<small>Cleared</small>"}</td>
         <td>${h.img ? `<a href="${h.img}" download="${h.file}.jpg" class="btn o" style="padding:6px 10px;font-size:12.5px">↓ JPG</a>` : "—"}</td>
       </tr>
@@ -1862,7 +1905,7 @@
           '<div style="font-weight:700;font-size:13px;color:#0f172a;">' + escapeHtml(r.key_name) + ' <span style="font-weight:500;font-size:11px;color:#475569;">(' + escapeHtml(r.provider || "custom") + ')</span></div>' +
           '<div style="font-family:monospace;font-size:12px;color:#64748b;">' + escapeHtml(r.masked_preview || "••••••••") + '</div>' +
         '</div>' +
-        '<div style="font-size:11px;color:#64748b;">' + escapeHtml(r.updated_at ? new Date(r.updated_at).toLocaleString() : "") + '</div>' +
+        '<div style="font-size:11px;color:#64748b;">' + escapeHtml(r.updated_at && typeof window.fmtFaydaDateParts === "function" && window.fmtFaydaDateParts(r.updated_at) ? (window.fmtFaydaDateParts(r.updated_at).date + ", " + window.fmtFaydaDateParts(r.updated_at).time) : "") + '</div>' +
       '</div>'
     )).join("");
   }

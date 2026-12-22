@@ -1,5 +1,5 @@
 {
-  "version": "415",
+  "version": "418",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -521,5 +521,52 @@
     "clearUncroppedSnapshotOnAllPortraitLoads": true,
     "consoleWarnOnApiOrOnnxFallback": true,
     "offlineStarCachedInSw": true
+  },
+  "v416Fixes": {
+    "addressHyphenAndWordWrap": true,
+    "splitCharacters": [
+      "-",
+      "–",
+      "—"
+    ],
+    "maxAddressWidthSx": 384,
+    "leftEdgeSx": 55,
+    "qrWhiteBoxLeftSx": 448,
+    "maxAddressBaselineSy": 492,
+    "finWhiteBoxTopSy": 510,
+    "backLeftLabelsMaxWClamped": 384,
+    "dynamicVerticalCompressionAndFontFit": true
+  },
+  "v417Fixes": {
+    "removedButtons": [
+      "cycle-bg-strength",
+      "cycle-bg-engine",
+      "open-clean-photo"
+    ],
+    "removedCleanPhotoModalUI": true,
+    "silentBackgroundRemoval": true,
+    "modelLoadingToastsRemoved": true,
+    "staleLocalStorageEngineIgnored": true,
+    "silentSegmenterWarmupEnabled": true,
+    "keptButtons": [
+      "dl-a4",
+      "dl",
+      "dl-all-sep",
+      "pr-a4",
+      "toggle-profile-bw",
+      "toggle-photo-halo"
+    ],
+    "optionalApiStillSupportedSilently": true
+  },
+  "v418Fixes": {
+    "historyInvalidDateFixed": true,
+    "rootCause": "pullAdmin() and syncCloudSilent() wrote ts without t to shared localStorage['hist']; shell.js & admin.js called new Date(h.t) directly; v336 isTodayEntry() omitted item.t",
+    "sharedHelpers": [
+      "parseFaydaTs",
+      "fmtFaydaDateParts"
+    ],
+    "sqlConversionsIncludesT": true,
+    "mobileHistoryTablePolish": true,
+    "autoRepairsExistingHistRecords": true
   }
 }

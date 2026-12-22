@@ -1091,6 +1091,7 @@ begin
               'cost', z.cost,
               'fcn', z.fcn,
               'file', z.file,
+              't', (extract(epoch from z.ts) * 1000)::bigint,
               'ts', (extract(epoch from z.ts) * 1000)::bigint,
               'date', z.ts
             )
