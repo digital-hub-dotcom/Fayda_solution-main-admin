@@ -1,5 +1,5 @@
 {
-  "version": "407",
+  "version": "408",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -261,19 +261,23 @@
     "separatedOverlay": true,
     "singleStarVerified": true,
     "bakedStarRemovedFromMasterArt": true,
-    "asset": "star_watermark_v405.png",
-    "style": "full_continuous_line_pentagram_with_5_extended_tapered_rays",
-    "defaultOpacity": 0.3,
+    "bakedStarCorrAfter": {
+      "at808": -0.0149,
+      "at811": -0.0077
+    },
+    "asset": "star_watermark_v408.png",
+    "style": "full_continuous_line_pentagram_with_5_tapered_rays",
+    "rayToTipRatio": 1.0,
+    "defaultOpacity": 0.15,
     "maxOpacity": 1.0,
     "blendMode": "multiply",
     "position": {
       "cx": 811,
-      "cy": 317,
-      "w": 304,
-      "h": 304
+      "cy": 315,
+      "w": 284,
+      "h": 284
     },
-    "applyToAllTemplates": true,
-    "rayToTipRatio": 1.031
+    "applyToAllTemplates": true
   },
   "templatesUpdated": {
     "count": 12,
@@ -311,7 +315,7 @@
   },
   "layerOpacityControls": {
     "starOnly": true,
-    "starDefault": 0.3,
+    "starDefault": 0.15,
     "minOpacity": 0.0,
     "maxOpacity": 1.0,
     "flagFixedFullOpacity": true,
@@ -358,10 +362,10 @@
   },
   "directMessageUI": {
     "floatingPillRemoved": true,
+    "removedFromAccountPopup": true,
+    "openedFromCustomerSettings": true,
     "onDemandOnly": true,
-    "professionalMenuButton": true,
     "svgIcons": true,
-    "unreadBadgeOnMenuButton": true,
     "appliesToBothPortals": true
   },
   "template12Update": {
@@ -397,5 +401,12 @@
       "template_12_front_clean.jpg",
       "template_12_back_clean.jpg"
     ]
+  },
+  "v408Fixes": {
+    "defaultStarOpacity": "15%",
+    "saveButtonRaceBugFixed": true,
+    "starFittedToOriginalTemplates": true,
+    "masterBakedStarShadowCleaned": true,
+    "directMessageMovedToSettings": true
   }
 }

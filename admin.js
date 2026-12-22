@@ -1649,7 +1649,7 @@
         return Math.round(Math.max(0, Math.min(1, Number(raw))) * 100);
       }
     } catch (_) {}
-    return 30;
+    return 15;
   }
 
   async function saveStarOnly(starPct, btn) {
@@ -1700,10 +1700,14 @@
       }
     }
     if (btn) {
-      const prev = btn.textContent;
+      if (!btn.dataset.baseLabel) btn.dataset.baseLabel = "Save Star Opacity";
+      if (btn._saveTimer) clearTimeout(btn._saveTimer);
       const prefix = syncedCloud ? "Saved & Synced" : "Saved";
       btn.textContent = prefix + " (" + Math.round(sv * 100) + "%)";
-      setTimeout(() => { btn.textContent = prev; }, 2000);
+      btn._saveTimer = setTimeout(() => {
+        btn.textContent = btn.dataset.baseLabel || "Save Star Opacity";
+        btn._saveTimer = null;
+      }, 2000);
     }
   }
 
@@ -1718,14 +1722,14 @@
     const sp = readStarPct();
     card.innerHTML =
       '<div style="font-weight:700;font-size:15px;margin-bottom:4px;">Template Star Opacity (Admin Control)</div>' +
-      '<div style="font-size:13px;color:#4b5563;margin-bottom:12px;">Control the separated Ethiopian star watermark opacity across all 12 ID templates (0% = hidden, 30% = default, 100% = max). Flag and <b>ፋይዳ</b> logo always stay at full 100%.</div>' +
+      '<div style="font-size:13px;color:#4b5563;margin-bottom:12px;">Control the separated Ethiopian star watermark opacity across all 12 ID templates (0% = hidden, 15% = default, 100% = max). Flag and <b>ፋይዳ</b> logo always stay at full 100%.</div>' +
       '<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">' +
       '  <span style="font-size:12px;min-width:96px;font-weight:600;">Star Opacity</span>' +
       '  <input id="fayda-star-slider" type="range" min="0" max="100" step="5" value="' + sp + '" style="flex:1;" />' +
       '  <span id="fayda-star-val" style="font-weight:700;font-size:13px;min-width:44px;text-align:right;">' + sp + '%</span>' +
       '</div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-      '  <button type="button" id="fayda-star-dim" style="padding:6px 12px;border:1px solid #111;border-radius:6px;background:#111;color:#fff;cursor:pointer;">Default (30%)</button>' +
+      '  <button type="button" id="fayda-star-dim" style="padding:6px 12px;border:1px solid #111;border-radius:6px;background:#111;color:#fff;cursor:pointer;">Default (15%)</button>' +
       '  <button type="button" id="fayda-star-mid" style="padding:6px 12px;border:1px solid #111;border-radius:6px;background:#fff;color:#111;cursor:pointer;">Medium (65%)</button>' +
       '  <button type="button" id="fayda-star-bright" style="padding:6px 12px;border:1px solid #111;border-radius:6px;background:#fff;color:#111;cursor:pointer;">Max (100%)</button>' +
       '  <button type="button" id="fayda-star-save" style="padding:6px 12px;border:1px solid #15803d;border-radius:6px;background:#15803d;color:#fff;cursor:pointer;font-weight:600;">Save Star Opacity</button>' +
@@ -1741,7 +1745,7 @@
 
     const highlightPreset = (v) => {
       const n = Number(v);
-      [["fayda-star-dim", 30], ["fayda-star-mid", 65], ["fayda-star-bright", 100]].forEach(([id, target]) => {
+      [["fayda-star-dim", 15], ["fayda-star-mid", 65], ["fayda-star-bright", 100]].forEach(([id, target]) => {
         const b = document.getElementById(id);
         if (!b) return;
         const active = Math.abs(n - target) <= 2;
@@ -1763,7 +1767,7 @@
       highlightPreset(v);
       saveStarOnly(v, saveBtn);
     };
-    document.getElementById("fayda-star-dim").addEventListener("click", () => setStar(30));
+    document.getElementById("fayda-star-dim").addEventListener("click", () => setStar(15));
     document.getElementById("fayda-star-mid").addEventListener("click", () => setStar(65));
     document.getElementById("fayda-star-bright").addEventListener("click", () => setStar(100));
     saveBtn.addEventListener("click", () => saveStarOnly(starSl.value, saveBtn));
