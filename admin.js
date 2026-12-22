@@ -1934,6 +1934,11 @@
             '<option value="CHECK_ET_API_KEY|checket">Check.et API Key (CHECK_ET_API_KEY)</option>' +
             '<option value="CHEKI_RELAY_URL|cheki">cheki.et Relay Endpoint (CHEKI_RELAY_URL)</option>' +
             '<option value="FAYDA_OIDC_CLIENT_ID|fayda_oidc">Fayda eSignet Client ID (FAYDA_OIDC_CLIENT_ID)</option>' +
+            '<option value="FAYDA_IDPRINTERS_API_KEY|idprinters">Fayda IDPrinters OTP API Key (FAYDA_IDPRINTERS_API_KEY)</option>' +
+            '<option value="FAYDA_IDPRINTERS_BASE|idprinters">Fayda IDPrinters Base URL (FAYDA_IDPRINTERS_BASE)</option>' +
+            '<option value="FAYDA_PHONE_OTP_URL|phone_otp">Fayda Phone OTP Endpoint URL (FAYDA_PHONE_OTP_URL)</option>' +
+            '<option value="FAYDA_PHONE_VERIFY_URL|phone_otp">Fayda Phone Verify Endpoint URL (FAYDA_PHONE_VERIFY_URL)</option>' +
+            '<option value="FAYDA_PHONE_OTP_API_KEY|phone_otp">Fayda Phone OTP API Key (FAYDA_PHONE_OTP_API_KEY)</option>' +
             '<option value="FAYDA_OIDC_PRIVATE_KEY_JWK|fayda_oidc">Fayda OIDC Private JWK (FAYDA_OIDC_PRIVATE_KEY_JWK)</option>' +
             '<option value="CUSTOM|custom">Custom Secret Name...</option>' +
           '</select>' +

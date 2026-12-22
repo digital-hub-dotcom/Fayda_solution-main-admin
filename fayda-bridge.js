@@ -70,8 +70,36 @@
     return { r, j };
   }
 
+  const OTP_ACTIONS = new Set(["sendOtp", "verifyOtp", "getPdf", "lookupFinByPhone"]);
+  const DEFAULT_OTP_API = BASE + "/functions/v1/fayda-otp";
+  const OTP_SETUP_ERR = "FAN OTP Edge Function (fayda-otp) is not deployed yet. Deploy supabase-functions/fayda-otp to Supabase and set FAYDA_IDPRINTERS_KEY.";
+
+  async function callOtpProxy(action, data = {}) {
+    let customUrl = "";
+    try { customUrl = (window.FAYDA_OTP_API || localStorage.getItem("fayda_otp_api") || "").trim(); } catch (_) {}
+    const url = customUrl || DEFAULT_OTP_API;
+    let r;
+    try {
+      r = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: KEY, Authorization: "Bearer " + KEY },
+        body: JSON.stringify({ action, ...data })
+      });
+    } catch (_) {
+      throw fail(NET_ERR, 0);
+    }
+    const j = await r.json().catch(() => null);
+    if (r.status === 404) throw fail(OTP_SETUP_ERR, 404);
+    if (!r.ok || j === null) throw fail((j && (j.error || j.message)) || `OTP server error (${r.status})`, r.status);
+    if (j.error) throw fail(j.error, Number(j.code) || 400);
+    return j;
+  }
+
   /* Every app action: { action, ...data } -> the result object, or an Error with .status */
   async function call(action, data = {}) {
+    if (OTP_ACTIONS.has(action)) {
+      return await callOtpProxy(action, data);
+    }
     const { r, j } = await post("fayda_api", { p: { action, ...data } });
     if (r.status === 404 || (j && j.code === "PGRST202")) throw fail(SETUP_ERR, 404);
     if (!r.ok || j === null) throw fail((j && (j.message || j.error)) || `Server error (${r.status})`, r.status);

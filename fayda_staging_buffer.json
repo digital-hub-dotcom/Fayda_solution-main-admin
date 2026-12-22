@@ -1,5 +1,5 @@
 {
-  "version": "419",
+  "version": "422",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -582,5 +582,61 @@
     "snapshotStoresAndRestoresWhiteHalo": true,
     "legacyFlatCardFallbackAdded": true,
     "preservesProfileModeOnTemplateSwitch": true
+  },
+  "v420OtpApi": {
+    "provider": "fcn.idprinters.org",
+    "requestOtpEndpoint": "https://fcn.idprinters.org/v1/api/resident/request-otp",
+    "verifyOtpEndpoint": "https://fcn.idprinters.org/v1/api/resident/verify-otp",
+    "requestPayload": {
+      "fanNumber": "16 digits"
+    },
+    "verifyPayload": {
+      "sessionId": "uuid",
+      "otp": "numeric"
+    },
+    "proxyEdgeFunction": "supabase-functions/fayda-otp/index.ts",
+    "secretEnvName": "FAYDA_IDPRINTERS_KEY",
+    "adminVaultFallbackKey": "FAYDA_IDPRINTERS_API_KEY",
+    "keyStoredInPublicFrontend": false
+  },
+  "v421PhoneAndFanOtp": {
+    "acceptsEthiopianPhoneOr16DigitFan": true,
+    "supportedPhoneFormats": [
+      "09XXXXXXXX",
+      "07XXXXXXXX",
+      "+2519XXXXXXXX",
+      "+2517XXXXXXXX",
+      "2519XXXXXXXX",
+      "2517XXXXXXXX"
+    ],
+    "inlineOtpPromptOnHomeTab": true,
+    "syncedPdfPageOtpFlow": true,
+    "uniqueDomPrefixes": {
+      "homeInline": "fi",
+      "pdfPage": "pd"
+    },
+    "optionalPhoneProviderSecrets": [
+      "FAYDA_PHONE_OTP_URL",
+      "FAYDA_PHONE_VERIFY_URL",
+      "FAYDA_PHONE_OTP_KEY"
+    ],
+    "adminVaultFallbackKeys": [
+      "FAYDA_IDPRINTERS_API_KEY",
+      "FAYDA_PHONE_OTP_URL",
+      "FAYDA_PHONE_VERIFY_URL",
+      "FAYDA_PHONE_OTP_API_KEY"
+    ],
+    "upstreamNote": "fcn.idprinters.org request-otp was documented with fanNumber (16-digit FAN); phone lookup uses FAYDA_PHONE_OTP_URL if set or attempts phoneNumber and reports a clear error if rejected."
+  },
+  "v422PhoneOtpOnly": {
+    "phoneOnlyOtpFlow": true,
+    "pdfDownloadRequiresPhoneNumber": true,
+    "forgotFinByPhoneOtp": true,
+    "optionalVaultKeys": [
+      "FAYDA_PHONE_OTP_URL",
+      "FAYDA_PHONE_VERIFY_URL",
+      "FAYDA_PHONE_OTP_API_KEY",
+      "FAYDA_FIN_LOOKUP_URL"
+    ]
   }
 }
