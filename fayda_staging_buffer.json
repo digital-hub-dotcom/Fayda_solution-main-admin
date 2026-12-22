@@ -1,5 +1,5 @@
 {
-  "version": "423",
+  "version": "422",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -638,10 +638,5 @@
       "FAYDA_PHONE_OTP_API_KEY",
       "FAYDA_FIN_LOOKUP_URL"
     ]
-  },
-  "v423FanOtpFix": {
-    "restored16DigitFanFlow": true,
-    "edgeFunctionSlug": "fayda-otp",
-    "requiresSupabaseEdgeFunctionDeployed": true
   }
 }
