@@ -1,5 +1,5 @@
 {
-  "version": "408",
+  "version": "409",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -265,7 +265,7 @@
       "at808": -0.0149,
       "at811": -0.0077
     },
-    "asset": "star_watermark_v408.png",
+    "asset": "star_watermark_v409.png",
     "style": "full_continuous_line_pentagram_with_5_tapered_rays",
     "rayToTipRatio": 1.0,
     "defaultOpacity": 0.15,
@@ -277,7 +277,10 @@
       "w": 284,
       "h": 284
     },
-    "applyToAllTemplates": true
+    "applyToAllTemplates": true,
+    "barWidthFraction": 0.048,
+    "rayBaseHalfWidthFraction": 0.0205,
+    "rayMidHalfWidthFraction": 0.0135
   },
   "templatesUpdated": {
     "count": 12,
@@ -345,7 +348,13 @@
   },
   "faydaWordmark": {
     "cleanedGreenishDebris": true,
-    "antiAliasedMetallicBronze": true
+    "antiAliasedMetallicBronze": true,
+    "position": {
+      "x": 791,
+      "y": 382,
+      "w": 156,
+      "h": 62
+    }
   },
   "adminSliderFix": {
     "dirtyLockMs": 30000,
@@ -408,5 +417,20 @@
     "starFittedToOriginalTemplates": true,
     "masterBakedStarShadowCleaned": true,
     "directMessageMovedToSettings": true
+  },
+  "fanLabels": {
+    "x": 397,
+    "ys": [
+      501,
+      529,
+      557
+    ],
+    "size": 22,
+    "maxW": 46
+  },
+  "v409Fixes": {
+    "faydaWordmarkResizedAndCenteredOnGhost": true,
+    "fanLabelsFittedToRedBox": true,
+    "starTunnelBarAndRayWidthIncreased": true
   }
 }
