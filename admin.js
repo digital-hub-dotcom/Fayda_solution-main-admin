@@ -2004,7 +2004,7 @@ window.faydaAdminListAllTemplates = function () {
 };
 
 
-/* ---------- v388: Admin Direct Message Console & Auto-Bridge ---------- */
+/* ---------- v406: Admin On-Demand Professional Direct Message Console & Auto-Bridge ---------- */
 (function () {
   function getAdminToken() {
     try {
@@ -2016,42 +2016,42 @@ window.faydaAdminListAllTemplates = function () {
   let open = false;
   let activeEmail = "";
 
-  function mountAdminDM() {
-    const tok = getAdminToken();
+  function ensureAdminDMDialog() {
     let box = document.getElementById("admin-msg-box");
-    if (!tok) {
-      if (box) box.style.display = "none";
-      return;
-    }
     if (!box) {
       box = document.createElement("div");
       box.id = "admin-msg-box";
-      box.style.cssText = "position:fixed;right:14px;bottom:76px;z-index:9990;width:auto;min-width:170px;max-width:calc(100vw - 24px);background:#ffffff;color:#111111;border:1px solid #cbd5e1;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.16);font-family:system-ui,sans-serif;overflow:hidden;";
+      box.setAttribute("role", "dialog");
+      box.setAttribute("aria-label", "Admin Direct Message Console");
+      box.style.cssText = "display:none;position:fixed;right:20px;bottom:20px;z-index:9995;width:370px;max-width:calc(100vw - 24px);background:#ffffff;color:#0f172a;border:1px solid #cbd5e1;border-radius:16px;box-shadow:0 20px 50px rgba(15,23,42,.22);font-family:'Plus Jakarta Sans',system-ui,sans-serif;overflow:hidden;";
       box.innerHTML =
-        '<div id="admin-dm-hdr" style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#111827;color:#ffffff;cursor:pointer;user-select:none;">' +
-        '  <span style="font-weight:600;font-size:13px;">Direct Message <span id="admin-dm-badge" style="display:none;background:#ef4444;color:#fff;border-radius:999px;padding:1px 7px;font-size:11px;margin-left:6px;">0</span></span>' +
-        '  <button type="button" id="admin-dm-toggle" style="background:transparent;border:0;color:#fff;font-size:16px;font-weight:700;cursor:pointer;">+</button>' +
+        '<div id="admin-dm-hdr" style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:linear-gradient(135deg,#0f3d46 0%,#0f766e 100%);color:#ffffff;user-select:none;">' +
+        '  <div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
+        '    <span style="width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,0.16);display:inline-flex;align-items:center;justify-content:center;flex:none;">' +
+        '      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>' +
+        '    </span>' +
+        '    <div style="line-height:1.25;">' +
+        '      <div style="font-weight:700;font-size:14px;display:flex;align-items:center;gap:6px;">Direct Message <span id="admin-dm-badge" style="display:none;background:#ef4444;color:#fff;border-radius:999px;padding:1px 7px;font-size:11px;">0</span></div>' +
+        '      <div style="font-size:11.5px;color:#ccfbf1;opacity:0.95;">Customer Support Console</div>' +
+        '    </div>' +
+        '  </div>' +
+        '  <button type="button" id="admin-dm-close" aria-label="Close Direct Message" style="width:30px;height:30px;border-radius:8px;background:rgba(255,255,255,0.14);border:0;color:#ffffff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;">' +
+        '    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>' +
+        '  </button>' +
         '</div>' +
-        '<div id="admin-dm-body" style="display:none;padding:10px;background:#f9fafb;">' +
-        '  <select id="admin-dm-select" style="width:100%;padding:6px 8px;border:1px solid #d1d5db;border-radius:8px;margin-bottom:8px;font-size:12px;background:#fff;color:#111;"><option value="">Select customer...</option></select>' +
-        '  <div id="admin-dm-list" style="height:180px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;margin-bottom:8px;font-size:13px;"></div>' +
-        '  <div style="display:flex;gap:6px;">' +
-        '    <input id="admin-dm-inp" type="text" placeholder="Reply to customer..." style="flex:1;padding:7px 10px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;background:#fff;color:#111;" />' +
-        '    <button type="button" id="admin-dm-send" style="padding:7px 12px;border:0;border-radius:8px;background:#111827;color:#fff;font-weight:600;font-size:12px;cursor:pointer;">Send</button>' +
+        '<div id="admin-dm-body" style="display:block;padding:12px;background:#f8fafc;">' +
+        '  <select id="admin-dm-select" style="width:100%;padding:9px 10px;border:1px solid #cbd5e1;border-radius:10px;margin-bottom:10px;font-size:12.5px;background:#ffffff;color:#0f172a;"><option value="">Select customer...</option></select>' +
+        '  <div id="admin-dm-list" style="height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:10px;padding:2px 2px 4px;font-size:13px;"></div>' +
+        '  <div style="display:flex;gap:8px;align-items:center;">' +
+        '    <input id="admin-dm-inp" type="text" placeholder="Reply to customer..." style="flex:1;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:13px;background:#ffffff;color:#0f172a;outline:none;" />' +
+        '    <button type="button" id="admin-dm-send" style="display:inline-flex;align-items:center;gap:6px;padding:10px 14px;border:0;border-radius:10px;background:#0f766e;color:#ffffff;font-weight:600;font-size:13px;cursor:pointer;flex:none;">' +
+        '      <span>Send</span>' +
+        '      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>' +
+        '    </button>' +
         '  </div>' +
         '</div>';
       document.body.appendChild(box);
-      document.getElementById("admin-dm-hdr").addEventListener("click", () => {
-        open = !open;
-        const b = document.getElementById("admin-msg-box");
-        if (b) {
-          b.style.width = open ? "340px" : "auto";
-          b.style.borderRadius = open ? "12px" : "999px";
-        }
-        document.getElementById("admin-dm-body").style.display = open ? "block" : "none";
-        document.getElementById("admin-dm-toggle").textContent = open ? "−" : "+";
-        if (open) pollAdminDM();
-      });
+      document.getElementById("admin-dm-close").addEventListener("click", closeAdminDM);
       document.getElementById("admin-dm-select").addEventListener("change", (e) => {
         activeEmail = e.target.value;
         loadAdminThread();
@@ -2061,20 +2061,62 @@ window.faydaAdminListAllTemplates = function () {
         if (e.key === "Enter") { e.preventDefault(); sendAdminDM(); }
       });
     }
-    box.style.display = "block";
+    return box;
   }
+
+  function openAdminDM() {
+    if (!getAdminToken()) {
+      if (typeof window.toast === "function") window.toast("Please sign in to Admin Console first", "err");
+      return;
+    }
+    const box = ensureAdminDMDialog();
+    open = true;
+    box.style.display = "block";
+    pollAdminDM();
+  }
+
+  function closeAdminDM() {
+    open = false;
+    const box = document.getElementById("admin-msg-box");
+    if (box) box.style.display = "none";
+  }
+
+  window.openAdminDirectMessage = openAdminDM;
+  window.closeAdminDirectMessage = closeAdminDM;
+
+  function setAdminBadges(unread) {
+    const u = Number(unread || 0);
+    ["admin-dm-badge", "admin-dm-side-badge", "admin-dm-top-badge"].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = String(u);
+      el.style.display = u > 0 ? "inline-block" : "none";
+    });
+  }
+
+  function bindTriggers() {
+    document.querySelectorAll(".admin-dm-trigger").forEach(btn => {
+      if (btn._dmBound) return;
+      btn._dmBound = true;
+      btn.addEventListener("click", openAdminDM);
+    });
+  }
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && open) closeAdminDM();
+  });
 
   async function pollAdminDM() {
     const tok = getAdminToken();
-    if (!tok || !window.FaydaBridge || typeof window.FaydaBridge.rpc !== "function") return;
+    if (!tok) {
+      if (open) closeAdminDM();
+      setAdminBadges(0);
+      return;
+    }
+    if (!window.FaydaBridge || typeof window.FaydaBridge.rpc !== "function") return;
     try {
       const res = await window.FaydaBridge.rpc("fayda_admin_threads", { p_token: tok });
-      const badge = document.getElementById("admin-dm-badge");
-      if (badge) {
-        const u = Number((res && res.unread) || 0);
-        badge.textContent = String(u);
-        badge.style.display = u > 0 ? "inline-block" : "none";
-      }
+      setAdminBadges(Number((res && res.unread) || 0));
       const sel = document.getElementById("admin-dm-select");
       if (sel && res && Array.isArray(res.threads)) {
         const usersDb = JSON.parse(localStorage.getItem("users_db") || "{}") || {};
@@ -2103,8 +2145,8 @@ window.faydaAdminListAllTemplates = function () {
       list.innerHTML = msgs.length ? msgs.map(m => {
         const mine = m.from === "admin";
         const safe = String(m.text || "").replace(/[&<>"]/g, ch => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[ch]));
-        return '<div style="align-self:' + (mine ? "flex-end" : "flex-start") + ';max-width:85%;padding:7px 10px;border-radius:10px;background:' + (mine ? "#111827" : "#e5e7eb") + ';color:' + (mine ? "#fff" : "#111") + ';">' + safe + '</div>';
-      }).join("") : '<div style="color:#6b7280;text-align:center;margin-top:40px;">No messages with this customer.</div>';
+        return '<div style="align-self:' + (mine ? "flex-end" : "flex-start") + ';max-width:84%;padding:9px 12px;border-radius:' + (mine ? "12px 12px 3px 12px" : "12px 12px 12px 3px") + ';background:' + (mine ? "#0f766e" : "#ffffff") + ';color:' + (mine ? "#ffffff" : "#0f172a") + ';border:' + (mine ? "none" : "1px solid #e2e8f0") + ';box-shadow:0 1px 2px rgba(15,23,42,.05);line-height:1.4;word-break:break-word;">' + safe + '</div>';
+      }).join("") : '<div style="color:#64748b;text-align:center;margin:auto;padding:24px 12px;">No messages with this customer yet.</div>';
       list.scrollTop = list.scrollHeight;
     } catch (_) {}
   }
@@ -2122,19 +2164,19 @@ window.faydaAdminListAllTemplates = function () {
     } catch (_) {}
   }
 
-  // Start admin cloud bridge if already logged in
   if (getAdminToken() && window.FaydaBridge && typeof window.FaydaBridge.start === "function") {
     window.FaydaBridge.start("admin", () => { try { if (typeof route === "function") route(); } catch (_) {} });
   }
 
   setInterval(() => {
-    mountAdminDM();
+    bindTriggers();
     if (!document.hidden && getAdminToken()) pollAdminDM();
   }, 6000);
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", mountAdminDM);
+    document.addEventListener("DOMContentLoaded", () => { bindTriggers(); pollAdminDM(); });
   } else {
-    mountAdminDM();
+    bindTriggers();
+    pollAdminDM();
   }
 })();
 

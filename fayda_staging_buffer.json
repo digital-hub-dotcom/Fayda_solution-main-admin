@@ -1,5 +1,5 @@
 {
-  "version": "405",
+  "version": "407",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -355,5 +355,47 @@
     "saveCfgPreservesStarOpacity": true,
     "purchaseCloudSyncFixed": true,
     "deadStarStubsCleaned": true
+  },
+  "directMessageUI": {
+    "floatingPillRemoved": true,
+    "onDemandOnly": true,
+    "professionalMenuButton": true,
+    "svgIcons": true,
+    "unreadBadgeOnMenuButton": true,
+    "appliesToBothPortals": true
+  },
+  "template12Update": {
+    "id": 12,
+    "name": "Original Custom Security Sheet #12",
+    "personalContentRemoved": true,
+    "bakedStarRemoved": true,
+    "flagAndWordmarkRemoved": true,
+    "palette": [
+      "#baede2",
+      "#c4eedf",
+      "#d6eeda",
+      "#c4ecd1"
+    ],
+    "frontMasterSize": [
+      1024,
+      644
+    ],
+    "backMasterSize": [
+      1024,
+      644
+    ],
+    "frontAdminSize": [
+      498,
+      311
+    ],
+    "backAdminSize": [
+      492,
+      311
+    ],
+    "templates1to11Untouched": true,
+    "standaloneAssets": [
+      "template_12_front_clean.jpg",
+      "template_12_back_clean.jpg"
+    ]
   }
 }

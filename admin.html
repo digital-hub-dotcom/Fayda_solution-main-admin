@@ -433,6 +433,7 @@ body.is-login #bnav { display: none !important; }
       </nav>
 
       <div class="side-foot">
+        <button class="side-btn admin-dm-trigger" id="admin-dm-side-btn" type="button" style="display:flex;align-items:center;gap:8px;justify-content:space-between;background:rgba(16,185,129,0.16);border:1px solid rgba(52,211,153,0.35);color:#ecfdf5;font-weight:600;"><span style="display:inline-flex;align-items:center;gap:8px;"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><span>Direct Message</span></span><span id="admin-dm-side-badge" style="display:none;background:#ef4444;color:#fff;border-radius:999px;padding:1px 7px;font-size:11px;font-weight:700;">0</span></button>
         <a class="side-btn" href="https://ermi1as.github.io/Fayda_solution/">← <span>Open Main App</span></a>
         <button class="side-btn" id="theme-btn" type="button">🖥 <span>Theme: Light</span></button>
         <button class="side-btn danger" id="logout-btn" type="button">↪ <span>Logout</span></button>
@@ -461,7 +462,7 @@ body.is-login #bnav { display: none !important; }
       <section id="p-overview" class="pg hide">
         <div class="top">
           <div><h1>Admin Dashboard</h1><p class="d" style="margin:0">Live summary of revenue, payments, users, and conversions.</p><div id="sql-status-pill" class="sql-status-pill"><span class="sql-status-dot"></span><span>Connecting to Supabase SQL…</span></div></div>
-          <button class="btn o" id="refresh-all" type="button">↻ Refresh Data</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn primary admin-dm-trigger" id="admin-dm-top-btn" type="button" style="display:inline-flex;align-items:center;gap:7px;"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><span>Direct Message</span><span id="admin-dm-top-badge" style="display:none;background:#ef4444;color:#fff;border-radius:999px;padding:1px 7px;font-size:11px;font-weight:700;">0</span></button><button class="btn o" id="refresh-all" type="button">↻ Refresh Data</button></div>
         </div>
 
         <div class="kpis" id="kpi-grid"></div>
@@ -605,9 +606,9 @@ body.is-login #bnav { display: none !important; }
     </nav>
   </div>
 
-  <script src="admin-templates.js?v=405"></script>
-  <script src="fayda-bridge.js?v=405"></script>
-  <script src="admin.js?v=405"></script>
+  <script src="admin-templates.js?v=407"></script>
+  <script src="fayda-bridge.js?v=407"></script>
+  <script src="admin.js?v=407"></script>
 <script>
   window.addEventListener("error", function (e) {
     var msg = (e && e.message) || "Unexpected script error";
