@@ -1,5 +1,5 @@
 {
-  "version": "410",
+  "version": "415",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -265,12 +265,12 @@
       "at808": -0.0149,
       "at811": -0.0077
     },
-    "asset": "star_watermark_v410.png",
-    "style": "full_continuous_line_sharp_miter_pentagram_shiny_tips",
+    "asset": "star_watermark_v411.png",
+    "style": "woven_sharp_miter_pentagram_with_edge_gaps",
     "rayToTipRatio": 1.0,
     "defaultOpacity": 0.15,
     "maxOpacity": 1.0,
-    "blendMode": "multiply+screen",
+    "blendMode": "multiply",
     "position": {
       "cx": 811,
       "cy": 315,
@@ -281,9 +281,10 @@
     "barWidthFraction": 0.048,
     "rayBaseHalfWidthFraction": 0.0205,
     "rayMidHalfWidthFraction": 0.0135,
-    "shineAsset": "star_tip_shine_v410.png",
     "sharpMiteredTips": true,
-    "seamlessShinyTips": true
+    "shinyTipsRemoved": true,
+    "wovenEdgeGaps": true,
+    "gapToBarWidthRatio": 0.35
   },
   "templatesUpdated": {
     "count": 12,
@@ -441,5 +442,84 @@
     "seamlessShinyTipGradient": true,
     "twoPassMultiplyAndScreenBlend": true,
     "exactBarRegistrationPreserved": true
+  },
+  "v411Fixes": {
+    "shinyTipsRemoved": true,
+    "wovenEdgeGapsAddedAtAll5Crossings": true,
+    "rayBaseGapsTrimmedParallelToBars": true,
+    "uniformSageTealMultiplyBlend": true
+  },
+  "portraitCutoutV412": {
+    "engine": "Universal CIELAB D65 Geodesic + Bilinear Wall Plane + Sobel Barrier + Any-Color Edge Decontamination",
+    "aiPipelineWiredInRender": true,
+    "cutoutCacheEnabled": true,
+    "nonDestructiveRawPortrait": true,
+    "tiers": [
+      "existing_transparency_bypass",
+      "optional_rembg_birefnet_u2net_human_seg_api",
+      "opt_in_imgly_background_removal_1_7_0_onnx",
+      "dual_pass_mediapipe_selfie_segmentation_with_cielab_refiner",
+      "offline_cielab_geodesic_wall_plane_cutout"
+    ],
+    "strengthControlId": "cycle-bg-strength",
+    "strengthLevels": {
+      "Gentle": 0.8,
+      "Auto": 1.0,
+      "Strong": 1.3,
+      "Max": 1.6
+    },
+    "defaultStrength": 1.0
+  },
+  "portraitCutoutV413": {
+    "deepFrameBorderStripper": true,
+    "haloLockFixInAiRefiner": true,
+    "engines": [
+      "existing_transparency_bypass",
+      "custom_rembg_birefnet_api",
+      "mediapipe_tasks_vision_selfie_multiclass_256x256_cpu",
+      "huggingface_transformers_xenova_modnet_webgpu_wasm",
+      "imgly_background_removal_1_7_0_isnet_quint8",
+      "legacy_mediapipe_selfie_segmentation_fallback",
+      "offline_cielab_geodesic_wall_plane_with_pocket_sweep"
+    ],
+    "uiControls": [
+      "toggle-photo-halo",
+      "cycle-bg-strength",
+      "cycle-bg-engine",
+      "open-clean-photo"
+    ],
+    "manualPhotoStudio": {
+      "tools": [
+        "magic_eraser_cielab_wand",
+        "erase_brush",
+        "restore_brush"
+      ],
+      "undoSteps": 15,
+      "touchAndMouseSupported": true
+    }
+  },
+  "portraitCutoutV414": {
+    "pixelAlignedUncroppedManualStudio": true,
+    "adaptiveIsSmoothWallGuard": true,
+    "wallRim1pxPrune": true,
+    "headroomCropRatio": 0.06,
+    "engines": [
+      "existing_transparency_bypass",
+      "custom_rembg_api_configurable_in_ui",
+      "mediapipe_tasks_vision_selfie_multiclass_256x256_cpu_with_v1_fallback",
+      "huggingface_transformers_xenova_modnet_fp32",
+      "huggingface_transformers_briaai_rmbg_1_4_noncommercial",
+      "imgly_background_removal_1_7_0_isnet_quint8_agpl",
+      "legacy_mediapipe_selfie_segmentation_fallback",
+      "offline_cielab_geodesic_wall_plane_adaptive_rim_prune"
+    ],
+    "bundledBackend": "rembg-backend/ (FastAPI + birefnet-portrait / u2net_human_seg)"
+  },
+  "v415Fixes": {
+    "rembgAlphaMattingValueErrorFallback": true,
+    "saveApiClearsManualCacheValidatesAndRerenders": true,
+    "clearUncroppedSnapshotOnAllPortraitLoads": true,
+    "consoleWarnOnApiOrOnnxFallback": true,
+    "offlineStarCachedInSw": true
   }
 }
