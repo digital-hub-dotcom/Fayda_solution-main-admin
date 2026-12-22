@@ -1,5 +1,5 @@
 {
-  "version": "409",
+  "version": "410",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -265,22 +265,25 @@
       "at808": -0.0149,
       "at811": -0.0077
     },
-    "asset": "star_watermark_v409.png",
-    "style": "full_continuous_line_pentagram_with_5_tapered_rays",
+    "asset": "star_watermark_v410.png",
+    "style": "full_continuous_line_sharp_miter_pentagram_shiny_tips",
     "rayToTipRatio": 1.0,
     "defaultOpacity": 0.15,
     "maxOpacity": 1.0,
-    "blendMode": "multiply",
+    "blendMode": "multiply+screen",
     "position": {
       "cx": 811,
       "cy": 315,
-      "w": 284,
-      "h": 284
+      "w": 336,
+      "h": 336
     },
     "applyToAllTemplates": true,
     "barWidthFraction": 0.048,
     "rayBaseHalfWidthFraction": 0.0205,
-    "rayMidHalfWidthFraction": 0.0135
+    "rayMidHalfWidthFraction": 0.0135,
+    "shineAsset": "star_tip_shine_v410.png",
+    "sharpMiteredTips": true,
+    "seamlessShinyTips": true
   },
   "templatesUpdated": {
     "count": 12,
@@ -432,5 +435,11 @@
     "faydaWordmarkResizedAndCenteredOnGhost": true,
     "fanLabelsFittedToRedBox": true,
     "starTunnelBarAndRayWidthIncreased": true
+  },
+  "v410Fixes": {
+    "sharpMiteredStarTips": true,
+    "seamlessShinyTipGradient": true,
+    "twoPassMultiplyAndScreenBlend": true,
+    "exactBarRegistrationPreserved": true
   }
 }
