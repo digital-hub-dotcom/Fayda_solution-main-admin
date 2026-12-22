@@ -221,7 +221,7 @@
       // Parse full Telebirr SMS (including masked 2519****9688 / receipt URL) or bare receipt code
       const parsedSms = typeof window.faydaParseTelebirrInput === "function"
         ? window.faydaParseTelebirrInput(cleanRef)
-        : { reference: refForServer, isFullSms: cleanRef.length > 20 || /\s/.test(cleanRef), recipientMatched: true, nameMatched: true };
+        : { reference: cleanRef, isFullSms: cleanRef.length > 20 || /\s/.test(cleanRef), recipientMatched: true, nameMatched: true };
       const refForServer = parsedSms.reference || cleanRef;
 
       if (parsedSms.isFullSms) {

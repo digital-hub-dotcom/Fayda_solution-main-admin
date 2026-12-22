@@ -18,6 +18,7 @@
     clearTimeout(_tt);
     _tt = setTimeout(() => el.classList.add("hide"), 3500);
   }
+  window.toast = toast;
 
   function openModal(title, html) {
     Q("#m-title").textContent = title;
@@ -355,12 +356,21 @@
     const item = P[idx];
     if (!item || item.st === "approved") return;
     const conv = inferPlanConv(item);
+    const rate = Number(getAppCfg().rate || 10);
+    const amountEtb = Number(item.etb) > 0 ? Number(item.etb) : +(conv * rate).toFixed(2);
+    let tok = await ensureAdminCloudToken(false);
+    let res = tok ? await tryCloud("adminApprovePurchase", { ref: item.ref, email: item.email, conv, amount: amountEtb }) : null;
+    if (!res) {
+      tok = await ensureAdminCloudToken(true);
+      if (tok) res = await tryCloud("adminApprovePurchase", { ref: item.ref, email: item.email, conv, amount: amountEtb });
+    }
+    if (!res) return toast("SQL approval failed — sign out & sign in or check schema", "err");
     item.st = "approved";
     item.approvedAt = Date.now();
     Sv("purch", P);
     creditUser(item.email || (Lg("user") && Lg("user").email), conv);
-    await tryCloud("adminApprovePurchase", { ref: item.ref, email: item.email, conv });
-    toast(`Approved ${item.ref} (+${conv} credits)`, "ok");
+    await syncCloudSilent();
+    toast(`Approved ${item.ref} (+${amountEtb} ETB)`, "ok");
     route();
   }
 
@@ -368,21 +378,37 @@
     const P = getPurch();
     const item = P[idx];
     if (!item) return;
+    let tok = await ensureAdminCloudToken(false);
+    let res = tok ? await tryCloud("adminRejectPurchase", { ref: item.ref, email: item.email }) : null;
+    if (!res) {
+      tok = await ensureAdminCloudToken(true);
+      if (tok) res = await tryCloud("adminRejectPurchase", { ref: item.ref, email: item.email });
+    }
+    if (!res) return toast("SQL reject failed — sign out & sign in", "err");
     item.st = "rejected";
     Sv("purch", P);
-    await tryCloud("adminRejectPurchase", { ref: item.ref, email: item.email });
+    await syncCloudSilent();
     toast(`Rejected ${item.ref}`, "err");
     route();
   }
 
-  function deletePurchase(idx) {
+  async function deletePurchase(idx) {
     if (!confirm("Delete this payment record?")) return;
     const P = getPurch();
     const item = P[idx];
+    if (item && item.ref) {
+      let tok = await ensureAdminCloudToken(false);
+      let res = tok ? await tryCloud("adminDeletePurchase", { ref: item.ref }) : null;
+      if (!res) {
+        tok = await ensureAdminCloudToken(true);
+        if (tok) res = await tryCloud("adminDeletePurchase", { ref: item.ref });
+      }
+      if (!res) return toast("SQL delete failed — sign out & sign in", "err");
+    }
     P.splice(idx, 1);
     Sv("purch", P);
-    if (item && item.ref) tryCloud("adminDeletePurchase", { ref: item.ref });
-    toast("Record deleted");
+    await syncCloudSilent();
+    toast("Record deleted", "ok");
     route();
   }
 
@@ -1529,15 +1555,21 @@
     Q("#adm-pass").value = "";
   }
 
-  Q("#save-cfg").onclick = () => {
+  Q("#save-cfg").onclick = async () => {
     const next = {
+      ...getAppCfg(),
       api: Q("#cfg-api").value.trim(),
       free: Math.max(0, Number(Q("#cfg-free").value) || 0),
       autoApprove: Q("#cfg-auto").checked
     };
     Sv("app_cfg", next);
-    tryCloud("adminSaveConfig", { config: { free: next.free, autoApprove: next.autoApprove } });
-    toast("App settings saved", "ok");
+    let tok = await ensureAdminCloudToken(false);
+    let res = tok ? await tryCloud("adminSaveConfig", { config: { free: next.free, autoApprove: next.autoApprove } }) : null;
+    if (!res) {
+      tok = await ensureAdminCloudToken(true);
+      if (tok) res = await tryCloud("adminSaveConfig", { config: { free: next.free, autoApprove: next.autoApprove } });
+    }
+    toast(res ? "App settings saved & synced" : "App settings saved locally", "ok");
   };
 
   Q("#save-adm").onclick = () => {
@@ -2251,12 +2283,32 @@ window.faydaAdminListAllTemplates = function () {
     host.appendChild(wrap);
 
     const callApi = async (action, payload) => {
-      const adm = JSON.parse(localStorage.getItem("admin_session") || "null");
-      const token = adm && adm.token ? adm.token : "";
+      let token = "";
+      if (typeof window.__faydaEnsureAdminToken === "function") {
+        token = (await window.__faydaEnsureAdminToken(false).catch(() => "")) || "";
+      }
+      if (!token) {
+        try {
+          const adm = JSON.parse(localStorage.getItem("admin_session") || "null");
+          token = adm && adm.token ? adm.token : "";
+        } catch (_) {}
+      }
       if (window.FaydaBridge && typeof window.FaydaBridge.call === "function") {
-        return await window.FaydaBridge.call(action, { ...payload, token });
+        try {
+          return await window.FaydaBridge.call(action, { ...payload, token });
+        } catch (err) {
+          if (typeof window.__faydaEnsureAdminToken === "function") {
+            const fresh = await window.__faydaEnsureAdminToken(true).catch(() => "");
+            if (fresh) return await window.FaydaBridge.call(action, { ...payload, token: fresh });
+          }
+          throw err;
+        }
       }
       return null;
+    };
+
+    const showNotice = (msg, type) => {
+      if (typeof window.toast === "function") window.toast(msg, type);
     };
 
     const sBtn = document.getElementById("v391-save-app");
@@ -2264,13 +2316,19 @@ window.faydaAdminListAllTemplates = function () {
       const rate = Number(document.getElementById("v391-rate").value || 10);
       const minDeposit = Number(document.getElementById("v391-min").value || 50);
       const free = Number(document.getElementById("v391-free").value || 30);
-      const next = { ...cfg, rate, minDeposit, min_deposit: minDeposit, free };
+      let latestCfg = {};
+      try { latestCfg = JSON.parse(localStorage.getItem("app_cfg") || "{}") || {}; } catch (_) {}
+      const next = { ...latestCfg, rate, minDeposit, min_deposit: minDeposit, free };
       localStorage.setItem("app_cfg", JSON.stringify(next));
-      await callApi("adminSave", { key: "rate", value: rate }).catch(() => {});
-      await callApi("adminSave", { key: "min_deposit", value: minDeposit }).catch(() => {});
-      await callApi("adminSave", { key: "free", value: free }).catch(() => {});
-      if (typeof window.faydaBridgeBroadcast === "function") window.faydaBridgeBroadcast("CONFIG_UPDATED", { cfg: next });
-      if (typeof toast === "function") toast("Saved App Settings", "ok");
+      try {
+        await callApi("adminSave", { key: "rate", value: rate });
+        await callApi("adminSave", { key: "min_deposit", value: minDeposit });
+        await callApi("adminSave", { key: "free", value: free });
+        if (typeof window.faydaBridgeBroadcast === "function") window.faydaBridgeBroadcast("CONFIG_UPDATED", { cfg: next });
+        showNotice("Saved & synced App Settings", "ok");
+      } catch (e) {
+        showNotice("Saved locally (SQL sync failed: " + ((e && e.message) || "re-login") + ")", "err");
+      }
     };
 
     const bindKey = (btnId, inpId, action, field, label) => {
@@ -2278,9 +2336,14 @@ window.faydaAdminListAllTemplates = function () {
       if (!b) return;
       b.onclick = async () => {
         const val = (document.getElementById(inpId).value || "").trim();
-        if (!val) return;
-        await callApi(action, { [field]: val }).catch(() => {});
-        if (typeof toast === "function") toast("Saved " + label, "ok");
+        if (!val) return showNotice("Enter a " + label + " first", "err");
+        try {
+          await callApi(action, { [field]: val });
+          document.getElementById(inpId).value = "";
+          showNotice("Saved " + label + " to Supabase vault", "ok");
+        } catch (e) {
+          showNotice("Failed to save " + label + ": " + ((e && e.message) || "check admin session"), "err");
+        }
       };
     };
     bindKey("v391-save-veritas", "v391-veritas", "adminSetVeritasKey", "apiKey", "Veritas Key");
@@ -2293,11 +2356,23 @@ window.faydaAdminListAllTemplates = function () {
       const nw = document.getElementById("v391-pw-new").value || "";
       const cfm = document.getElementById("v391-pw-cfm").value || "";
       if (nw.length < 6 || nw !== cfm) {
-        if (typeof toast === "function") toast("Passwords must match (min 6 chars)", "err");
+        showNotice("Passwords must match (min 6 chars)", "err");
         return;
       }
-      await callApi("adminChangePassword", { currentPassword: cur, newPassword: nw }).catch(() => {});
-      if (typeof toast === "function") toast("Password updated", "ok");
+      try {
+        await callApi("adminChangePassword", { currentPassword: cur, newPassword: nw });
+        try {
+          const ac = JSON.parse(localStorage.getItem("admin_cfg") || "{}") || {};
+          ac.pass = nw;
+          localStorage.setItem("admin_cfg", JSON.stringify(ac));
+        } catch (_) {}
+        document.getElementById("v391-pw-cur").value = "";
+        document.getElementById("v391-pw-new").value = "";
+        document.getElementById("v391-pw-cfm").value = "";
+        showNotice("Admin password updated in Supabase", "ok");
+      } catch (e) {
+        showNotice("Password update failed: " + ((e && e.message) || "check current password"), "err");
+      }
     };
 
     const soBtn = document.getElementById("v391-signout");
