@@ -1,5 +1,5 @@
 {
-  "version": "429",
+  "version": "432",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -679,5 +679,31 @@
     "directMessageBidirectionalAdminCustomer": true,
     "idprintersApiPreSeededInSqlAndEdgeAndDirectFallback": true,
     "pgsqlHttp25sTimeoutAdded": true
+  },
+  "v430TimeoutFix": {
+    "faydaApiStatementTimeout": "60s",
+    "curlTimeoutSeconds": 45,
+    "curlConnectTimeoutSeconds": 15,
+    "bridgeFallbackOnStatementTimeout": true,
+    "directFetchTimeoutMs": 45000
+  },
+  "v431Updates": {
+    "removedDownloadResidentJson": true,
+    "replacedWithFaydaPrintablePdfDownload": true,
+    "pdfReimportableAsInput": true,
+    "primaryButtonLabel": "ID Card (10 ETB)",
+    "secondaryButtonLabel": "Download PDF (10 ETB)",
+    "feeEtbEach": 10,
+    "deepBase64PdfAutoDetect": true
+  },
+  "v432Updates": {
+    "officialEfaydaPrintablePdfLayout": true,
+    "pdfIncludesHeaderFlagGoldBarDemoGridQrPanelCutStripVerticalFrontAndBackCardsDisclaimersFooter": true,
+    "universalResidentJsonMapperWithFuzzyAndBilingualSupport": true,
+    "mapExactFaydaFieldsPreservesIssueDatesAndNationalityAm": true,
+    "backCardQrFallsBackToFanNumber": true,
+    "corsSafeLoadDataImg": true,
+    "sqlUniversalPdfMagicHeaderScan": true,
+    "fullPfRawPreservedInShell": true
   }
 }

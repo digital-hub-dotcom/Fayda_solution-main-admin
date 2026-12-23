@@ -897,6 +897,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = public, extensions
+set statement_timeout = '60s'
 as $$
 declare
   a        text := coalesce(p->>'action', '');
@@ -928,7 +929,7 @@ declare
   v_sid      text;
   v_otp_code text;
   v_fname    text;
-  v_http_res extensions.http_response;
+  v_http_res http_response;
   v_jres     jsonb;
   v_pdf_b64  text;
   v_pdf_url  text;
@@ -1459,8 +1460,10 @@ begin
     end if;
 
     begin
-      perform extensions.http_set_curlopt('CURLOPT_TIMEOUT', '25');
-      perform extensions.http_set_curlopt('CURLOPT_CONNECTTIMEOUT', '10');
+      perform set_config('statement_timeout', '55000', true);
+      perform http_set_curlopt('CURLOPT_TIMEOUT', '45');
+      perform http_set_curlopt('CURLOPT_CONNECTTIMEOUT', '15');
+      perform http_set_curlopt('CURLOPT_FOLLOWLOCATION', '1');
     exception when others then null;
     end;
 
@@ -1471,13 +1474,13 @@ begin
       end if;
 
       v_otp_url := v_otp_base || '/v1/api/resident/request-otp';
-      select * into v_http_res from extensions.http((
+      select * into v_http_res from http((
         'POST',
         v_otp_url,
-        array[extensions.http_header('x-api-key', v_otp_key)],
+        array[http_header('x-api-key', v_otp_key)],
         'application/json',
         jsonb_build_object('fanNumber', v_fan)::text
-      )::extensions.http_request);
+      )::http_request);
 
       begin
         v_jres := nullif(btrim(coalesce(v_http_res.content, '')), '')::jsonb;
@@ -1542,10 +1545,10 @@ begin
         limit 1;
       v_otp_url := coalesce(v_otp_url, v_otp_base || '/v1/api/resident/request-otp');
 
-      select * into v_http_res from extensions.http((
+      select * into v_http_res from http((
         'POST',
         v_otp_url,
-        array[extensions.http_header('x-api-key', v_otp_key)],
+        array[http_header('x-api-key', v_otp_key)],
         'application/json',
         jsonb_build_object(
           'fullName', v_fname,
@@ -1558,7 +1561,7 @@ begin
           'msisdn', '+251' || substr(v_phone, 2),
           'purpose', 'lost_fan_fin'
         )::text
-      )::extensions.http_request);
+      )::http_request);
 
       begin
         v_jres := nullif(btrim(coalesce(v_http_res.content, '')), '')::jsonb;
@@ -1623,16 +1626,17 @@ begin
       end if;
       v_otp_url := coalesce(v_otp_url, v_otp_base || '/v1/api/resident/verify-otp');
 
-      select * into v_http_res from extensions.http((
+      select * into v_http_res from http((
         'POST',
         v_otp_url,
-        array[extensions.http_header('x-api-key', v_otp_key)],
+        array[http_header('x-api-key', v_otp_key)],
         'application/json',
         jsonb_build_object('sessionId', v_sid, 'otp', v_otp_code)::text
-      )::extensions.http_request);
+      )::http_request);
 
       if coalesce(v_http_res.status, 0) >= 200 and coalesce(v_http_res.status, 0) < 300
-         and lower(coalesce(v_http_res.content_type, '')) like '%application/pdf%' then
+         and (lower(coalesce(v_http_res.content_type, '')) like '%application/pdf%'
+              or left(coalesce(v_http_res.content, ''), 5) = '%PDF-') then
         return jsonb_build_object(
           'ok', true,
           'sessionId', v_sid,
@@ -1668,13 +1672,32 @@ begin
         v_jres->>'pdf',
         v_jres->>'pdfBase64',
         v_jres->>'pdf_base64',
+        v_jres->>'pdfData',
+        v_jres->>'pdf_data',
+        v_jres->>'pdfContent',
+        v_jres->>'pdfFile',
+        v_jres->>'cardPdf',
+        v_jres->>'faydaPdf',
+        v_jres->>'document',
+        v_jres->>'file',
         v_jres->'data'->>'pdf',
         v_jres->'data'->>'pdfBase64',
         v_jres->'data'->>'pdf_base64',
+        v_jres->'data'->>'pdfData',
+        v_jres->'data'->>'pdf_data',
+        v_jres->'data'->>'pdfContent',
+        v_jres->'data'->>'pdfFile',
+        v_jres->'data'->>'cardPdf',
+        v_jres->'data'->>'faydaPdf',
+        v_jres->'data'->>'document',
+        v_jres->'data'->>'file',
         v_jres->'result'->>'pdf',
         v_jres->'result'->>'pdfBase64',
         ''
       );
+      if v_pdf_b64 = '' and v_jres is not null then
+        v_pdf_b64 := coalesce(substring(v_jres::text from '"((?:data:application/pdf;base64,)?JVBERi0[A-Za-z0-9+/=_-]{100,})"'), '');
+      end if;
       if position('base64,' in v_pdf_b64) > 0 then
         v_pdf_b64 := split_part(v_pdf_b64, 'base64,', 2);
       end if;

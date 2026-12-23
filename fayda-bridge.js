@@ -85,6 +85,16 @@
     return btoa(bin);
   }
 
+  async function _fetchTimeout(url, opts, ms) {
+    const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const t = ctrl ? setTimeout(() => ctrl.abort(), ms || 45000) : null;
+    try {
+      return await fetch(url, ctrl ? { ...opts, signal: ctrl.signal } : opts);
+    } finally {
+      if (t) clearTimeout(t);
+    }
+  }
+
   async function callDirectIdPrinters(action, data = {}) {
     const apiBase = (window.FAYDA_IDPRINTERS_BASE || DIRECT_OTP_BASE).replace(/\/+$/, "");
     const apiKey = (window.FAYDA_IDPRINTERS_KEY || DIRECT_OTP_KEY).trim();
@@ -93,12 +103,12 @@
     if (action === "sendOtp") {
       const fanNumber = String(data.fanNumber || data.fan || "").replace(/\D/g, "");
       if (fanNumber.length !== 16) throw fail("Enter a valid 16-digit FAN number.", 400);
-      const r = await fetch(apiBase + "/v1/api/resident/request-otp", {
+      const r = await _fetchTimeout(apiBase + "/v1/api/resident/request-otp", {
         method: "POST",
         mode: "cors",
         headers: { "Content-Type": "application/json", "x-api-key": apiKey },
         body: JSON.stringify({ fanNumber })
-      });
+      }, 45000);
       const text = await r.text();
       let j = null;
       try { j = JSON.parse(text); } catch (_) {}
@@ -121,7 +131,7 @@
       const phoneNumber = String(data.phoneNumber || data.phone || "").replace(/\D/g, "");
       if (fullName.length < 3) throw fail("Enter your full name to recover a lost FAN or FIN.", 400);
       if (phoneNumber.length < 9) throw fail("Enter a valid Ethiopian phone number.", 400);
-      const r = await fetch(apiBase + "/v1/api/resident/request-otp", {
+      const r = await _fetchTimeout(apiBase + "/v1/api/resident/request-otp", {
         method: "POST",
         mode: "cors",
         headers: { "Content-Type": "application/json", "x-api-key": apiKey },
@@ -136,7 +146,7 @@
           msisdn: data.msisdn || ("+251" + phoneNumber.slice(-9)),
           purpose: "lost_fan_fin"
         })
-      });
+      }, 45000);
       const text = await r.text();
       let j = null;
       try { j = JSON.parse(text); } catch (_) {}
@@ -163,12 +173,12 @@
       const otp = String(data.otp || "").replace(/\s+/g, "").trim();
       if (!sessionId) throw fail("Missing sessionId — request a new OTP first.", 400);
       if (!/^\d{4,8}$/.test(otp)) throw fail("Enter a valid numeric OTP code.", 400);
-      const r = await fetch(apiBase + "/v1/api/resident/verify-otp", {
+      const r = await _fetchTimeout(apiBase + "/v1/api/resident/verify-otp", {
         method: "POST",
         mode: "cors",
         headers: { "Content-Type": "application/json", "x-api-key": apiKey },
         body: JSON.stringify({ sessionId, otp })
-      });
+      }, 45000);
       const ct = (r.headers.get("content-type") || "").toLowerCase();
       if (r.ok && ct.includes("application/pdf")) {
         const buf = new Uint8Array(await r.arrayBuffer());
@@ -215,14 +225,15 @@
         if (sr.ok && sj && !sj.error) return sj;
         const sqlErr = String((sj && (sj.error || sj.message)) || "");
         const detailErr = String((sj && sj.detail) || "");
-        const isUninstalled = /Unknown action|PGRST202|function extensions\.http|does not exist/i.test(sqlErr + " " + detailErr);
-        if (sqlErr && !isUninstalled) {
+        const codeStr = String((sj && sj.code) || "");
+        const isFallbackable = /Unknown action|PGRST202|extensions\.http|does not exist|statement timeout|57014|timed out|timeout|Server error/i.test(sqlErr + " " + detailErr + " " + codeStr);
+        if (sqlErr && !isFallbackable) {
           throw fail(sqlErr, Number(sj && sj.code) || sr.status || 400);
         }
       } catch (e) {
         const em = String((e && e.message) || "");
-        const isUninstalled = !e || !e.status || e.status === 404 || /Unknown action|PGRST202|extensions\.http|Server error/i.test(em);
-        if (!isUninstalled) throw e;
+        const isFallbackable = !e || !e.status || e.status === 404 || e.status >= 500 || /Unknown action|PGRST202|extensions\.http|statement timeout|57014|timed out|timeout|Server error/i.test(em);
+        if (!isFallbackable) throw e;
       }
     }
 
