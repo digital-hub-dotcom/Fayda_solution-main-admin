@@ -1,5 +1,5 @@
 {
-  "version": "427",
+  "version": "429",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -660,5 +660,24 @@
     "clearEdgeFunctionDeploymentAndJwtErrorMsg": true,
     "topLevelCorsSafeTryCatchInEdgeFunction": true,
     "fixedFanTabHeadingText": true
+  },
+  "v428SqlHttpOtp": {
+    "sqlPgsqlHttpExtensionEnabled": true,
+    "faydaApiHandlesOtpDirectlyInSql": true,
+    "edgeFunctionNoLongerRequired": true,
+    "edgeFunctionRemainsAutomaticFallback": true,
+    "secretStoredInAdminVault": "FAYDA_IDPRINTERS_API_KEY"
+  },
+  "v429Updates": {
+    "directMessageAddedUnderMenuAndTheme": true,
+    "directMessageUnreadBadges": [
+      "cust-msg-badge",
+      "set-dm-badge",
+      "dm-menu-badge",
+      "av-dm-badge"
+    ],
+    "directMessageBidirectionalAdminCustomer": true,
+    "idprintersApiPreSeededInSqlAndEdgeAndDirectFallback": true,
+    "pgsqlHttp25sTimeoutAdded": true
   }
 }

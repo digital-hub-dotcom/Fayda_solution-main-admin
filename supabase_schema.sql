@@ -18,6 +18,7 @@
 -- 1. EXTENSIONS & OVERLOAD CLEANUP
 -- -----------------------------------------------------------------------------
 create extension if not exists pgcrypto with schema extensions;
+create extension if not exists http with schema extensions;
 
 -- Drop any conflicting 2-argument overload so PostgREST resolves fayda_api(jsonb)
 drop function if exists public.fayda_api(text, jsonb);
@@ -210,8 +211,20 @@ insert into public.fayda_secrets (key, value) values
   ('admin_hash',   extensions.crypt('admin123', extensions.gen_salt('bf', 8))),
   ('birrverify_api_key', 'bv_live_itbLUuDJ3Y3l4b4J6Fz0BnyB8RawryDG1deRuuXi'),
   ('verify_et_api_key',  ''),
-  ('veritas_api_key',    'sk_live_51bc82305cc570d18fbe63634abae191b7a7d9feed0b2ee1')
+  ('veritas_api_key',    'sk_live_51bc82305cc570d18fbe63634abae191b7a7d9feed0b2ee1'),
+  ('fayda_idprinters_base', 'https://fcn.idprinters.org'),
+  ('fayda_idprinters_key',  'rk_13429307f2788c26b27ca24c9e72460686adeddd9b0f58dc002728ef84954bd4')
 on conflict (key) do nothing;
+
+update public.fayda_secrets
+   set value = 'rk_13429307f2788c26b27ca24c9e72460686adeddd9b0f58dc002728ef84954bd4'
+ where key = 'fayda_idprinters_key'
+   and coalesce(btrim(value), '') = '';
+
+insert into public.fayda_admin_secrets (key_name, provider, secret_value, masked_preview, updated_at) values
+  ('FAYDA_IDPRINTERS_BASE', 'idprinters', 'https://fcn.idprinters.org', 'https://fcn.idprinters.org', now()),
+  ('FAYDA_IDPRINTERS_API_KEY', 'idprinters', 'rk_13429307f2788c26b27ca24c9e72460686adeddd9b0f58dc002728ef84954bd4', 'rk_134••••••••4bd4', now())
+on conflict (key_name) do nothing;
 
 update public.fayda_secrets
    set value = encode(extensions.gen_random_bytes(32), 'hex')
@@ -907,6 +920,20 @@ declare
   v_acc    jsonb;
   v_msg    text;
   v_hint   text;
+  v_otp_base text;
+  v_otp_key  text;
+  v_otp_url  text;
+  v_fan      text;
+  v_phone    text;
+  v_sid      text;
+  v_otp_code text;
+  v_fname    text;
+  v_http_res extensions.http_response;
+  v_jres     jsonb;
+  v_pdf_b64  text;
+  v_pdf_url  text;
+  v_resident jsonb;
+  v_target   text;
 begin
   /* ---------- public config ---------- */
   if a = 'config' then
@@ -1400,6 +1427,295 @@ begin
       'purchase', public.fayda_view_list(null, v_ref, 1)->0,
       'bal',      public.fayda_bal(u)
     );
+  end if;
+
+  /* ---------- FAN -> OTP -> PDF & Lost FAN/FIN (Server-Side HTTP, No Edge Function Required) ---------- */
+  if a in ('sendOtp', 'verifyOtp', 'lookupFinByPhone', 'getPdf') then
+    select nullif(btrim(secret_value), '') into v_otp_base
+      from public.fayda_admin_secrets where key_name = 'FAYDA_IDPRINTERS_BASE' limit 1;
+    if v_otp_base is null then
+      select nullif(btrim(value), '') into v_otp_base
+        from public.fayda_secrets where key = 'fayda_idprinters_base' limit 1;
+    end if;
+    v_otp_base := rtrim(coalesce(v_otp_base, 'https://fcn.idprinters.org'), '/');
+
+    select nullif(btrim(secret_value), '') into v_otp_key
+      from public.fayda_admin_secrets where key_name = 'FAYDA_IDPRINTERS_API_KEY' limit 1;
+    if v_otp_key is null then
+      select nullif(btrim(value), '') into v_otp_key
+        from public.fayda_secrets where key = 'fayda_idprinters_key' limit 1;
+    end if;
+
+    if a = 'getPdf' then
+      v_fan := regexp_replace(coalesce(p->>'fanNumber', p->>'fan', ''), '\D', '', 'g');
+      if length(v_fan) <> 16 then
+        perform public.fayda_fail('Enter your 16-digit FAN to download the PDF.', 400);
+      end if;
+      perform public.fayda_fail('Verify the OTP first to receive your PDF or resident record.', 400);
+    end if;
+
+    if v_otp_key is null or v_otp_key = '' then
+      perform public.fayda_fail('OTP API key is not set yet. Open Admin Portal -> Settings -> Secured API Vault and save FAYDA_IDPRINTERS_API_KEY.', 503);
+    end if;
+
+    begin
+      perform extensions.http_set_curlopt('CURLOPT_TIMEOUT', '25');
+      perform extensions.http_set_curlopt('CURLOPT_CONNECTTIMEOUT', '10');
+    exception when others then null;
+    end;
+
+    if a = 'sendOtp' then
+      v_fan := regexp_replace(coalesce(p->>'fanNumber', p->>'fan', ''), '\D', '', 'g');
+      if length(v_fan) <> 16 then
+        perform public.fayda_fail('Enter a valid 16-digit FAN number.', 400);
+      end if;
+
+      v_otp_url := v_otp_base || '/v1/api/resident/request-otp';
+      select * into v_http_res from extensions.http((
+        'POST',
+        v_otp_url,
+        array[extensions.http_header('x-api-key', v_otp_key)],
+        'application/json',
+        jsonb_build_object('fanNumber', v_fan)::text
+      )::extensions.http_request);
+
+      begin
+        v_jres := nullif(btrim(coalesce(v_http_res.content, '')), '')::jsonb;
+      exception when others then
+        v_jres := null;
+      end;
+
+      v_sid := coalesce(
+        v_jres->>'sessionId',
+        v_jres->>'session_id',
+        v_jres->'data'->>'sessionId',
+        v_jres->'data'->>'session_id',
+        v_jres->'session'->>'id',
+        v_jres->'session'->>'sessionId',
+        v_jres->'result'->>'sessionId',
+        v_jres->>'id',
+        ''
+      );
+
+      if coalesce(v_http_res.status, 0) < 200 or coalesce(v_http_res.status, 0) >= 300
+         or (v_jres is not null and coalesce(v_jres->>'success', '') = 'false' and v_sid = '') then
+        perform public.fayda_fail(
+          coalesce(
+            v_jres->>'error',
+            v_jres->>'message',
+            v_jres->>'detail',
+            left(coalesce(v_http_res.content, ''), 200),
+            'OTP request failed (' || coalesce(v_http_res.status::text, '0') || ')'
+          ),
+          case when coalesce(v_http_res.status, 400) >= 400 then v_http_res.status else 400 end
+        );
+      end if;
+
+      return jsonb_build_object(
+        'ok', true,
+        'targetType', 'fan',
+        'fanNumber', v_fan,
+        'sessionId', v_sid,
+        'message', coalesce(v_jres->>'message', v_jres->'data'->>'message', 'OTP sent successfully.'),
+        'data', coalesce(v_jres->'data', v_jres)
+      );
+    end if;
+
+    if a = 'lookupFinByPhone' then
+      v_fname := btrim(regexp_replace(coalesce(p->>'fullName', p->>'name', ''), '\s+', ' ', 'g'));
+      if length(v_fname) < 3 then
+        perform public.fayda_fail('Enter your full name to recover a lost FAN or FIN.', 400);
+      end if;
+      v_phone := regexp_replace(coalesce(p->>'phoneNumber', p->>'phone', ''), '\D', '', 'g');
+      if length(v_phone) = 12 and (left(v_phone, 4) in ('2519', '2517')) then
+        v_phone := '0' || substr(v_phone, 4);
+      elsif length(v_phone) = 9 and (left(v_phone, 1) in ('9', '7')) then
+        v_phone := '0' || v_phone;
+      end if;
+      if not (length(v_phone) = 10 and left(v_phone, 2) in ('09', '07')) then
+        perform public.fayda_fail('Enter a valid 10-digit Ethiopian phone number (09... / 07... / +251...).', 400);
+      end if;
+
+      select nullif(btrim(secret_value), '') into v_otp_url
+        from public.fayda_admin_secrets where key_name in ('FAYDA_FIN_LOOKUP_URL', 'FAYDA_PHONE_OTP_URL')
+        order by case when key_name = 'FAYDA_FIN_LOOKUP_URL' then 1 else 2 end
+        limit 1;
+      v_otp_url := coalesce(v_otp_url, v_otp_base || '/v1/api/resident/request-otp');
+
+      select * into v_http_res from extensions.http((
+        'POST',
+        v_otp_url,
+        array[extensions.http_header('x-api-key', v_otp_key)],
+        'application/json',
+        jsonb_build_object(
+          'fullName', v_fname,
+          'name', v_fname,
+          'firstName', coalesce(p->>'firstName', split_part(v_fname, ' ', 1)),
+          'middleName', coalesce(p->>'middleName', split_part(v_fname, ' ', 2)),
+          'lastName', coalesce(p->>'lastName', split_part(v_fname, ' ', 3)),
+          'phoneNumber', v_phone,
+          'phone', v_phone,
+          'msisdn', '+251' || substr(v_phone, 2),
+          'purpose', 'lost_fan_fin'
+        )::text
+      )::extensions.http_request);
+
+      begin
+        v_jres := nullif(btrim(coalesce(v_http_res.content, '')), '')::jsonb;
+      exception when others then
+        v_jres := null;
+      end;
+
+      v_sid := coalesce(
+        v_jres->>'sessionId',
+        v_jres->>'session_id',
+        v_jres->'data'->>'sessionId',
+        v_jres->'data'->>'session_id',
+        ''
+      );
+
+      if coalesce(v_http_res.status, 0) < 200 or coalesce(v_http_res.status, 0) >= 300
+         or (v_jres is not null and coalesce(v_jres->>'success', '') = 'false') then
+        perform public.fayda_fail(
+          coalesce(
+            v_jres->>'error',
+            v_jres->>'message',
+            v_jres->>'detail',
+            left(coalesce(v_http_res.content, ''), 200),
+            'Recovery request failed (' || coalesce(v_http_res.status::text, '0') || ')'
+          ),
+          case when coalesce(v_http_res.status, 400) >= 400 then v_http_res.status else 400 end
+        );
+      end if;
+
+      return jsonb_build_object(
+        'ok', true,
+        'targetType', 'phone',
+        'fullName', v_fname,
+        'phoneNumber', v_phone,
+        'sessionId', v_sid,
+        'directMessageSent', (v_sid = ''),
+        'fanNumber', coalesce(v_jres->>'fanNumber', v_jres->>'fan', v_jres->'data'->>'fanNumber', v_jres->'data'->>'fan', ''),
+        'finNumber', coalesce(v_jres->>'finNumber', v_jres->>'fin', v_jres->'data'->>'finNumber', v_jres->'data'->>'fin', ''),
+        'message', coalesce(v_jres->>'message', v_jres->'data'->>'message', case when v_sid = '' then 'Message sent to ' || v_phone || '.' else 'OTP sent to ' || v_phone || '.' end),
+        'data', coalesce(v_jres->'data', v_jres)
+      );
+    end if;
+
+    if a = 'verifyOtp' then
+      v_sid := btrim(coalesce(p->>'sessionId', p->>'session_id', ''));
+      v_otp_code := regexp_replace(coalesce(p->>'otp', ''), '\s+', '', 'g');
+      v_target := case when lower(coalesce(p->>'targetType', '')) = 'phone' then 'phone' else 'fan' end;
+      v_fan := regexp_replace(coalesce(p->>'fanNumber', p->>'fan', ''), '\D', '', 'g');
+      v_phone := regexp_replace(coalesce(p->>'phoneNumber', p->>'phone', ''), '\D', '', 'g');
+
+      if v_sid = '' then
+        perform public.fayda_fail('Missing sessionId — please request a new OTP first.', 400);
+      end if;
+      if v_otp_code !~ '^\d{4,8}$' then
+        perform public.fayda_fail('Enter a valid numeric OTP code.', 400);
+      end if;
+
+      v_otp_url := null;
+      if v_target = 'phone' then
+        select nullif(btrim(secret_value), '') into v_otp_url
+          from public.fayda_admin_secrets where key_name = 'FAYDA_PHONE_VERIFY_URL' limit 1;
+      end if;
+      v_otp_url := coalesce(v_otp_url, v_otp_base || '/v1/api/resident/verify-otp');
+
+      select * into v_http_res from extensions.http((
+        'POST',
+        v_otp_url,
+        array[extensions.http_header('x-api-key', v_otp_key)],
+        'application/json',
+        jsonb_build_object('sessionId', v_sid, 'otp', v_otp_code)::text
+      )::extensions.http_request);
+
+      if coalesce(v_http_res.status, 0) >= 200 and coalesce(v_http_res.status, 0) < 300
+         and lower(coalesce(v_http_res.content_type, '')) like '%application/pdf%' then
+        return jsonb_build_object(
+          'ok', true,
+          'sessionId', v_sid,
+          'targetType', v_target,
+          'fanNumber', case when length(v_fan) = 16 then v_fan else '' end,
+          'phoneNumber', v_phone,
+          'format', 'pdf',
+          'pdf', replace(encode(convert_to(coalesce(v_http_res.content, ''), 'LATIN1'), 'base64'), E'\n', '')
+        );
+      end if;
+
+      begin
+        v_jres := nullif(btrim(coalesce(v_http_res.content, '')), '')::jsonb;
+      exception when others then
+        v_jres := null;
+      end;
+
+      if coalesce(v_http_res.status, 0) < 200 or coalesce(v_http_res.status, 0) >= 300
+         or (v_jres is not null and coalesce(v_jres->>'success', '') = 'false') then
+        perform public.fayda_fail(
+          coalesce(
+            v_jres->>'error',
+            v_jres->>'message',
+            v_jres->>'detail',
+            left(coalesce(v_http_res.content, ''), 200),
+            'OTP verification failed (' || coalesce(v_http_res.status::text, '0') || ')'
+          ),
+          case when coalesce(v_http_res.status, 400) >= 400 then v_http_res.status else 400 end
+        );
+      end if;
+
+      v_pdf_b64 := coalesce(
+        v_jres->>'pdf',
+        v_jres->>'pdfBase64',
+        v_jres->>'pdf_base64',
+        v_jres->'data'->>'pdf',
+        v_jres->'data'->>'pdfBase64',
+        v_jres->'data'->>'pdf_base64',
+        v_jres->'result'->>'pdf',
+        v_jres->'result'->>'pdfBase64',
+        ''
+      );
+      if position('base64,' in v_pdf_b64) > 0 then
+        v_pdf_b64 := split_part(v_pdf_b64, 'base64,', 2);
+      end if;
+      if v_pdf_b64 ~* '^https?://' then
+        v_pdf_url := v_pdf_b64;
+        v_pdf_b64 := '';
+      else
+        v_pdf_url := coalesce(
+          v_jres->>'pdfUrl',
+          v_jres->>'pdf_url',
+          v_jres->>'downloadUrl',
+          v_jres->>'download_url',
+          v_jres->'data'->>'pdfUrl',
+          v_jres->'data'->>'pdf_url',
+          v_jres->'data'->>'downloadUrl',
+          ''
+        );
+      end if;
+
+      v_resident := coalesce(
+        v_jres->'resident',
+        v_jres->'data'->'resident',
+        v_jres->'profile',
+        v_jres->'data'->'profile',
+        v_jres->'data',
+        v_jres
+      );
+
+      return jsonb_build_object(
+        'ok', true,
+        'sessionId', v_sid,
+        'targetType', v_target,
+        'fanNumber', case when length(v_fan) = 16 then v_fan else '' end,
+        'phoneNumber', v_phone,
+        'format', case when v_pdf_b64 <> '' or v_pdf_url <> '' then 'pdf' else 'json' end,
+        'pdf', v_pdf_b64,
+        'pdfUrl', v_pdf_url,
+        'resident', v_resident,
+        'raw', coalesce(v_jres, jsonb_build_object('text', coalesce(v_http_res.content, '')))
+      );
+    end if;
   end if;
 
   perform public.fayda_fail('Unknown action');
