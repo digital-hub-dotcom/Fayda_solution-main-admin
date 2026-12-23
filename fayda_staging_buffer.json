@@ -1,5 +1,5 @@
 {
-  "version": "432",
+  "version": "433",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -704,5 +704,14 @@
     "smartUniversalResidentJsonAndNestedPdfMapper": true,
     "sqlAndBridgeUniversalJVBERi0AndRawPdfDetect": true,
     "feeEtbEach": 10
+  },
+  "v433ReliabilityFixes": {
+    "blobObjectUrlPdfDownloadBypassesChrome2MBDataUriLimit": true,
+    "strictPercentPdfMagicHeaderValidation": true,
+    "unifiedOtpIdCardMergesResidentJsonAndPdfWithAutoFallback": true,
+    "canvasSafeRemoteImageLoaderPreventsSecurityError": true,
+    "historyUnshiftPutsNewFanCardsAtTop": true,
+    "templateAndColorModePickerVisibleOnFanTab": true,
+    "companionPdfDownloadButtonOnResultCard": true
   }
 }

@@ -1698,13 +1698,16 @@ begin
       if position('base64,' in v_pdf_b64) > 0 then
         v_pdf_b64 := split_part(v_pdf_b64, 'base64,', 2);
       end if;
-      if coalesce(v_pdf_b64, '') = '' then
-        v_pdf_b64 := coalesce((regexp_match(coalesce(v_http_res.content, ''), '(JVBERi0[A-Za-z0-9+/=]{100,})'))[1], '');
-      end if;
       if v_pdf_b64 ~* '^https?://' then
         v_pdf_url := v_pdf_b64;
         v_pdf_b64 := '';
       else
+        if coalesce(v_pdf_b64, '') <> '' and left(regexp_replace(v_pdf_b64, '\s+', '', 'g'), 7) <> 'JVBERi0' then
+          v_pdf_b64 := '';
+        end if;
+        if coalesce(v_pdf_b64, '') = '' then
+          v_pdf_b64 := coalesce((regexp_match(coalesce(v_http_res.content, ''), '(JVBERi0[A-Za-z0-9+/=]{100,})'))[1], '');
+        end if;
         v_pdf_url := coalesce(
           v_jres->>'pdfUrl',
           v_jres->>'pdf_url',
