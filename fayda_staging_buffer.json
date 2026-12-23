@@ -1,5 +1,5 @@
 {
-  "version": "422",
+  "version": "426",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -638,5 +638,21 @@
       "FAYDA_PHONE_OTP_API_KEY",
       "FAYDA_FIN_LOOKUP_URL"
     ]
+  },
+  "v423FanOtpFix": {
+    "restored16DigitFanFlow": true,
+    "edgeFunctionSlug": "fayda-otp",
+    "requiresSupabaseEdgeFunctionDeployed": true
+  },
+  "v425LostFanOrFin": {
+    "lostFanOrFinUsesPhoneOtp": true,
+    "pdfDownloadRequires16DigitFan": true
+  },
+  "v426Updates": {
+    "fanToPdfViaApi": true,
+    "lostFanAllowsNameAndPhoneSmsViaApi": true,
+    "fixedDuplicateFfBtnSyntaxError": true,
+    "fixedParseEthPhoneReferenceError": true,
+    "autoFillRecoveredFanButton": true
   }
 }
