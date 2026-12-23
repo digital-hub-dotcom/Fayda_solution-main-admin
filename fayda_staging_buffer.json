@@ -1,5 +1,5 @@
 {
-  "version": "434",
+  "version": "435",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -722,5 +722,14 @@
     "runPrecisionPersonCutoutSideSeedLimit": 0.72,
     "cropAlphaCanvasPreservesBottomEdge": true,
     "printablePdfPhotoContainFitAnchoredBottom": true
+  },
+  "v435NoLeftRightShoulderCut": {
+    "stripFrameBordersDarkLineOnlyFullHeightSinglePass": true,
+    "refineMaskWithLabFullWidthTorsoProtection": true,
+    "refineMaskWithLabFlankCapY": 0.64,
+    "runPrecisionPersonCutoutFlankCapY": 0.64,
+    "keepPrimaryAndFillHolesOuterShoulderAnchors": true,
+    "cropAlphaCanvasSnapsLeftRightBottomEdges": true,
+    "drawPortraitZeroHorizontalInset": true
   }
 }
