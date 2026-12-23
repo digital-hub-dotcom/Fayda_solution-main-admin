@@ -1,5 +1,5 @@
 {
-  "version": "438",
+  "version": "439",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -778,5 +778,14 @@
     ],
     "neverCreatesPendingAdminApprovalForUnverified": true,
     "recordsApprovedDepositsForAdminAuditOnly": true
+  },
+  "v439TelebirrApiEndpointFixes": {
+    "veritasPrimaryEndpoint": "https://verifyapi.leulzenebe.pro/verify-telebirr",
+    "veritasFallbackEndpoint": "https://verify.cicadagi.com/verify",
+    "verifyEtWaitMs": 8000,
+    "verifyEt202AsyncPolling": true,
+    "birrVerifyIntegrated": "https://api.birrverify.com/api/v1/verify",
+    "readsFaydaSecretsBeforeAdminVault": true,
+    "perProviderDiagnosticsAndAdminLiveTest": true
   }
 }

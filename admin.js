@@ -2328,7 +2328,7 @@ window.faydaAdminListAllTemplates = function () {
 
       '<div class="card" style="padding:18px">' +
         '<h2 style="margin:0 0 4px">Veritas Auto-Verifier API (Primary)</h2>' +
-        '<p class="d" style="margin:0 0 12px">Automatic Telebirr receipt &amp; amount verifier (<code>verify.cicadagi.com</code>). Stored in <code>fayda_secrets</code> and sent via <code>x-api-key</code>.</p>' +
+        '<p class="d" style="margin:0 0 12px">Automatic Telebirr receipt &amp; amount verifier (<code>verifyapi.leulzenebe.pro/verify-telebirr</code>). Stored in <code>fayda_secrets</code> and sent via <code>x-api-key</code>.</p>' +
         '<div style="display:grid;gap:10px">' +
           '<label>Veritas API Key (sk_live_...)</label>' +
           '<input id="v391-veritas" type="password" placeholder="••••••••">' +
@@ -2373,6 +2373,16 @@ window.faydaAdminListAllTemplates = function () {
           '<label>BirrVerify API Key (bv_live_...)</label>' +
           '<input id="v391-birr" type="password" placeholder="Paste BirrVerify API key">' +
           '<button type="button" id="v391-save-birr" class="btn-dark-full">Save BirrVerify Key</button>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="card" style="padding:18px">' +
+        '<h2 style="margin:0 0 4px">Test Telebirr Auto-Verification</h2>' +
+        '<p class="d" style="margin:0 0 12px">Paste any real Telebirr reference to check which saved API verifies it and inspect the detected amount &amp; recipient.</p>' +
+        '<div style="display:grid;gap:10px">' +
+          '<input id="v391-test-ref" type="text" placeholder="e.g. DLE0KDWCLW">' +
+          '<button type="button" id="v391-test-btn" class="btn-dark-full">Run Live Verification Test</button>' +
+          '<pre id="v391-test-out" style="display:none;margin:0;padding:10px;border-radius:10px;background:#f1f5f9;color:#0f172a;font-size:12px;white-space:pre-wrap;word-break:break-word;max-height:220px;overflow:auto"></pre>' +
         '</div>' +
       '</div>' +
 
@@ -2465,6 +2475,31 @@ window.faydaAdminListAllTemplates = function () {
     bindKey("v391-save-checket", "v391-checket", "adminSetCheckEtKey", "apiKey", "Check.et Key");
     bindKey("v391-save-custom-verify", "v391-custom-verify-url", "adminSetCustomVerifyUrl", "url", "Custom Verifier URL");
     bindKey("v391-save-birr", "v391-birr", "adminSetBirrVerifyKey", "apiKey", "BirrVerify Key");
+
+    const testBtn = document.getElementById("v391-test-btn");
+    const testOut = document.getElementById("v391-test-out");
+    if (testBtn && testOut) {
+      testBtn.onclick = async () => {
+        const refVal = (document.getElementById("v391-test-ref")?.value || "").trim();
+        testBtn.disabled = true;
+        testOut.style.display = "block";
+        testOut.textContent = "Testing saved Telebirr APIs on Supabase…";
+        try {
+          const r = await callApi("adminTestTelebirr", { reference: refVal });
+          testOut.textContent = JSON.stringify(r, null, 2);
+          if (r && r.result && r.result.verified) {
+            showNotice("Verified via " + r.result.source + ": " + r.result.amount + " ETB ✓", "ok");
+          } else {
+            showNotice("Test completed — inspect details below", "err");
+          }
+        } catch (e) {
+          testOut.textContent = "Error: " + ((e && e.message) || e);
+          showNotice("Test failed: " + ((e && e.message) || e), "err");
+        } finally {
+          testBtn.disabled = false;
+        }
+      };
+    }
 
     const pwBtn = document.getElementById("v391-pw-btn");
     if (pwBtn) pwBtn.onclick = async () => {

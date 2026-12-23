@@ -590,7 +590,7 @@ begin
 end $$;
 
 -- -----------------------------------------------------------------------------
--- 7B. AUTOMATIC MULTI-SOURCE TELEBIRR RECEIPT VERIFIER (v438)
+-- 7B. AUTOMATIC MULTI-SOURCE TELEBIRR RECEIPT VERIFIER (v439)
 -- -----------------------------------------------------------------------------
 create or replace function public.fayda_extract_telebirr_ref(p_input text)
 returns text
@@ -648,6 +648,109 @@ begin
   return v_clean::numeric;
 exception when others then
   return 0;
+end $$;
+
+create or replace function public.fayda_extract_receipt_json(p_json jsonb)
+returns jsonb
+language plpgsql
+immutable
+as $$
+declare
+  v_l1    jsonb;
+  v_l2    jsonb;
+  v_l3    jsonb;
+  v_amt   numeric := 0;
+  v_acct  text := '';
+  v_rname text := '';
+  v_payer text := '';
+  v_stat  text := '';
+  v_rurl  text := '';
+  v_obj   jsonb;
+  v_arr   jsonb[];
+begin
+  if p_json is null or jsonb_typeof(p_json) <> 'object' then
+    return jsonb_build_object('amount', 0, 'account', '', 'name', '', 'payer', '', 'status', '', 'receipt_url', '');
+  end if;
+
+  v_l1 := coalesce(p_json->'verification', p_json->'data', p_json->'result', p_json->'certificate', p_json);
+  v_l2 := coalesce(v_l1->'data', v_l1->'receipt', v_l1->'transaction', v_l1->'details', v_l1->'result', v_l1);
+  v_l3 := coalesce(v_l2->'receipt', v_l2->'transaction', v_l2->'details', v_l2->'parsed', v_l2);
+  v_arr := array[v_l3, v_l2, v_l1, p_json];
+
+  foreach v_obj in array v_arr loop
+    if v_obj is null or jsonb_typeof(v_obj) <> 'object' then
+      continue;
+    end if;
+
+    if v_amt <= 0 then
+      v_amt := public.fayda_parse_num(coalesce(
+        v_obj->>'settledAmount',     v_obj->>'settled_amount',
+        v_obj->>'transferredAmount', v_obj->>'transferred_amount',
+        v_obj->>'amountPaid',        v_obj->>'amount_paid',
+        v_obj->>'totalPaidAmount',   v_obj->>'total_paid_amount',
+        v_obj->>'totalAmount',       v_obj->>'total_amount',
+        v_obj->>'amount',            v_obj->>'birr', ''
+      ));
+    end if;
+
+    if v_acct = '' then
+      v_acct := btrim(coalesce(
+        v_obj->>'creditedPartyAccountNo',  v_obj->>'credited_party_account_no',
+        v_obj->>'creditedPartyAccount',    v_obj->>'credited_party_account',
+        v_obj->>'receiverAccount',         v_obj->>'receiver_account',
+        v_obj->>'receiverAccountNumber',   v_obj->>'receiver_account_number',
+        v_obj->>'recipientAccount',        v_obj->>'recipient_account',
+        v_obj->>'receiverPhone',           v_obj->>'receiver_phone',
+        v_obj->>'receiverNumber',          v_obj->>'receiver_number',
+        v_obj->>'creditedAccount',         v_obj->>'toAccount',
+        v_obj->>'to_account',              v_obj->>'accountNo',
+        v_obj->>'account', ''
+      ));
+    end if;
+
+    if v_rname = '' then
+      v_rname := btrim(coalesce(
+        v_obj->>'creditedPartyName', v_obj->>'credited_party_name',
+        v_obj->>'creditedParty',     v_obj->>'receiverName',
+        v_obj->>'receiver_name',     v_obj->>'recipientName',
+        v_obj->>'recipient_name',    v_obj->>'receiver',
+        v_obj->>'beneficiaryName',   v_obj->>'toName', ''
+      ));
+    end if;
+
+    if v_payer = '' then
+      v_payer := btrim(coalesce(
+        v_obj->>'payerName',  v_obj->>'payer_name',
+        v_obj->>'senderName', v_obj->>'sender_name',
+        v_obj->>'sender',     v_obj->>'payer',
+        v_obj->>'fromName', ''
+      ));
+    end if;
+
+    if v_stat = '' then
+      v_stat := btrim(coalesce(
+        v_obj->>'transactionStatus', v_obj->>'transaction_status',
+        v_obj->>'paymentStatus',     v_obj->>'payment_status',
+        v_obj->>'status',            v_obj->>'state', ''
+      ));
+    end if;
+
+    if v_rurl = '' then
+      v_rurl := btrim(coalesce(
+        v_obj->>'receipt_url', v_obj->>'receiptUrl',
+        v_obj->>'fallbackUrl', v_obj->>'url', ''
+      ));
+    end if;
+  end loop;
+
+  return jsonb_build_object(
+    'amount',      v_amt,
+    'account',     v_acct,
+    'name',        v_rname,
+    'payer',       v_payer,
+    'status',      v_stat,
+    'receipt_url', v_rurl
+  );
 end $$;
 
 create or replace function public.fayda_match_telebirr_recipient(p_acct text, p_name text)
@@ -719,11 +822,34 @@ begin
     return null;
   end if;
 
-  if v_acct_raw = '' and position('ermias' in v_name_low) > 0 and position('firew' in v_name_low) > 0 then
+  if position('ermias' in v_name_low) > 0 and position('firew' in v_name_low) > 0 then
     return '0902682361';
   end if;
 
   return null;
+end $$;
+
+create or replace function public.fayda_get_secret(p_sec_key text, p_vault_key text default null)
+returns text
+language plpgsql
+stable
+security definer
+set search_path = public, extensions
+as $$
+declare
+  v_val text;
+begin
+  -- Read public.fayda_secrets FIRST (where Admin Settings saves keys)
+  select nullif(btrim(value), '') into v_val
+    from public.fayda_secrets where key = p_sec_key limit 1;
+  if v_val is not null then
+    return v_val;
+  end if;
+  if p_vault_key is not null and p_vault_key <> '' then
+    select nullif(btrim(secret_value), '') into v_val
+      from public.fayda_admin_secrets where key_name = p_vault_key limit 1;
+  end if;
+  return coalesce(v_val, '');
 end $$;
 
 create or replace function public.fayda_verify_telebirr(p_ref text)
@@ -731,7 +857,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = public, extensions
-set statement_timeout = '55s'
+set statement_timeout = '58s'
 as $$
 declare
   v_ref         text := upper(btrim(coalesce(p_ref, '')));
@@ -741,17 +867,21 @@ declare
   v_custom_key  text;
   v_http_res    http_response;
   v_jres        jsonb;
-  v_obj         jsonb;
-  v_rcpt        jsonb;
+  v_ext         jsonb;
   v_amt         numeric := 0;
   v_acct        text := '';
   v_rname       text := '';
   v_payer       text := '';
   v_status      text := '';
   v_ok_flag     text := '';
+  v_req_id      text := '';
+  v_poll_url    text := '';
+  v_poll_i      int;
+  v_birr_url    text := '';
   v_html        text := '';
   v_plain       text := '';
-  v_last_err    text := '';
+  v_diag        text[] := array[]::text[];
+  v_idem        text := 'fayda-' || upper(btrim(coalesce(p_ref, ''))) || '-' || floor(extract(epoch from clock_timestamp()))::text;
 begin
   if v_ref = '' then
     return jsonb_build_object('verified', false, 'error', 'Enter a valid Telebirr transaction reference number.');
@@ -773,22 +903,70 @@ begin
   end if;
 
   begin
-    perform set_config('statement_timeout', '50000', true);
-    perform http_set_curlopt('CURLOPT_TIMEOUT', '14');
-    perform http_set_curlopt('CURLOPT_CONNECTTIMEOUT', '7');
+    perform set_config('statement_timeout', '55000', true);
     perform http_set_curlopt('CURLOPT_FOLLOWLOCATION', '1');
   exception when others then null;
   end;
 
-  -- Source 1: Veritas API (https://verify.cicadagi.com/verify — runs inside Ethiopia)
-  select nullif(btrim(secret_value), '') into v_key
-    from public.fayda_admin_secrets where key_name = 'VERITAS_API_KEY' limit 1;
-  if v_key is null then
-    select nullif(btrim(value), '') into v_key
-      from public.fayda_secrets where key = 'veritas_api_key' limit 1;
-  end if;
+  -- ===========================================================================
+  -- Source 1: Veritas API (veritas.et -> https://verifyapi.leulzenebe.pro/verify-telebirr)
+  --           with secondary fallback to https://verify.cicadagi.com/verify
+  -- ===========================================================================
+  v_key := public.fayda_get_secret('veritas_api_key', 'VERITAS_API_KEY');
+  if v_key <> '' then
+    begin
+      perform http_set_curlopt('CURLOPT_TIMEOUT', '16');
+      perform http_set_curlopt('CURLOPT_CONNECTTIMEOUT', '7');
+    exception when others then null;
+    end;
 
-  if v_key is not null and v_key <> '' then
+    -- 1A: Official veritas.et dedicated Telebirr endpoint
+    begin
+      select * into v_http_res from http((
+        'POST',
+        'https://verifyapi.leulzenebe.pro/verify-telebirr',
+        array[
+          http_header('x-api-key', v_key),
+          http_header('Accept', 'application/json')
+        ],
+        'application/json',
+        jsonb_build_object('reference', v_ref)::text
+      )::http_request);
+
+      v_jres := null;
+      begin v_jres := nullif(btrim(coalesce(v_http_res.content, '')), '')::jsonb;
+      exception when others then v_jres := null; end;
+
+      if coalesce(v_http_res.status, 0) >= 200 and coalesce(v_http_res.status, 0) < 300 and v_jres is not null then
+        v_ok_flag := lower(coalesce(v_jres->>'success', v_jres->>'verified', ''));
+        v_ext     := public.fayda_extract_receipt_json(v_jres);
+        v_amt     := coalesce((v_ext->>'amount')::numeric, 0);
+        if v_ok_flag <> 'false' and v_amt > 0 then
+          return jsonb_build_object(
+            'verified', true,
+            'amount',   v_amt,
+            'account',  v_ext->>'account',
+            'name',     v_ext->>'name',
+            'payer',    v_ext->>'payer',
+            'status',   coalesce(nullif(v_ext->>'status', ''), 'Completed'),
+            'source',   'veritas',
+            'raw',      left(coalesce(v_http_res.content, ''), 450)
+          );
+        end if;
+        v_diag := array_append(v_diag, 'Veritas: ' || left(coalesce(v_jres->>'error', v_jres->>'message', 'no amount in response'), 90));
+      else
+        v_diag := array_append(v_diag, 'Veritas: HTTP ' || coalesce(v_http_res.status::text, '0') || ' ' || left(coalesce(v_jres->>'error', v_jres->>'message', v_http_res.content, ''), 80));
+      end if;
+    exception when others then
+      v_diag := array_append(v_diag, 'Veritas: ' || left(sqlerrm, 80));
+    end;
+
+    -- 1B: Secondary Cicadagi Veritas endpoint (only if 1A did not succeed)
+    begin
+      perform http_set_curlopt('CURLOPT_TIMEOUT', '9');
+      perform http_set_curlopt('CURLOPT_CONNECTTIMEOUT', '5');
+    exception when others then null;
+    end;
     begin
       select * into v_http_res from http((
         'POST',
@@ -798,93 +976,53 @@ begin
           http_header('Accept', 'application/json')
         ],
         'application/json',
-        jsonb_build_object('reference', v_ref, 'rail', 'telebirr', 'bank', 'telebirr')::text
+        jsonb_build_object('reference', v_ref, 'rail', 'telebirr')::text
       )::http_request);
 
       v_jres := null;
-      begin
-        v_jres := nullif(btrim(coalesce(v_http_res.content, '')), '')::jsonb;
-      exception when others then v_jres := null;
-      end;
+      begin v_jres := nullif(btrim(coalesce(v_http_res.content, '')), '')::jsonb;
+      exception when others then v_jres := null; end;
 
       if coalesce(v_http_res.status, 0) >= 200 and coalesce(v_http_res.status, 0) < 300 and v_jres is not null then
-        v_obj  := coalesce(v_jres->'data', v_jres->'result', v_jres->'certificate', v_jres);
-        v_rcpt := coalesce(v_obj->'receipt', v_obj->'transaction', v_obj);
-        v_ok_flag := lower(coalesce(v_jres->>'success', v_jres->>'verified', v_obj->>'verified', ''));
-
-        v_amt := public.fayda_parse_num(coalesce(
-          v_rcpt->>'settledAmount', v_rcpt->>'settled_amount',
-          v_rcpt->>'amountPaid',    v_rcpt->>'amount_paid',
-          v_rcpt->>'amount',        v_rcpt->>'transferredAmount',
-          v_rcpt->>'totalPaidAmount', v_rcpt->>'totalAmount',
-          v_obj->>'settledAmount',  v_obj->>'amountPaid', v_obj->>'amount',
-          v_jres->>'amountPaid',    v_jres->>'settledAmount', v_jres->>'amount', ''
-        ));
-        v_acct := coalesce(
-          v_rcpt->>'creditedPartyAccountNo', v_rcpt->>'credited_party_account_no',
-          v_rcpt->>'creditedPartyAccount',   v_rcpt->>'credited_party_account',
-          v_rcpt->>'receiverAccount',        v_rcpt->>'receiver_account',
-          v_rcpt->>'recipientAccount',       v_rcpt->>'recipient_account',
-          v_rcpt->>'receiverPhone',          v_rcpt->>'receiver_phone',
-          v_rcpt->>'toAccount',              v_rcpt->>'account',
-          v_obj->>'creditedPartyAccountNo',  v_obj->>'receiverAccount', v_obj->>'receiver',
-          v_jres->>'creditedPartyAccountNo', v_jres->>'receiverAccount', ''
-        );
-        v_rname := coalesce(
-          v_rcpt->>'creditedPartyName', v_rcpt->>'credited_party_name',
-          v_rcpt->>'creditedParty',     v_rcpt->>'receiverName',
-          v_rcpt->>'receiver_name',     v_rcpt->>'recipientName',
-          v_rcpt->>'recipient_name',    v_obj->>'creditedPartyName',
-          v_obj->>'receiverName',       v_jres->>'creditedPartyName',
-          v_jres->>'receiverName', ''
-        );
-        v_payer := coalesce(
-          v_rcpt->>'payerName', v_rcpt->>'payer_name', v_rcpt->>'senderName', v_rcpt->>'payer',
-          v_obj->>'payerName',  v_jres->>'payerName', ''
-        );
-        v_status := coalesce(
-          v_rcpt->>'transactionStatus', v_rcpt->>'transaction_status', v_rcpt->>'status',
-          v_obj->>'status', v_jres->>'status', 'PAID'
-        );
-
+        v_ok_flag := lower(coalesce(v_jres->>'success', v_jres->>'verified', ''));
+        v_ext     := public.fayda_extract_receipt_json(v_jres);
+        v_amt     := coalesce((v_ext->>'amount')::numeric, 0);
         if v_ok_flag <> 'false' and v_amt > 0 then
           return jsonb_build_object(
             'verified', true,
             'amount',   v_amt,
-            'account',  v_acct,
-            'name',     v_rname,
-            'payer',    v_payer,
-            'status',   v_status,
-            'source',   'veritas',
+            'account',  v_ext->>'account',
+            'name',     v_ext->>'name',
+            'payer',    v_ext->>'payer',
+            'status',   coalesce(nullif(v_ext->>'status', ''), 'Completed'),
+            'source',   'veritas_cicadagi',
             'raw',      left(coalesce(v_http_res.content, ''), 450)
           );
-        elsif v_jres->>'error' is not null or v_jres->>'message' is not null then
-          v_last_err := coalesce(v_jres->>'error', v_jres->>'message');
         end if;
-      elsif v_jres is not null then
-        v_last_err := coalesce(v_jres->>'error', v_jres->>'message', 'Veritas HTTP ' || coalesce(v_http_res.status::text, '0'));
       end if;
-    exception when others then
-      v_last_err := 'Veritas unreachable: ' || left(sqlerrm, 120);
+    exception when others then null;
     end;
   end if;
 
-  -- Source 2: Verify.ET API (https://verify.et/api/verify)
-  v_key := null;
-  select nullif(btrim(secret_value), '') into v_key
-    from public.fayda_admin_secrets where key_name = 'VERIFY_ET_API_KEY' limit 1;
-  if v_key is null then
-    select nullif(btrim(value), '') into v_key
-      from public.fayda_secrets where key = 'verify_et_api_key' limit 1;
-  end if;
+  -- ===========================================================================
+  -- Source 2: Verify.ET API (https://verify.et/api/verify?waitMs=8000)
+  --           Supports synchronous waitMs=8000 AND HTTP 202 async polling!
+  -- ===========================================================================
+  v_key := public.fayda_get_secret('verify_et_api_key', 'VERIFY_ET_API_KEY');
+  if v_key <> '' then
+    begin
+      perform http_set_curlopt('CURLOPT_TIMEOUT', '15');
+      perform http_set_curlopt('CURLOPT_CONNECTTIMEOUT', '6');
+    exception when others then null;
+    end;
 
-  if v_key is not null and v_key <> '' then
     begin
       select * into v_http_res from http((
         'POST',
-        'https://verify.et/api/verify',
+        'https://verify.et/api/verify?waitMs=8000',
         array[
           http_header('x-api-key', v_key),
+          http_header('Idempotency-Key', v_idem),
           http_header('Accept', 'application/json')
         ],
         'application/json',
@@ -892,70 +1030,158 @@ begin
       )::http_request);
 
       v_jres := null;
-      begin
-        v_jres := nullif(btrim(coalesce(v_http_res.content, '')), '')::jsonb;
-      exception when others then v_jres := null;
-      end;
+      begin v_jres := nullif(btrim(coalesce(v_http_res.content, '')), '')::jsonb;
+      exception when others then v_jres := null; end;
 
+      -- Check immediate 200 result first
       if coalesce(v_http_res.status, 0) >= 200 and coalesce(v_http_res.status, 0) < 300 and v_jres is not null then
-        v_obj  := coalesce(v_jres->'data', v_jres->'result', v_jres);
-        v_rcpt := coalesce(v_obj->'receipt', v_obj->'transaction', v_obj);
-        v_ok_flag := lower(coalesce(v_jres->>'success', v_jres->>'verified', v_obj->>'verified', ''));
-
-        v_amt := public.fayda_parse_num(coalesce(
-          v_rcpt->>'settledAmount', v_rcpt->>'settled_amount',
-          v_rcpt->>'amount',        v_rcpt->>'amountPaid',
-          v_rcpt->>'totalPaidAmount', v_rcpt->>'totalAmount',
-          v_obj->>'settledAmount',  v_obj->>'amount', v_jres->>'amount', ''
-        ));
-        v_acct := coalesce(
-          v_rcpt->>'creditedPartyAccountNo', v_rcpt->>'credited_party_account_no',
-          v_rcpt->>'receiverAccount',        v_rcpt->>'receiver_account',
-          v_rcpt->>'recipientAccount',       v_rcpt->>'creditedPartyAccount',
-          v_rcpt->>'receiverPhone',          v_obj->>'receiverAccount', ''
-        );
-        v_rname := coalesce(
-          v_rcpt->>'creditedPartyName', v_rcpt->>'credited_party_name',
-          v_rcpt->>'receiverName',      v_rcpt->>'receiver_name',
-          v_rcpt->>'recipientName',     v_obj->>'receiverName', ''
-        );
-        v_payer := coalesce(
-          v_rcpt->>'payerName', v_rcpt->>'payer_name', v_rcpt->>'senderName', v_obj->>'payerName', ''
-        );
-        v_status := coalesce(
-          v_rcpt->>'transactionStatus', v_rcpt->>'status', v_obj->>'status', v_jres->>'status', 'Completed'
-        );
-
+        v_ext := public.fayda_extract_receipt_json(v_jres);
+        v_amt := coalesce((v_ext->>'amount')::numeric, 0);
+        v_ok_flag := lower(coalesce(v_jres->>'success', ''));
         if v_ok_flag <> 'false' and v_amt > 0 then
           return jsonb_build_object(
             'verified', true,
             'amount',   v_amt,
-            'account',  v_acct,
-            'name',     v_rname,
-            'payer',    v_payer,
-            'status',   v_status,
+            'account',  v_ext->>'account',
+            'name',     v_ext->>'name',
+            'payer',    v_ext->>'payer',
+            'status',   coalesce(nullif(v_ext->>'status', ''), 'verified'),
             'source',   'verify_et',
             'raw',      left(coalesce(v_http_res.content, ''), 450)
           );
-        elsif v_jres->>'error' is not null or v_jres->>'message' is not null then
-          v_last_err := coalesce(v_jres->>'error', v_jres->>'message');
         end if;
+
+        -- Handle HTTP 202 / async pending job: poll GET /api/verify/:requestId up to 3 times
+        v_req_id := btrim(coalesce(
+          v_jres->>'requestId',
+          v_jres->'data'->>'requestId',
+          v_jres->'verification'->>'id',
+          v_jres->'verification'->>'requestId',
+          ''
+        ));
+        v_poll_url := btrim(coalesce(v_jres->'links'->>'status', ''));
+        if v_poll_url <> '' and left(v_poll_url, 1) = '/' then
+          v_poll_url := 'https://verify.et' || v_poll_url;
+        elsif v_poll_url = '' and v_req_id <> '' then
+          v_poll_url := 'https://verify.et/api/verify/' || v_req_id;
+        end if;
+
+        if v_poll_url <> '' and (coalesce(v_http_res.status, 0) = 202 or lower(coalesce(v_ext->>'status', '')) in ('pending', 'processing', 'queued', 'accepted', '')) then
+          for v_poll_i in 1..3 loop
+            perform pg_sleep(2.5);
+            select * into v_http_res from http((
+              'GET',
+              v_poll_url,
+              array[
+                http_header('x-api-key', v_key),
+                http_header('Accept', 'application/json')
+              ],
+              null,
+              null
+            )::http_request);
+
+            v_jres := null;
+            begin v_jres := nullif(btrim(coalesce(v_http_res.content, '')), '')::jsonb;
+            exception when others then v_jres := null; end;
+
+            if v_jres is not null then
+              v_ext := public.fayda_extract_receipt_json(v_jres);
+              v_amt := coalesce((v_ext->>'amount')::numeric, 0);
+              v_status := lower(coalesce(v_ext->>'status', ''));
+              if v_amt > 0 and v_status !~ '(fail|not_found|reject|invalid|error)' then
+                return jsonb_build_object(
+                  'verified', true,
+                  'amount',   v_amt,
+                  'account',  v_ext->>'account',
+                  'name',     v_ext->>'name',
+                  'payer',    v_ext->>'payer',
+                  'status',   coalesce(nullif(v_ext->>'status', ''), 'verified'),
+                  'source',   'verify_et',
+                  'raw',      left(coalesce(v_http_res.content, ''), 450)
+                );
+              end if;
+              if v_status ~ '(fail|not_found|reject|invalid|error|expired)' then
+                exit;
+              end if;
+            end if;
+          end loop;
+        end if;
+
+        v_diag := array_append(v_diag, 'Verify.ET: ' || left(coalesce(v_jres->>'error', v_jres->>'message', 'status ' || coalesce(v_ext->>'status', v_http_res.status::text)), 90));
+      else
+        v_diag := array_append(v_diag, 'Verify.ET: HTTP ' || coalesce(v_http_res.status::text, '0') || ' ' || left(coalesce(v_jres->>'error', v_jres->>'message', v_http_res.content, ''), 80));
       end if;
     exception when others then
-      v_last_err := 'Verify.ET unreachable: ' || left(sqlerrm, 120);
+      v_diag := array_append(v_diag, 'Verify.ET: ' || left(sqlerrm, 80));
     end;
   end if;
 
-  -- Source 3: Check.et API (https://api.check.et/api/v1/verify)
-  v_key := null;
-  select nullif(btrim(secret_value), '') into v_key
-    from public.fayda_admin_secrets where key_name = 'CHECK_ET_API_KEY' limit 1;
-  if v_key is null then
-    select nullif(btrim(value), '') into v_key
-      from public.fayda_secrets where key = 'check_et_api_key' limit 1;
+  -- ===========================================================================
+  -- Source 3: BirrVerify API (https://api.birrverify.com/api/v1/verify)
+  -- ===========================================================================
+  v_key := public.fayda_get_secret('birrverify_api_key', 'BIRRVERIFY_API_KEY');
+  if v_key <> '' then
+    begin
+      perform http_set_curlopt('CURLOPT_TIMEOUT', '10');
+      perform http_set_curlopt('CURLOPT_CONNECTTIMEOUT', '5');
+    exception when others then null;
+    end;
+
+    begin
+      select * into v_http_res from http((
+        'POST',
+        'https://api.birrverify.com/api/v1/verify',
+        array[
+          http_header('X-API-Key', v_key),
+          http_header('Accept', 'application/json')
+        ],
+        'application/json',
+        jsonb_build_object('bank', 'telebirr', 'reference', v_ref)::text
+      )::http_request);
+
+      v_jres := null;
+      begin v_jres := nullif(btrim(coalesce(v_http_res.content, '')), '')::jsonb;
+      exception when others then v_jres := null; end;
+
+      if coalesce(v_http_res.status, 0) >= 200 and coalesce(v_http_res.status, 0) < 300 and v_jres is not null then
+        v_ext := public.fayda_extract_receipt_json(v_jres);
+        v_amt := coalesce((v_ext->>'amount')::numeric, 0);
+        v_birr_url := btrim(coalesce(v_ext->>'receipt_url', ''));
+        if lower(coalesce(v_jres->>'success', '')) = 'true' and v_amt > 0 then
+          return jsonb_build_object(
+            'verified', true,
+            'amount',   v_amt,
+            'account',  v_ext->>'account',
+            'name',     v_ext->>'name',
+            'payer',    v_ext->>'payer',
+            'status',   coalesce(nullif(v_ext->>'status', ''), 'Completed'),
+            'source',   'birrverify',
+            'raw',      left(coalesce(v_http_res.content, ''), 450)
+          );
+        elsif lower(coalesce(v_jres->>'success', '')) = 'true' and v_birr_url <> '' then
+          v_diag := array_append(v_diag, 'BirrVerify: returned receipt link only (no parsed amount yet)');
+        else
+          v_diag := array_append(v_diag, 'BirrVerify: ' || left(coalesce(v_jres->'error'->>'message', v_jres->>'error', v_jres->>'message', 'unverified'), 80));
+        end if;
+      else
+        v_diag := array_append(v_diag, 'BirrVerify: HTTP ' || coalesce(v_http_res.status::text, '0') || ' ' || left(coalesce(v_jres->'error'->>'message', v_jres->>'message', ''), 80));
+      end if;
+    exception when others then
+      v_diag := array_append(v_diag, 'BirrVerify: ' || left(sqlerrm, 80));
+    end;
   end if;
 
-  if v_key is not null and v_key <> '' then
+  -- ===========================================================================
+  -- Source 4: Check.et API (https://api.check.et/api/v1/verify)
+  -- ===========================================================================
+  v_key := public.fayda_get_secret('check_et_api_key', 'CHECK_ET_API_KEY');
+  if v_key <> '' then
+    begin
+      perform http_set_curlopt('CURLOPT_TIMEOUT', '10');
+      perform http_set_curlopt('CURLOPT_CONNECTTIMEOUT', '5');
+    exception when others then null;
+    end;
+
     begin
       select * into v_http_res from http((
         'POST',
@@ -969,66 +1195,50 @@ begin
       )::http_request);
 
       v_jres := null;
-      begin
-        v_jres := nullif(btrim(coalesce(v_http_res.content, '')), '')::jsonb;
-      exception when others then v_jres := null;
-      end;
+      begin v_jres := nullif(btrim(coalesce(v_http_res.content, '')), '')::jsonb;
+      exception when others then v_jres := null; end;
 
       if coalesce(v_http_res.status, 0) >= 200 and coalesce(v_http_res.status, 0) < 300 and v_jres is not null then
-        v_obj  := coalesce(v_jres->'data', v_jres);
-        v_rcpt := coalesce(v_obj->'receipt', v_obj);
-        v_ok_flag := lower(coalesce(v_jres->>'success', ''));
-
-        v_amt := public.fayda_parse_num(coalesce(
-          v_rcpt->>'settled_amount', v_rcpt->>'amount', v_rcpt->>'total_paid',
-          v_obj->>'amount', ''
-        ));
-        v_acct := coalesce(
-          v_rcpt->>'receiver_account', v_rcpt->>'credited_party_account',
-          v_rcpt->>'receiver_phone',   v_rcpt->>'to_account', ''
-        );
-        v_rname := coalesce(
-          v_rcpt->>'receiver_name', v_rcpt->>'credited_party_name', v_rcpt->>'receiver', ''
-        );
-        v_payer := coalesce(v_rcpt->>'payer_name', v_rcpt->>'sender_name', '');
-        v_status := coalesce(v_rcpt->>'status', v_obj->>'status', 'Completed');
-
-        if v_ok_flag = 'true' and v_amt > 0 then
+        v_ext := public.fayda_extract_receipt_json(v_jres);
+        v_amt := coalesce((v_ext->>'amount')::numeric, 0);
+        if lower(coalesce(v_jres->>'success', '')) = 'true' and v_amt > 0 then
           return jsonb_build_object(
             'verified', true,
             'amount',   v_amt,
-            'account',  v_acct,
-            'name',     v_rname,
-            'payer',    v_payer,
-            'status',   v_status,
+            'account',  v_ext->>'account',
+            'name',     v_ext->>'name',
+            'payer',    v_ext->>'payer',
+            'status',   coalesce(nullif(v_ext->>'status', ''), 'Completed'),
             'source',   'check_et',
             'raw',      left(coalesce(v_http_res.content, ''), 450)
           );
-        elsif v_jres->>'error' is not null or v_jres->>'message' is not null then
-          v_last_err := coalesce(v_jres->>'error', v_jres->>'message');
         end if;
+        v_diag := array_append(v_diag, 'Check.et: ' || left(coalesce(v_jres->>'error', v_jres->>'message', 'unverified'), 80));
+      else
+        v_diag := array_append(v_diag, 'Check.et: HTTP ' || coalesce(v_http_res.status::text, '0'));
       end if;
     exception when others then
-      v_last_err := 'Check.et unreachable: ' || left(sqlerrm, 120);
+      v_diag := array_append(v_diag, 'Check.et: ' || left(sqlerrm, 80));
     end;
   end if;
 
-  -- Source 4: Custom Self-Hosted Telebirr Verifier URL (optional)
-  select nullif(btrim(secret_value), '') into v_custom_url
-    from public.fayda_admin_secrets where key_name = 'CUSTOM_TELEBIRR_VERIFY_URL' limit 1;
-  if v_custom_url is null then
-    select nullif(btrim(value), '') into v_custom_url
-      from public.fayda_secrets where key = 'custom_telebirr_verify_url' limit 1;
-  end if;
+  -- ===========================================================================
+  -- Source 5: Custom Self-Hosted Telebirr Verifier URL (optional)
+  -- ===========================================================================
+  v_custom_url := public.fayda_get_secret('custom_telebirr_verify_url', 'CUSTOM_TELEBIRR_VERIFY_URL');
+  if v_custom_url ~* '^https?://' then
+    v_custom_key := public.fayda_get_secret('custom_telebirr_verify_key', 'CUSTOM_TELEBIRR_VERIFY_KEY');
+    begin
+      perform http_set_curlopt('CURLOPT_TIMEOUT', '10');
+      perform http_set_curlopt('CURLOPT_CONNECTTIMEOUT', '5');
+    exception when others then null;
+    end;
 
-  if v_custom_url is not null and v_custom_url ~* '^https?://' then
-    select nullif(btrim(secret_value), '') into v_custom_key
-      from public.fayda_admin_secrets where key_name = 'CUSTOM_TELEBIRR_VERIFY_KEY' limit 1;
     begin
       select * into v_http_res from http((
         'POST',
         v_custom_url,
-        case when coalesce(v_custom_key, '') <> ''
+        case when v_custom_key <> ''
           then array[http_header('x-api-key', v_custom_key), http_header('Accept', 'application/json')]
           else array[http_header('Accept', 'application/json')]
         end,
@@ -1037,60 +1247,44 @@ begin
       )::http_request);
 
       v_jres := null;
-      begin
-        v_jres := nullif(btrim(coalesce(v_http_res.content, '')), '')::jsonb;
-      exception when others then v_jres := null;
-      end;
+      begin v_jres := nullif(btrim(coalesce(v_http_res.content, '')), '')::jsonb;
+      exception when others then v_jres := null; end;
 
       if coalesce(v_http_res.status, 0) >= 200 and coalesce(v_http_res.status, 0) < 300 and v_jres is not null then
-        v_obj  := coalesce(v_jres->'data', v_jres->'result', v_jres);
-        v_rcpt := coalesce(v_obj->'receipt', v_obj->'transaction', v_obj);
-        v_ok_flag := lower(coalesce(v_jres->>'success', v_jres->>'verified', ''));
-
-        v_amt := public.fayda_parse_num(coalesce(
-          v_rcpt->>'settledAmount', v_rcpt->>'settled_amount', v_rcpt->>'amountPaid',
-          v_rcpt->>'amount', v_obj->>'amount', v_jres->>'amount', ''
-        ));
-        v_acct := coalesce(
-          v_rcpt->>'creditedPartyAccountNo', v_rcpt->>'receiverAccount',
-          v_rcpt->>'receiver_account', v_rcpt->>'account', v_obj->>'account', ''
-        );
-        v_rname := coalesce(
-          v_rcpt->>'creditedPartyName', v_rcpt->>'receiverName',
-          v_rcpt->>'receiver_name', v_obj->>'receiverName', ''
-        );
-        v_payer := coalesce(v_rcpt->>'payerName', v_rcpt->>'payer_name', v_obj->>'payerName', '');
-        v_status := coalesce(v_rcpt->>'transactionStatus', v_rcpt->>'status', v_obj->>'status', 'Completed');
-
-        if v_ok_flag <> 'false' and v_amt > 0 then
+        v_ext := public.fayda_extract_receipt_json(v_jres);
+        v_amt := coalesce((v_ext->>'amount')::numeric, 0);
+        if lower(coalesce(v_jres->>'success', v_jres->>'verified', '')) <> 'false' and v_amt > 0 then
           return jsonb_build_object(
             'verified', true,
             'amount',   v_amt,
-            'account',  v_acct,
-            'name',     v_rname,
-            'payer',    v_payer,
-            'status',   v_status,
+            'account',  v_ext->>'account',
+            'name',     v_ext->>'name',
+            'payer',    v_ext->>'payer',
+            'status',   coalesce(nullif(v_ext->>'status', ''), 'Completed'),
             'source',   'custom_verifier',
             'raw',      left(coalesce(v_http_res.content, ''), 450)
           );
         end if;
       end if;
     exception when others then
-      v_last_err := 'Custom verifier unreachable: ' || left(sqlerrm, 120);
+      v_diag := array_append(v_diag, 'Custom URL: ' || left(sqlerrm, 80));
     end;
   end if;
 
-  -- Source 5: Direct Official Telebirr HTML Receipt Page
+  -- ===========================================================================
+  -- Source 6: Direct Official Telebirr HTML Receipt Page
+  -- ===========================================================================
   begin
-    perform http_set_curlopt('CURLOPT_TIMEOUT', '10');
-    perform http_set_curlopt('CURLOPT_CONNECTTIMEOUT', '5');
+    perform http_set_curlopt('CURLOPT_TIMEOUT', '8');
+    perform http_set_curlopt('CURLOPT_CONNECTTIMEOUT', '4');
   exception when others then null;
   end;
 
   begin
     select * into v_http_res from http((
       'GET',
-      'https://transactioninfo.ethiotelecom.et/receipt/' || v_ref,
+      case when v_birr_url ~* '^https://transactioninfo\.ethiotelecom\.et/receipt/' then v_birr_url
+           else 'https://transactioninfo.ethiotelecom.et/receipt/' || v_ref end,
       array[
         http_header('User-Agent', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'),
         http_header('Accept', 'text/html,application/xhtml+xml')
@@ -1149,18 +1343,15 @@ begin
         );
       end if;
     end if;
+    v_diag := array_append(v_diag, 'Direct Telebirr: geo-blocked or HTTP ' || coalesce(v_http_res.status::text, '0'));
   exception when others then
-    if v_last_err = '' then
-      v_last_err := 'Telebirr receipt endpoint unreachable: ' || left(sqlerrm, 120);
-    end if;
+    v_diag := array_append(v_diag, 'Direct Telebirr: timeout/geo-blocked');
   end;
 
   return jsonb_build_object(
-    'verified', false,
-    'error',    case
-      when v_last_err <> '' then 'Payment could not be verified automatically (' || v_last_err || '). Make sure the Telebirr transfer is completed to 0902682361 or 0920889688 and try again.'
-      else 'Telebirr transaction ' || v_ref || ' was not found or is not completed. Please check your transaction number and try again.'
-    end
+    'verified',    false,
+    'diagnostics', to_jsonb(v_diag),
+    'error',       'Auto-verification failed for ' || v_ref || ' — ' || array_to_string(v_diag, ' | ')
   );
 end $$;
 
@@ -1841,6 +2032,21 @@ begin
       values ('custom_telebirr_verify_url', btrim(coalesce(p->>'url', p->>'apiKey', '')))
       on conflict (key) do update set value = excluded.value;
 
+    elsif a = 'adminTestTelebirr' then
+      v_ref := public.fayda_extract_telebirr_ref(coalesce(p->>'reference', ''));
+      return jsonb_build_object(
+        'ok', true,
+        'keys', jsonb_build_object(
+          'veritas',    (public.fayda_get_secret('veritas_api_key', 'VERITAS_API_KEY') <> ''),
+          'verify_et',  (public.fayda_get_secret('verify_et_api_key', 'VERIFY_ET_API_KEY') <> ''),
+          'birrverify', (public.fayda_get_secret('birrverify_api_key', 'BIRRVERIFY_API_KEY') <> ''),
+          'check_et',   (public.fayda_get_secret('check_et_api_key', 'CHECK_ET_API_KEY') <> ''),
+          'custom_url', (public.fayda_get_secret('custom_telebirr_verify_url', 'CUSTOM_TELEBIRR_VERIFY_URL') <> '')
+        ),
+        'reference', v_ref,
+        'result', case when v_ref <> '' then public.fayda_verify_telebirr(v_ref) else null end
+      );
+
     elsif a = 'adminSms' then
       return public.fayda_add_credit(coalesce(p->>'text', ''), coalesce(p->>'account', ''), 'admin-sms');
 
@@ -2393,6 +2599,8 @@ revoke execute on function
   public.fayda_add_credit(text, text, text),
   public.fayda_extract_telebirr_ref(text),
   public.fayda_parse_num(text),
+  public.fayda_extract_receipt_json(jsonb),
+  public.fayda_get_secret(text, text),
   public.fayda_match_telebirr_recipient(text, text),
   public.fayda_verify_telebirr(text),
   public.fayda_api(jsonb)
