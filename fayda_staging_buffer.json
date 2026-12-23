@@ -1,5 +1,5 @@
 {
-  "version": "433",
+  "version": "434",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -713,5 +713,14 @@
     "historyUnshiftPutsNewFanCardsAtTop": true,
     "templateAndColorModePickerVisibleOnFanTab": true,
     "companionPdfDownloadButtonOnResultCard": true
+  },
+  "v434FullPersonPortraitCutout": {
+    "drawPortraitFullContainAnchoredBottom": true,
+    "keepPrimaryAndFillHolesPreservesTorsoAndShoulders": true,
+    "refineMaskWithLabSideSeedLimit": 0.72,
+    "refineMaskWithLabLowerTorsoProtection": true,
+    "runPrecisionPersonCutoutSideSeedLimit": 0.72,
+    "cropAlphaCanvasPreservesBottomEdge": true,
+    "printablePdfPhotoContainFitAnchoredBottom": true
   }
 }
