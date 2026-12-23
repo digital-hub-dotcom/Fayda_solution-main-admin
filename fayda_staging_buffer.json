@@ -1,5 +1,5 @@
 {
-  "version": "435",
+  "version": "436",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -731,5 +731,24 @@
     "keepPrimaryAndFillHolesOuterShoulderAnchors": true,
     "cropAlphaCanvasSnapsLeftRightBottomEdges": true,
     "drawPortraitZeroHorizontalInset": true
+  },
+  "v436PortraitBoundaryBox": {
+    "mainPortraitBox": {
+      "x": 58,
+      "y": 120,
+      "w": 316,
+      "h": 456,
+      "right": 374,
+      "bottom": 576
+    },
+    "miniPortraitBox": {
+      "x": 822,
+      "y": 454,
+      "w": 98,
+      "h": 122
+    },
+    "whiteShirtShoulderProtectionInLabRefinement": true,
+    "pruneWallRimPixelsCapY": 0.62,
+    "cropAlphaCanvasPadTop": 0.02
   }
 }
