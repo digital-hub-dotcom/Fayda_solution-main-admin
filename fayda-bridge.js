@@ -72,24 +72,33 @@
 
   const OTP_ACTIONS = new Set(["sendOtp", "verifyOtp", "getPdf", "lookupFinByPhone"]);
   const DEFAULT_OTP_API = BASE + "/functions/v1/fayda-otp";
-  const OTP_SETUP_ERR = "FAN OTP Edge Function (fayda-otp) is not deployed yet. Deploy supabase-functions/fayda-otp to Supabase and set FAYDA_IDPRINTERS_KEY.";
+  const OTP_SETUP_ERR = "OTP Edge Function 'fayda-otp' is not reachable (not deployed yet, Verify JWT is still ON, or CORS blocked). Deploy supabase-functions/fayda-otp in Supabase Edge Functions with Verify JWT turned OFF and set FAYDA_IDPRINTERS_KEY.";
 
   async function callOtpProxy(action, data = {}) {
     let customUrl = "";
     try { customUrl = (window.FAYDA_OTP_API || localStorage.getItem("fayda_otp_api") || "").trim(); } catch (_) {}
     const url = customUrl || DEFAULT_OTP_API;
+    const headers = { "Content-Type": "application/json", apikey: KEY };
+    if (/^eyJ/.test(KEY)) headers.Authorization = "Bearer " + KEY;
     let r;
     try {
       r = await fetch(url, {
         method: "POST",
-        headers: { "Content-Type": "application/json", apikey: KEY, Authorization: "Bearer " + KEY },
+        mode: "cors",
+        headers,
         body: JSON.stringify({ action, ...data })
       });
     } catch (_) {
-      throw fail(NET_ERR, 0);
+      if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        throw fail(NET_ERR, 0);
+      }
+      throw fail(OTP_SETUP_ERR, 0);
     }
     const j = await r.json().catch(() => null);
     if (r.status === 404) throw fail(OTP_SETUP_ERR, 404);
+    if (r.status === 401 && (!j || /jwt/i.test(String(j.message || j.error || "")))) {
+      throw fail("Supabase Edge Function 'fayda-otp' rejected the request (Verify JWT is ON). Turn OFF 'Verify JWT' in Supabase -> Edge Functions -> fayda-otp -> Details.", 401);
+    }
     if (!r.ok || j === null) throw fail((j && (j.error || j.message)) || `OTP server error (${r.status})`, r.status);
     if (j.error) throw fail(j.error, Number(j.code) || 400);
     return j;
