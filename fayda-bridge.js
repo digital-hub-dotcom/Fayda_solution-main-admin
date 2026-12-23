@@ -451,13 +451,60 @@
     } catch (_) {}
   }
 
-  /* Verifies the receipt/reference, ensures receiving payment accounts (0902682361 / 0920889688) are configured, and credits balance. */
+  /* Parses bare Telebirr reference, receipt URL, English SMS, or Amharic SMS cleanly */
+  function parseTelebirrInput(raw) {
+    const s = String(raw || "").trim();
+    const isFullSms = s.length > 32 || /\s/.test(s);
+    let ref = "";
+
+    const urlQueryM = s.match(/transactionno=([A-Za-z0-9_-]{6,32})/i);
+    const urlPathM  = s.match(/transactioninfo\.ethiotelecom\.et\/receipt\/([A-Za-z0-9_-]{6,32})/i);
+    const amhRefM   = s.match(/የሂሳብ\s*እንቅስቃሴ\s*ቁጥርዎ[^A-Za-z0-9]*([A-Za-z0-9]{6,32})/);
+    const engRefM   = s.match(/transaction\s+(?:number|no\.?|id)\s*(?:is|:)?\s*([A-Za-z0-9]{6,32})/i);
+    const genRefM   = s.match(/ref(?:erence)?\s*(?:no\.?|number|id)?\s*(?:is|:)?\s*([A-Za-z0-9_-]{6,32})/i);
+
+    if (urlQueryM) ref = urlQueryM[1];
+    else if (urlPathM) ref = urlPathM[1];
+    else if (amhRefM) ref = amhRefM[1];
+    else if (engRefM) ref = engRefM[1];
+    else if (genRefM) ref = genRefM[1];
+    else if (isFullSms) {
+      const codeM = s.match(/\b([A-Z]{2,4}[A-Z0-9]*\d[A-Z0-9]{4,18})\b/);
+      ref = codeM ? codeM[1] : "";
+    } else {
+      ref = s;
+    }
+    ref = String(ref || "").trim().toUpperCase();
+
+    let recipientMatched = true;
+    let nameMatched = true;
+    if (isFullSms && !urlPathM && !urlQueryM) {
+      const has0902 = /(?:0?902682361|251902682361|902\*+61|9\*+2361|0902\*+61)/i.test(s);
+      const has0920 = /(?:0?920889688|251920889688|920\*+88|9\*+9688|0920\*+88)/i.test(s);
+      const explicitPhones = s.match(/(?:\+?251|0)[79]\d{8}/g) || [];
+      if (explicitPhones.length > 0 && !has0902 && !has0920) {
+        const toOther = s.match(/\bto\b[^.\n]{0,40}((?:\+?251|0)[79]\d{8})/i);
+        if (toOther) {
+          const d9 = toOther[1].replace(/\D/g, "").slice(-9);
+          if (d9 !== "902682361" && d9 !== "920889688") recipientMatched = false;
+        }
+      }
+      const toNameM = s.match(/\bto\s+([A-Za-z]{3,}(?:\s+[A-Za-z]{2,})?)/i);
+      if (toNameM && !/ermias/i.test(s) && !has0902 && !has0920) {
+        nameMatched = false;
+      }
+    }
+
+    return { reference: ref, isFullSms, recipientMatched, nameMatched };
+  }
+  window.faydaParseTelebirrInput = parseTelebirrInput;
+
+  /* Verifies the Telebirr receipt automatically on the server (auto-detects exact amount & recipient 0902682361 / 0920889688) and credits balance immediately. Never sends unpaid/unverified requests to Admin. */
   async function pay({ method, reference }) {
     const ui = panel();
-    ui.line("Verifying your deposit", true);
-    ui.line("Paid to: Ermias (0920889688 or 0902682361)");
-    const count = ui.line("Confirming receipt…");
-    const timer = null;
+    ui.line("Automatic Telebirr Verification", true);
+    ui.line("Receiving accounts: 0902682361 or 0920889688 (Ermias)");
+    const count = ui.line("Checking live Telebirr receipt & detecting amount…");
 
     if (!Array.isArray(get("custom_pay")) || get("custom_pay").length === 0) {
       set("custom_pay", DEFAULT_ACCOUNTS);
@@ -465,65 +512,54 @@
     const chosenMethod = method || DEFAULT_ACCOUNTS[0][0];
     const cleanRef = String(reference || "").trim();
 
-    const ALLOWED_NUMBERS = ["0920889688", "0902682361"];
-    const ALLOWED_NAME_RX = /\bermias\b/i;
+    const ALLOWED_NUMBERS = ["0902682361", "0920889688"];
 
-    const run = (async () => {
+    const { r, e } = await (async () => {
       if (!cleanRef) {
-        throw fail("Please paste the full Telebirr SMS or receipt reference number.", 400);
+        throw fail("Please paste the Telebirr transaction number, receipt link, or full SMS.", 400);
       }
-      // Parse full Telebirr SMS (including masked 2519****9688 / receipt URL) or bare receipt code
-      const parsedSms = typeof window.faydaParseTelebirrInput === "function"
-        ? window.faydaParseTelebirrInput(cleanRef)
-        : { reference: cleanRef, isFullSms: cleanRef.length > 20 || /\s/.test(cleanRef), recipientMatched: true, nameMatched: true };
-      const refForServer = parsedSms.reference || cleanRef;
-
-      if (parsedSms.isFullSms) {
-        if (!parsedSms.recipientMatched) {
-          throw fail("Recipient mismatch: deposit must be sent to 0920889688 or 0902682361.", 400);
-        }
-        if (!parsedSms.nameMatched) {
-          throw fail("Recipient name mismatch: payment must be made to Ermias.", 400);
-        }
+      const parsedSms = parseTelebirrInput(cleanRef);
+      if (!parsedSms.reference || !/^[A-Z0-9_-]{6,32}$/.test(parsedSms.reference)) {
+        throw fail("Could not find a valid Telebirr transaction reference number.", 400);
+      }
+      if (parsedSms.isFullSms && !parsedSms.recipientMatched) {
+        throw fail("Recipient mismatch: payment must be sent to 0902682361 or 0920889688 (Ermias).", 400);
+      }
+      if (parsedSms.isFullSms && !parsedSms.nameMatched) {
+        throw fail("Recipient name mismatch: payment must be sent to Ermias (0902682361 or 0920889688).", 400);
       }
 
-      // Submit directly to Supabase (public.fayda_api) with expected recipient verification
-      const res = await asUser("submit", {
+      return await asUser("submit", {
         method: chosenMethod,
-        reference: cleanRef,
+        reference: parsedSms.reference,
+        raw_input: cleanRef.slice(0, 800),
         pay_accounts: DEFAULT_ACCOUNTS,
         expected_recipients: ALLOWED_NUMBERS,
         expected_name: "Ermias"
       });
-      return res;
     })().then(r => ({ r }), e => ({ e }));
 
-    await new Promise(res => setTimeout(res, 1500));
-    const { r, e } = await run;
-    clearInterval(timer);
     const p = r && r.purchase;
     count.style.fontWeight = "700";
-    if (e) { count.textContent = "❌ " + e.message; count.style.color = "#b91c1c"; }
-    else if (p && p.st === "approved" && Number.isFinite(Number(p.etb)) && Number(p.etb) > 0) {
+    if (e) {
+      count.textContent = "❌ " + e.message;
+      count.style.color = "#b91c1c";
+    } else if ((r && r.verified) || (p && p.st === "approved" && Number.isFinite(Number(p.etb)) && Number(p.etb) > 0)) {
       const rate = Number((get("app_cfg") && get("app_cfg").rate) || 10);
-      const etbVal = Number(p.etb);
+      const etbVal = Number((r && r.amount) || (p && p.etb) || 0);
+      const acctMatched = (r && r.account) || (p && p.account) || "Telebirr";
       const convCount = (etbVal / rate).toFixed(1).replace(/\.0$/, "");
-      count.textContent = `✅ Verified & Approved! +${etbVal.toFixed(2)} ETB added (${convCount} conversions at ${rate} ETB each).`;
+      count.textContent = `✅ Verified Automatically! +${etbVal.toFixed(2)} ETB added (${convCount} conversions · Paid to ${acctMatched}).`;
       count.style.color = "#15803d";
+    } else {
+      count.textContent = "❌ Payment was not verified. No balance was added.";
+      count.style.color = "#b91c1c";
     }
-    else if (p && p.st === "approved") {
-      count.textContent = "⏳ Receipt received, awaiting verified ETB amount confirmation.";
-      count.style.color = "#b45309";
-    }
-    else if (p && p.st === "rejected") { count.textContent = "❌ " + p.reason; count.style.color = "#b91c1c"; }
-    else {
-      count.textContent = "⏳ Reference submitted (" + (p && p.ref ? p.ref : cleanRef) + "). Waiting for receipt confirmation to credit your balance.";
-      count.style.color = "#b45309";
-    }
+
     const ok = document.createElement("button");
     ok.textContent = "Close";
     ok.type = "button";
-    ok.style.cssText = "margin-top:14px;width:100%;padding:10px;border:0;border-radius:9px;background:#111;color:#fff";
+    ok.style.cssText = "margin-top:14px;width:100%;padding:10px;border:0;border-radius:9px;background:#111;color:#fff;cursor:pointer;font-weight:700";
     ok.onclick = () => ui.bg.remove();
     ui.box.appendChild(ok);
     await pull();

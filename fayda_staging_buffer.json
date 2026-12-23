@@ -1,5 +1,5 @@
 {
-  "version": "437",
+  "version": "438",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -760,5 +760,23 @@
     "keepAsIsMirroredA4BothColorAndBwPreserved": true,
     "removed35MPMainThreadBlurFreezeInBuildA4Mirrored": true,
     "asyncBlobDownloadAndCreateImageBitmapDecoding": true
+  },
+  "v438AutoTelebirrVerification": {
+    "autoDetectExactPaidAmountFromReceipt": true,
+    "autoMatchEitherRecipientAccount": [
+      "0902682361",
+      "0920889688"
+    ],
+    "supportsMaskedTelebirrAccounts": true,
+    "multiSourceServerWaterfall": [
+      "fayda_credits",
+      "veritas",
+      "verify_et",
+      "check_et",
+      "custom_verifier",
+      "telebirr_direct"
+    ],
+    "neverCreatesPendingAdminApprovalForUnverified": true,
+    "recordsApprovedDepositsForAdminAuditOnly": true
   }
 }

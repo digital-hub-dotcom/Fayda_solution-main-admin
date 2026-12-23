@@ -212,6 +212,8 @@ insert into public.fayda_secrets (key, value) values
   ('birrverify_api_key', 'bv_live_itbLUuDJ3Y3l4b4J6Fz0BnyB8RawryDG1deRuuXi'),
   ('verify_et_api_key',  ''),
   ('veritas_api_key',    'sk_live_51bc82305cc570d18fbe63634abae191b7a7d9feed0b2ee1'),
+  ('check_et_api_key',      ''),
+  ('custom_telebirr_verify_url', ''),
   ('fayda_idprinters_base', 'https://fcn.idprinters.org'),
   ('fayda_idprinters_key',  'rk_13429307f2788c26b27ca24c9e72460686adeddd9b0f58dc002728ef84954bd4')
 on conflict (key) do nothing;
@@ -588,6 +590,581 @@ begin
 end $$;
 
 -- -----------------------------------------------------------------------------
+-- 7B. AUTOMATIC MULTI-SOURCE TELEBIRR RECEIPT VERIFIER (v438)
+-- -----------------------------------------------------------------------------
+create or replace function public.fayda_extract_telebirr_ref(p_input text)
+returns text
+language plpgsql
+immutable
+as $$
+declare
+  v_raw text := btrim(coalesce(p_input, ''));
+  v_ref text := '';
+begin
+  if v_raw = '' then
+    return '';
+  end if;
+
+  if v_raw ~* 'transactioninfo\.ethiotelecom\.et/receipt/' then
+    v_ref := coalesce(
+      substring(v_raw from '(?i)transactionno=([A-Za-z0-9_-]{6,32})'),
+      substring(v_raw from '(?i)transactioninfo\.ethiotelecom\.et/receipt/([A-Za-z0-9_-]{6,32})'),
+      ''
+    );
+  elsif v_raw ~ 'የሂሳብ\s*እንቅስቃሴ\s*ቁጥርዎ' then
+    v_ref := coalesce(substring(v_raw from 'የሂሳብ\s*እንቅስቃሴ\s*ቁጥርዎ[^A-Za-z0-9]*([A-Za-z0-9]{6,32})'), '');
+  elsif v_raw ~* 'transaction\s+(?:number|no\.?|id)\s*(?:is|:)?\s*([A-Za-z0-9]{6,32})' then
+    v_ref := coalesce(substring(v_raw from '(?i)transaction\s+(?:number|no\.?|id)\s*(?:is|:)?\s*([A-Za-z0-9]{6,32})'), '');
+  elsif v_raw ~* 'ref(?:erence)?\s*(?:no\.?|number|id)?\s*(?:is|:)?\s*([A-Za-z0-9_-]{6,32})' then
+    v_ref := coalesce(substring(v_raw from '(?i)ref(?:erence)?\s*(?:no\.?|number|id)?\s*(?:is|:)?\s*([A-Za-z0-9_-]{6,32})'), '');
+  elsif v_raw ~ E'\s' then
+    v_ref := coalesce(substring(v_raw from '(?m)\b([A-Z]{2,4}[A-Z0-9]*\d[A-Z0-9]{4,18})\b'), '');
+    if v_ref = '' then
+      v_ref := coalesce(substring(v_raw from '(?m)\b([A-Z0-9]{8,24})\b'), '');
+    end if;
+  else
+    v_ref := v_raw;
+  end if;
+
+  v_ref := upper(btrim(coalesce(v_ref, '')));
+  if v_ref !~ '^[A-Z0-9_-]{6,32}$' then
+    return '';
+  end if;
+  return v_ref;
+end $$;
+
+create or replace function public.fayda_parse_num(p_txt text)
+returns numeric
+language plpgsql
+immutable
+as $$
+declare
+  v_clean text;
+begin
+  v_clean := substring(replace(coalesce(p_txt, ''), ',', '') from '([0-9]+(?:\.[0-9]+)?)');
+  if v_clean is null or v_clean = '' then
+    return 0;
+  end if;
+  return v_clean::numeric;
+exception when others then
+  return 0;
+end $$;
+
+create or replace function public.fayda_match_telebirr_recipient(p_acct text, p_name text)
+returns text
+language plpgsql
+stable
+security definer
+set search_path = public, extensions
+as $$
+declare
+  v_acct_raw  text := btrim(coalesce(p_acct, ''));
+  v_acct_dig  text := regexp_replace(v_acct_raw, '\D', '', 'g');
+  v_name_low  text := lower(btrim(coalesce(p_name, '')));
+  v_is_masked boolean := (v_acct_raw ~ '[*xX•]');
+  v_norm_mask text;
+  v_prefix    text;
+  v_suffix    text;
+  v_cand      record;
+  v_cand_9    text;
+  v_cand_251  text;
+  v_cand_0    text;
+  v_holder_lo text;
+begin
+  for v_cand in
+    select distinct num_dig, holder_name from (
+      select public.fayda_digits(e->>2) as num_dig, lower(coalesce(e->>1, 'ermias firew')) as holder_name
+        from jsonb_array_elements(
+          coalesce((select value from public.fayda_config where key = 'pay_accounts'), '[]'::jsonb)
+        ) e
+       where length(public.fayda_digits(e->>2)) >= 9
+      union all
+      select '0902682361', 'ermias firew mulugeta'
+      union all
+      select '0920889688', 'ermias firew mulugeta'
+    ) s
+  loop
+    v_cand_9    := right(v_cand.num_dig, 9);
+    v_cand_251  := '251' || v_cand_9;
+    v_cand_0    := '0' || v_cand_9;
+    v_holder_lo := split_part(btrim(coalesce(v_cand.holder_name, 'ermias')), ' ', 1);
+
+    if not v_is_masked and length(v_acct_dig) >= 9 then
+      if right(v_acct_dig, 9) = v_cand_9 then
+        return v_cand_0;
+      end if;
+    end if;
+
+    if v_is_masked then
+      v_norm_mask := regexp_replace(lower(v_acct_raw), '[^0-9*x•]', '', 'g');
+      if left(v_norm_mask, 1) = '0' then
+        v_norm_mask := '251' || substr(v_norm_mask, 2);
+      elsif left(v_norm_mask, 1) in ('9', '7') then
+        v_norm_mask := '251' || v_norm_mask;
+      end if;
+      v_prefix := coalesce(substring(v_norm_mask from '^([0-9]+)'), '');
+      v_suffix := coalesce(substring(v_norm_mask from '([0-9]+)$'), '');
+
+      if length(v_suffix) >= 2
+         and (v_prefix = '' or left(v_cand_251, length(v_prefix)) = v_prefix)
+         and right(v_cand_251, length(v_suffix)) = v_suffix then
+        if v_name_low = '' or position(v_holder_lo in v_name_low) > 0 or position('ermias' in v_name_low) > 0 then
+          return v_cand_0;
+        end if;
+      end if;
+    end if;
+  end loop;
+
+  if not v_is_masked and length(v_acct_dig) >= 9 then
+    return null;
+  end if;
+
+  if v_acct_raw = '' and position('ermias' in v_name_low) > 0 and position('firew' in v_name_low) > 0 then
+    return '0902682361';
+  end if;
+
+  return null;
+end $$;
+
+create or replace function public.fayda_verify_telebirr(p_ref text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions
+set statement_timeout = '55s'
+as $$
+declare
+  v_ref         text := upper(btrim(coalesce(p_ref, '')));
+  v_cred        public.fayda_credits;
+  v_key         text;
+  v_custom_url  text;
+  v_custom_key  text;
+  v_http_res    http_response;
+  v_jres        jsonb;
+  v_obj         jsonb;
+  v_rcpt        jsonb;
+  v_amt         numeric := 0;
+  v_acct        text := '';
+  v_rname       text := '';
+  v_payer       text := '';
+  v_status      text := '';
+  v_ok_flag     text := '';
+  v_html        text := '';
+  v_plain       text := '';
+  v_last_err    text := '';
+begin
+  if v_ref = '' then
+    return jsonb_build_object('verified', false, 'error', 'Enter a valid Telebirr transaction reference number.');
+  end if;
+
+  -- Source 0: Already verified in fayda_credits (e.g., via SMS forwarder)
+  select * into v_cred from public.fayda_credits where ref = v_ref limit 1;
+  if found and coalesce(v_cred.amount, 0) > 0 then
+    return jsonb_build_object(
+      'verified', true,
+      'amount',   v_cred.amount,
+      'account',  coalesce(v_cred.account, ''),
+      'name',     'Ermias Firew Mulugeta',
+      'payer',    coalesce(v_cred.payer, ''),
+      'status',   'Completed',
+      'source',   coalesce(nullif(v_cred.source, ''), 'sms_credit'),
+      'raw',      left(coalesce(v_cred.raw, 'Pre-verified credit'), 450)
+    );
+  end if;
+
+  begin
+    perform set_config('statement_timeout', '50000', true);
+    perform http_set_curlopt('CURLOPT_TIMEOUT', '14');
+    perform http_set_curlopt('CURLOPT_CONNECTTIMEOUT', '7');
+    perform http_set_curlopt('CURLOPT_FOLLOWLOCATION', '1');
+  exception when others then null;
+  end;
+
+  -- Source 1: Veritas API (https://verify.cicadagi.com/verify — runs inside Ethiopia)
+  select nullif(btrim(secret_value), '') into v_key
+    from public.fayda_admin_secrets where key_name = 'VERITAS_API_KEY' limit 1;
+  if v_key is null then
+    select nullif(btrim(value), '') into v_key
+      from public.fayda_secrets where key = 'veritas_api_key' limit 1;
+  end if;
+
+  if v_key is not null and v_key <> '' then
+    begin
+      select * into v_http_res from http((
+        'POST',
+        'https://verify.cicadagi.com/verify',
+        array[
+          http_header('x-api-key', v_key),
+          http_header('Accept', 'application/json')
+        ],
+        'application/json',
+        jsonb_build_object('reference', v_ref, 'rail', 'telebirr', 'bank', 'telebirr')::text
+      )::http_request);
+
+      v_jres := null;
+      begin
+        v_jres := nullif(btrim(coalesce(v_http_res.content, '')), '')::jsonb;
+      exception when others then v_jres := null;
+      end;
+
+      if coalesce(v_http_res.status, 0) >= 200 and coalesce(v_http_res.status, 0) < 300 and v_jres is not null then
+        v_obj  := coalesce(v_jres->'data', v_jres->'result', v_jres->'certificate', v_jres);
+        v_rcpt := coalesce(v_obj->'receipt', v_obj->'transaction', v_obj);
+        v_ok_flag := lower(coalesce(v_jres->>'success', v_jres->>'verified', v_obj->>'verified', ''));
+
+        v_amt := public.fayda_parse_num(coalesce(
+          v_rcpt->>'settledAmount', v_rcpt->>'settled_amount',
+          v_rcpt->>'amountPaid',    v_rcpt->>'amount_paid',
+          v_rcpt->>'amount',        v_rcpt->>'transferredAmount',
+          v_rcpt->>'totalPaidAmount', v_rcpt->>'totalAmount',
+          v_obj->>'settledAmount',  v_obj->>'amountPaid', v_obj->>'amount',
+          v_jres->>'amountPaid',    v_jres->>'settledAmount', v_jres->>'amount', ''
+        ));
+        v_acct := coalesce(
+          v_rcpt->>'creditedPartyAccountNo', v_rcpt->>'credited_party_account_no',
+          v_rcpt->>'creditedPartyAccount',   v_rcpt->>'credited_party_account',
+          v_rcpt->>'receiverAccount',        v_rcpt->>'receiver_account',
+          v_rcpt->>'recipientAccount',       v_rcpt->>'recipient_account',
+          v_rcpt->>'receiverPhone',          v_rcpt->>'receiver_phone',
+          v_rcpt->>'toAccount',              v_rcpt->>'account',
+          v_obj->>'creditedPartyAccountNo',  v_obj->>'receiverAccount', v_obj->>'receiver',
+          v_jres->>'creditedPartyAccountNo', v_jres->>'receiverAccount', ''
+        );
+        v_rname := coalesce(
+          v_rcpt->>'creditedPartyName', v_rcpt->>'credited_party_name',
+          v_rcpt->>'creditedParty',     v_rcpt->>'receiverName',
+          v_rcpt->>'receiver_name',     v_rcpt->>'recipientName',
+          v_rcpt->>'recipient_name',    v_obj->>'creditedPartyName',
+          v_obj->>'receiverName',       v_jres->>'creditedPartyName',
+          v_jres->>'receiverName', ''
+        );
+        v_payer := coalesce(
+          v_rcpt->>'payerName', v_rcpt->>'payer_name', v_rcpt->>'senderName', v_rcpt->>'payer',
+          v_obj->>'payerName',  v_jres->>'payerName', ''
+        );
+        v_status := coalesce(
+          v_rcpt->>'transactionStatus', v_rcpt->>'transaction_status', v_rcpt->>'status',
+          v_obj->>'status', v_jres->>'status', 'PAID'
+        );
+
+        if v_ok_flag <> 'false' and v_amt > 0 then
+          return jsonb_build_object(
+            'verified', true,
+            'amount',   v_amt,
+            'account',  v_acct,
+            'name',     v_rname,
+            'payer',    v_payer,
+            'status',   v_status,
+            'source',   'veritas',
+            'raw',      left(coalesce(v_http_res.content, ''), 450)
+          );
+        elsif v_jres->>'error' is not null or v_jres->>'message' is not null then
+          v_last_err := coalesce(v_jres->>'error', v_jres->>'message');
+        end if;
+      elsif v_jres is not null then
+        v_last_err := coalesce(v_jres->>'error', v_jres->>'message', 'Veritas HTTP ' || coalesce(v_http_res.status::text, '0'));
+      end if;
+    exception when others then
+      v_last_err := 'Veritas unreachable: ' || left(sqlerrm, 120);
+    end;
+  end if;
+
+  -- Source 2: Verify.ET API (https://verify.et/api/verify)
+  v_key := null;
+  select nullif(btrim(secret_value), '') into v_key
+    from public.fayda_admin_secrets where key_name = 'VERIFY_ET_API_KEY' limit 1;
+  if v_key is null then
+    select nullif(btrim(value), '') into v_key
+      from public.fayda_secrets where key = 'verify_et_api_key' limit 1;
+  end if;
+
+  if v_key is not null and v_key <> '' then
+    begin
+      select * into v_http_res from http((
+        'POST',
+        'https://verify.et/api/verify',
+        array[
+          http_header('x-api-key', v_key),
+          http_header('Accept', 'application/json')
+        ],
+        'application/json',
+        jsonb_build_object('bank', 'telebirr', 'transactionNumber', v_ref, 'reference', v_ref)::text
+      )::http_request);
+
+      v_jres := null;
+      begin
+        v_jres := nullif(btrim(coalesce(v_http_res.content, '')), '')::jsonb;
+      exception when others then v_jres := null;
+      end;
+
+      if coalesce(v_http_res.status, 0) >= 200 and coalesce(v_http_res.status, 0) < 300 and v_jres is not null then
+        v_obj  := coalesce(v_jres->'data', v_jres->'result', v_jres);
+        v_rcpt := coalesce(v_obj->'receipt', v_obj->'transaction', v_obj);
+        v_ok_flag := lower(coalesce(v_jres->>'success', v_jres->>'verified', v_obj->>'verified', ''));
+
+        v_amt := public.fayda_parse_num(coalesce(
+          v_rcpt->>'settledAmount', v_rcpt->>'settled_amount',
+          v_rcpt->>'amount',        v_rcpt->>'amountPaid',
+          v_rcpt->>'totalPaidAmount', v_rcpt->>'totalAmount',
+          v_obj->>'settledAmount',  v_obj->>'amount', v_jres->>'amount', ''
+        ));
+        v_acct := coalesce(
+          v_rcpt->>'creditedPartyAccountNo', v_rcpt->>'credited_party_account_no',
+          v_rcpt->>'receiverAccount',        v_rcpt->>'receiver_account',
+          v_rcpt->>'recipientAccount',       v_rcpt->>'creditedPartyAccount',
+          v_rcpt->>'receiverPhone',          v_obj->>'receiverAccount', ''
+        );
+        v_rname := coalesce(
+          v_rcpt->>'creditedPartyName', v_rcpt->>'credited_party_name',
+          v_rcpt->>'receiverName',      v_rcpt->>'receiver_name',
+          v_rcpt->>'recipientName',     v_obj->>'receiverName', ''
+        );
+        v_payer := coalesce(
+          v_rcpt->>'payerName', v_rcpt->>'payer_name', v_rcpt->>'senderName', v_obj->>'payerName', ''
+        );
+        v_status := coalesce(
+          v_rcpt->>'transactionStatus', v_rcpt->>'status', v_obj->>'status', v_jres->>'status', 'Completed'
+        );
+
+        if v_ok_flag <> 'false' and v_amt > 0 then
+          return jsonb_build_object(
+            'verified', true,
+            'amount',   v_amt,
+            'account',  v_acct,
+            'name',     v_rname,
+            'payer',    v_payer,
+            'status',   v_status,
+            'source',   'verify_et',
+            'raw',      left(coalesce(v_http_res.content, ''), 450)
+          );
+        elsif v_jres->>'error' is not null or v_jres->>'message' is not null then
+          v_last_err := coalesce(v_jres->>'error', v_jres->>'message');
+        end if;
+      end if;
+    exception when others then
+      v_last_err := 'Verify.ET unreachable: ' || left(sqlerrm, 120);
+    end;
+  end if;
+
+  -- Source 3: Check.et API (https://api.check.et/api/v1/verify)
+  v_key := null;
+  select nullif(btrim(secret_value), '') into v_key
+    from public.fayda_admin_secrets where key_name = 'CHECK_ET_API_KEY' limit 1;
+  if v_key is null then
+    select nullif(btrim(value), '') into v_key
+      from public.fayda_secrets where key = 'check_et_api_key' limit 1;
+  end if;
+
+  if v_key is not null and v_key <> '' then
+    begin
+      select * into v_http_res from http((
+        'POST',
+        'https://api.check.et/api/v1/verify',
+        array[
+          http_header('Authorization', 'Bearer ' || v_key),
+          http_header('Accept', 'application/json')
+        ],
+        'application/json',
+        jsonb_build_object('bank', 'telebirr', 'transaction_number', v_ref)::text
+      )::http_request);
+
+      v_jres := null;
+      begin
+        v_jres := nullif(btrim(coalesce(v_http_res.content, '')), '')::jsonb;
+      exception when others then v_jres := null;
+      end;
+
+      if coalesce(v_http_res.status, 0) >= 200 and coalesce(v_http_res.status, 0) < 300 and v_jres is not null then
+        v_obj  := coalesce(v_jres->'data', v_jres);
+        v_rcpt := coalesce(v_obj->'receipt', v_obj);
+        v_ok_flag := lower(coalesce(v_jres->>'success', ''));
+
+        v_amt := public.fayda_parse_num(coalesce(
+          v_rcpt->>'settled_amount', v_rcpt->>'amount', v_rcpt->>'total_paid',
+          v_obj->>'amount', ''
+        ));
+        v_acct := coalesce(
+          v_rcpt->>'receiver_account', v_rcpt->>'credited_party_account',
+          v_rcpt->>'receiver_phone',   v_rcpt->>'to_account', ''
+        );
+        v_rname := coalesce(
+          v_rcpt->>'receiver_name', v_rcpt->>'credited_party_name', v_rcpt->>'receiver', ''
+        );
+        v_payer := coalesce(v_rcpt->>'payer_name', v_rcpt->>'sender_name', '');
+        v_status := coalesce(v_rcpt->>'status', v_obj->>'status', 'Completed');
+
+        if v_ok_flag = 'true' and v_amt > 0 then
+          return jsonb_build_object(
+            'verified', true,
+            'amount',   v_amt,
+            'account',  v_acct,
+            'name',     v_rname,
+            'payer',    v_payer,
+            'status',   v_status,
+            'source',   'check_et',
+            'raw',      left(coalesce(v_http_res.content, ''), 450)
+          );
+        elsif v_jres->>'error' is not null or v_jres->>'message' is not null then
+          v_last_err := coalesce(v_jres->>'error', v_jres->>'message');
+        end if;
+      end if;
+    exception when others then
+      v_last_err := 'Check.et unreachable: ' || left(sqlerrm, 120);
+    end;
+  end if;
+
+  -- Source 4: Custom Self-Hosted Telebirr Verifier URL (optional)
+  select nullif(btrim(secret_value), '') into v_custom_url
+    from public.fayda_admin_secrets where key_name = 'CUSTOM_TELEBIRR_VERIFY_URL' limit 1;
+  if v_custom_url is null then
+    select nullif(btrim(value), '') into v_custom_url
+      from public.fayda_secrets where key = 'custom_telebirr_verify_url' limit 1;
+  end if;
+
+  if v_custom_url is not null and v_custom_url ~* '^https?://' then
+    select nullif(btrim(secret_value), '') into v_custom_key
+      from public.fayda_admin_secrets where key_name = 'CUSTOM_TELEBIRR_VERIFY_KEY' limit 1;
+    begin
+      select * into v_http_res from http((
+        'POST',
+        v_custom_url,
+        case when coalesce(v_custom_key, '') <> ''
+          then array[http_header('x-api-key', v_custom_key), http_header('Accept', 'application/json')]
+          else array[http_header('Accept', 'application/json')]
+        end,
+        'application/json',
+        jsonb_build_object('bank', 'telebirr', 'reference', v_ref, 'transactionNumber', v_ref)::text
+      )::http_request);
+
+      v_jres := null;
+      begin
+        v_jres := nullif(btrim(coalesce(v_http_res.content, '')), '')::jsonb;
+      exception when others then v_jres := null;
+      end;
+
+      if coalesce(v_http_res.status, 0) >= 200 and coalesce(v_http_res.status, 0) < 300 and v_jres is not null then
+        v_obj  := coalesce(v_jres->'data', v_jres->'result', v_jres);
+        v_rcpt := coalesce(v_obj->'receipt', v_obj->'transaction', v_obj);
+        v_ok_flag := lower(coalesce(v_jres->>'success', v_jres->>'verified', ''));
+
+        v_amt := public.fayda_parse_num(coalesce(
+          v_rcpt->>'settledAmount', v_rcpt->>'settled_amount', v_rcpt->>'amountPaid',
+          v_rcpt->>'amount', v_obj->>'amount', v_jres->>'amount', ''
+        ));
+        v_acct := coalesce(
+          v_rcpt->>'creditedPartyAccountNo', v_rcpt->>'receiverAccount',
+          v_rcpt->>'receiver_account', v_rcpt->>'account', v_obj->>'account', ''
+        );
+        v_rname := coalesce(
+          v_rcpt->>'creditedPartyName', v_rcpt->>'receiverName',
+          v_rcpt->>'receiver_name', v_obj->>'receiverName', ''
+        );
+        v_payer := coalesce(v_rcpt->>'payerName', v_rcpt->>'payer_name', v_obj->>'payerName', '');
+        v_status := coalesce(v_rcpt->>'transactionStatus', v_rcpt->>'status', v_obj->>'status', 'Completed');
+
+        if v_ok_flag <> 'false' and v_amt > 0 then
+          return jsonb_build_object(
+            'verified', true,
+            'amount',   v_amt,
+            'account',  v_acct,
+            'name',     v_rname,
+            'payer',    v_payer,
+            'status',   v_status,
+            'source',   'custom_verifier',
+            'raw',      left(coalesce(v_http_res.content, ''), 450)
+          );
+        end if;
+      end if;
+    exception when others then
+      v_last_err := 'Custom verifier unreachable: ' || left(sqlerrm, 120);
+    end;
+  end if;
+
+  -- Source 5: Direct Official Telebirr HTML Receipt Page
+  begin
+    perform http_set_curlopt('CURLOPT_TIMEOUT', '10');
+    perform http_set_curlopt('CURLOPT_CONNECTTIMEOUT', '5');
+  exception when others then null;
+  end;
+
+  begin
+    select * into v_http_res from http((
+      'GET',
+      'https://transactioninfo.ethiotelecom.et/receipt/' || v_ref,
+      array[
+        http_header('User-Agent', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'),
+        http_header('Accept', 'text/html,application/xhtml+xml')
+      ],
+      null,
+      null
+    )::http_request);
+
+    v_html := coalesce(v_http_res.content, '');
+    if coalesce(v_http_res.status, 0) >= 200 and coalesce(v_http_res.status, 0) < 300
+       and length(v_html) > 200
+       and (v_html ~* 'Credited\s+Party|Settled\s+Amount|የገንዘብ\s+ተቀባይ|የተከፈለው\s+መጠን') then
+      v_plain := regexp_replace(v_html, '<script[^>]*>.*?</script>', ' ', 'gis');
+      v_plain := regexp_replace(v_plain, '<style[^>]*>.*?</style>', ' ', 'gis');
+      v_plain := regexp_replace(v_plain, '<[^>]+>', ' | ', 'g');
+      v_plain := replace(replace(replace(v_plain, '&nbsp;', ' '), '&amp;', '&'), E'\r', ' ');
+      v_plain := regexp_replace(v_plain, '\s+', ' ', 'g');
+
+      v_rname := btrim(coalesce(
+        substring(v_plain from '(?i)Credited\s+Party\s+name\s*\|?\s*([^|]{2,80})'),
+        substring(v_plain from 'የገንዘብ\s*ተቀባይ\s*ስም[^|]*\|?\s*([^|]{2,80})'),
+        ''
+      ));
+      v_acct := btrim(coalesce(
+        substring(v_plain from '(?i)Credited\s+party\s+account\s+no\.?\s*\|?\s*([0-9*xX+\s-]{6,24})'),
+        substring(v_plain from 'የገንዘብ\s*ተቀባይ\s*ቴሌብር\s*ቁ\.?[^|]*\|?\s*([0-9*xX+\s-]{6,24})'),
+        ''
+      ));
+      v_payer := btrim(coalesce(
+        substring(v_plain from '(?i)Payer\s+Name\s*\|?\s*([^|]{2,80})'),
+        substring(v_plain from 'የከፋይ\s*ስም[^|]*\|?\s*([^|]{2,80})'),
+        ''
+      ));
+      v_status := btrim(coalesce(
+        substring(v_plain from '(?i)transaction\s+status\s*\|?\s*([A-Za-z]{3,24})'),
+        substring(v_plain from 'የክፍያው\s*ሁኔታ[^|]*\|?\s*([A-Za-z]{3,24})'),
+        'Completed'
+      ));
+      v_amt := public.fayda_parse_num(coalesce(
+        substring(v_plain from '(?i)Settled\s+Amount\s*\|?\s*([0-9,]+(?:\.[0-9]+)?)\s*(?:Birr|ETB)?'),
+        substring(v_plain from 'የተከፈለው\s*መጠን[^|]*\|?\s*([0-9,]+(?:\.[0-9]+)?)\s*(?:Birr|ETB)?'),
+        substring(v_plain from '(?i)Total\s+Paid\s+Amount\s*\|?\s*([0-9,]+(?:\.[0-9]+)?)\s*(?:Birr|ETB)?'),
+        ''
+      ));
+
+      if v_amt > 0 then
+        return jsonb_build_object(
+          'verified', true,
+          'amount',   v_amt,
+          'account',  v_acct,
+          'name',     v_rname,
+          'payer',    v_payer,
+          'status',   v_status,
+          'source',   'telebirr_direct',
+          'raw',      left(v_plain, 450)
+        );
+      end if;
+    end if;
+  exception when others then
+    if v_last_err = '' then
+      v_last_err := 'Telebirr receipt endpoint unreachable: ' || left(sqlerrm, 120);
+    end if;
+  end;
+
+  return jsonb_build_object(
+    'verified', false,
+    'error',    case
+      when v_last_err <> '' then 'Payment could not be verified automatically (' || v_last_err || '). Make sure the Telebirr transfer is completed to 0902682361 or 0920889688 and try again.'
+      else 'Telebirr transaction ' || v_ref || ' was not found or is not completed. Please check your transaction number and try again.'
+    end
+  );
+end $$;
+
+-- -----------------------------------------------------------------------------
 -- 8. CUSTOMER <-> ADMIN MESSAGING RPCS
 -- -----------------------------------------------------------------------------
 create or replace function public.fayda_msg_list(
@@ -933,8 +1510,14 @@ declare
   v_jres     jsonb;
   v_pdf_b64  text;
   v_pdf_url  text;
-  v_resident jsonb;
-  v_target   text;
+  v_resident     jsonb;
+  v_target       text;
+  v_ver          jsonb;
+  v_matched_acct text;
+  v_pay_status   text;
+  v_pay_rate     numeric;
+  v_pay_min      numeric;
+  v_pay_source   text;
 begin
   /* ---------- public config ---------- */
   if a = 'config' then
@@ -1248,6 +1831,16 @@ begin
       values ('veritas_api_key', btrim(coalesce(p->>'apiKey', '')))
       on conflict (key) do update set value = excluded.value;
 
+    elsif a = 'adminSetCheckEtKey' then
+      insert into public.fayda_secrets (key, value)
+      values ('check_et_api_key', btrim(coalesce(p->>'apiKey', '')))
+      on conflict (key) do update set value = excluded.value;
+
+    elsif a = 'adminSetCustomVerifyUrl' then
+      insert into public.fayda_secrets (key, value)
+      values ('custom_telebirr_verify_url', btrim(coalesce(p->>'url', p->>'apiKey', '')))
+      on conflict (key) do update set value = excluded.value;
+
     elsif a = 'adminSms' then
       return public.fayda_add_credit(coalesce(p->>'text', ''), coalesce(p->>'account', ''), 'admin-sms');
 
@@ -1332,99 +1925,124 @@ begin
   end if;
 
   if a = 'submit' then
-    select e into v_acc
-      from jsonb_array_elements(
-        coalesce((select value from public.fayda_config where key = 'pay_accounts'), '[]'::jsonb)
-      ) e
-     where e->>0 = p->>'method'
-     limit 1;
-
-    if v_acc is null then
-      select e into v_acc
-        from jsonb_array_elements(
-          coalesce((select value from public.fayda_config where key = 'pay_accounts'), '[]'::jsonb)
-        ) e
-       limit 1;
-    end if;
-
-    if v_acc is null then
-      perform public.fayda_fail('No receiving payment account is configured.');
-    end if;
-
     v_input := btrim(coalesce(p->>'reference', ''));
-    if v_input ~* 'transactioninfo\.ethiotelecom\.et/receipt/' then
-      v_input := coalesce(substring(v_input from 'transactioninfo\.ethiotelecom\.et/receipt/([A-Za-z0-9_-]{6,32})'), '');
-    elsif v_input ~* 'transaction\s+(?:number|no\.?|id)\s*(?:is|:)?\s*([A-Z0-9]{6,32})' then
-      v_input := coalesce(substring(v_input from '(?i)transaction\s+(?:number|no\.?|id)\s*(?:is|:)?\s*([A-Z0-9]{6,32})'), '');
-    elsif v_input ~* 'ref(?:erence)?\s*(?:no\.?|number|id)?\s*(?:is|:)?\s*([A-Z0-9_-]{6,32})' then
-      v_input := coalesce(substring(v_input from '(?i)ref(?:erence)?\s*(?:no\.?|number|id)?\s*(?:is|:)?\s*([A-Z0-9_-]{6,32})'), '');
-    elsif v_input ~ E'\s' then
-      v_input := coalesce(substring(v_input from '(?m)\b([A-Z0-9]{8,24})\b'), '');
+    v_ref   := public.fayda_extract_telebirr_ref(v_input);
+    if v_ref = '' then
+      perform public.fayda_fail('Enter a valid Telebirr transaction number or paste the full Telebirr SMS.', 400);
     end if;
 
-    v_ref := upper(btrim(v_input));
-    if v_ref !~ '^[A-Z0-9_-]{6,32}$' then
-      perform public.fayda_fail('Enter a valid transaction reference number');
-    end if;
-
+    -- Reject already-used / duplicate reference immediately (nothing sent to admin)
     select * into v_old from public.fayda_purchases where ref = v_ref;
     v_exists := found;
-    if v_exists and (v_old.email <> v_email or v_old.st = 'approved') then
-      perform public.fayda_fail('This reference number has already been used', 409);
+    if v_exists and v_old.st = 'approved' then
+      perform public.fayda_fail('This Telebirr transaction reference (' || v_ref || ') has already been used.', 409);
     end if;
 
-    select count(*) into v_open
-      from public.fayda_purchases
-     where email = v_email and st <> 'approved';
-    if not v_exists and v_open >= 10 then
-      perform public.fayda_fail('Too many unverified submissions. Contact the admin.', 429);
+    -- Verify live Telebirr receipt automatically on server (Veritas -> Verify.ET -> Check.et -> Custom -> Direct Telebirr)
+    v_ver := public.fayda_verify_telebirr(v_ref);
+    if coalesce((v_ver->>'verified')::boolean, false) is not true then
+      perform public.fayda_fail(
+        coalesce(v_ver->>'error', 'Payment could not be verified automatically. Please check your Telebirr reference and try again.'),
+        400
+      );
     end if;
 
-    v_delta := 0;
-    if coalesce(p->>'verifiedAmount', '') ~ '^[0-9]+(\.[0-9]+)?$' then
-      v_delta := (p->>'verifiedAmount')::numeric;
+    v_pay_status := lower(btrim(coalesce(v_ver->>'status', '')));
+    if v_pay_status <> '' and v_pay_status ~ '(fail|cancel|reject|revers|pend|unpaid|invalid|not_found|expired)' then
+      perform public.fayda_fail('This Telebirr payment is not completed (status: ' || coalesce(v_ver->>'status', 'unknown') || ').', 400);
     end if;
 
+    v_delta := coalesce((v_ver->>'amount')::numeric, 0);
+    if v_delta <= 0 then
+      perform public.fayda_fail('Verified Telebirr receipt has no valid paid amount.', 400);
+    end if;
+
+    -- Strictly confirm payment was sent to 0902682361 or 0920889688 (or configured pay_accounts)
+    v_matched_acct := public.fayda_match_telebirr_recipient(v_ver->>'account', v_ver->>'name');
+    if v_matched_acct is null then
+      perform public.fayda_fail(
+        'Recipient mismatch: this payment was sent to ' ||
+        coalesce(nullif(btrim(coalesce(v_ver->>'account', '')), ''), nullif(btrim(coalesce(v_ver->>'name', '')), ''), 'another account') ||
+        ', not to Ermias (0902682361 or 0920889688).',
+        400
+      );
+    end if;
+
+    select coalesce((value #>> '{}')::numeric, 0) into v_pay_min
+      from public.fayda_config where key = 'min_deposit';
+    if coalesce(v_pay_min, 0) > 0 and v_delta < v_pay_min then
+      perform public.fayda_fail(
+        'Verified amount (' || v_delta::text || ' ETB) is below the minimum deposit (' || v_pay_min::text || ' ETB).',
+        400
+      );
+    end if;
+
+    select coalesce((value #>> '{}')::numeric, 10) into v_pay_rate
+      from public.fayda_config where key = 'rate';
+    if v_pay_rate is null or v_pay_rate <= 0 then
+      v_pay_rate := 10;
+    end if;
+
+    v_pay_source := left(coalesce(nullif(v_ver->>'source', ''), 'auto_verified'), 40);
+
+    insert into public.fayda_credits (ref, amount, account, payer, raw, source)
+    values (
+      v_ref,
+      v_delta,
+      v_matched_acct,
+      left(coalesce(v_ver->>'payer', ''), 80),
+      left(coalesce(v_ver->>'raw', 'Auto-verified via ' || v_pay_source), 500),
+      v_pay_source
+    )
+    on conflict (ref) do update
+      set amount  = excluded.amount,
+          account = excluded.account,
+          payer   = excluded.payer,
+          raw     = excluded.raw,
+          source  = excluded.source;
+
+    -- Save directly as APPROVED record for Admin audit/history only (zero manual admin approval needed!)
     if v_exists then
       update public.fayda_purchases
-         set plan    = 'Wallet Deposit',
-             etb     = v_delta,
-             conv    = round(v_delta / 10.0, 2),
-             method  = v_acc->>0,
-             account = v_acc->>2,
-             st      = 'pending',
-             reason  = null,
-             ts      = (extract(epoch from clock_timestamp()) * 1000)::bigint
+         set email    = v_email,
+             plan     = 'Wallet Deposit (Auto-Verified)',
+             etb      = v_delta,
+             conv     = round(v_delta / v_pay_rate, 2),
+             method   = 'Telebirr (' || v_matched_acct || ')',
+             account  = v_matched_acct,
+             st       = 'approved',
+             reason   = null,
+             credited = v_delta,
+             source   = v_pay_source,
+             ts       = (extract(epoch from clock_timestamp()) * 1000)::bigint
        where ref = v_ref and st <> 'approved';
+      if not found then
+        perform public.fayda_fail('This Telebirr transaction reference (' || v_ref || ') has already been used.', 409);
+      end if;
     else
-      insert into public.fayda_purchases (ref, email, plan, etb, conv, method, account, st, reason, ts)
+      insert into public.fayda_purchases (ref, email, plan, etb, conv, method, account, st, reason, credited, source, ts)
       values (
-        v_ref, v_email, 'Wallet Deposit', v_delta, round(v_delta / 10.0, 2),
-        v_acc->>0, v_acc->>2, 'pending', null,
+        v_ref, v_email, 'Wallet Deposit (Auto-Verified)', v_delta, round(v_delta / v_pay_rate, 2),
+        'Telebirr (' || v_matched_acct || ')', v_matched_acct, 'approved', null, v_delta, v_pay_source,
         (extract(epoch from clock_timestamp()) * 1000)::bigint
       );
     end if;
 
-    if v_delta > 0 then
-      insert into public.fayda_credits (ref, amount, account, payer, raw, source)
-      values (
-        v_ref,
-        v_delta,
-        coalesce(nullif(btrim(coalesce(p->>'verifiedAccount', '')), ''), v_acc->>2),
-        left(coalesce(p->>'verifiedPayer', ''), 80),
-        left(coalesce(p->>'verifiedRaw', 'BirrVerify API confirmed'), 500),
-        left(coalesce(p->>'verifiedSource', 'birrverify'), 40)
-      )
-      on conflict (ref) do update
-        set amount  = excluded.amount,
-            account = excluded.account,
-            source  = excluded.source;
-    end if;
-
-    perform public.fayda_settle(v_ref);
-    select * into u from public.fayda_users where email = v_email;
+    -- Credit customer wallet immediately
+    update public.fayda_users
+       set credits_left  = credits_left + v_delta,
+           credits_total = credits_total + v_delta,
+           updated_at    = now()
+     where email = v_email
+     returning * into u;
 
     return jsonb_build_object(
+      'ok',       true,
+      'verified', true,
+      'amount',   v_delta,
+      'account',  v_matched_acct,
+      'payer',    coalesce(v_ver->>'payer', ''),
+      'source',   v_pay_source,
       'purchase', public.fayda_view_list(null, v_ref, 1)->0,
       'bal',      public.fayda_bal(u)
     );
@@ -1773,6 +2391,10 @@ revoke execute on function
   public.fayda_view_list(text, text, int),
   public.fayda_settle(text),
   public.fayda_add_credit(text, text, text),
+  public.fayda_extract_telebirr_ref(text),
+  public.fayda_parse_num(text),
+  public.fayda_match_telebirr_recipient(text, text),
+  public.fayda_verify_telebirr(text),
   public.fayda_api(jsonb)
 from public, anon, authenticated;
 

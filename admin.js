@@ -2327,8 +2327,8 @@ window.faydaAdminListAllTemplates = function () {
       '</div>' +
 
       '<div class="card" style="padding:18px">' +
-        '<h2 style="margin:0 0 4px">Veritas API (veritas.et)</h2>' +
-        '<p class="d" style="margin:0 0 12px">Stored in <code>fayda_secrets</code> and sent in the <code>x-api-key</code> header.</p>' +
+        '<h2 style="margin:0 0 4px">Veritas Auto-Verifier API (Primary)</h2>' +
+        '<p class="d" style="margin:0 0 12px">Automatic Telebirr receipt &amp; amount verifier (<code>verify.cicadagi.com</code>). Stored in <code>fayda_secrets</code> and sent via <code>x-api-key</code>.</p>' +
         '<div style="display:grid;gap:10px">' +
           '<label>Veritas API Key (sk_live_...)</label>' +
           '<input id="v391-veritas" type="password" placeholder="••••••••">' +
@@ -2337,12 +2337,32 @@ window.faydaAdminListAllTemplates = function () {
       '</div>' +
 
       '<div class="card" style="padding:18px">' +
-        '<h2 style="margin:0 0 4px">Verify.et Backup API</h2>' +
-        '<p class="d" style="margin:0 0 12px">Backup receipt verifier (verify.et). Paste your full VERIFY_BANK_ET_... key.</p>' +
+        '<h2 style="margin:0 0 4px">Verify.et Backup Auto-Verifier</h2>' +
+        '<p class="d" style="margin:0 0 12px">Backup Telebirr receipt verifier (<code>verify.et/api/verify</code>). Paste your full VERIFY_BANK_ET_... key.</p>' +
         '<div style="display:grid;gap:10px">' +
           '<label>Verify.et API Key (VERIFY_BANK_ET_...)</label>' +
           '<input id="v391-verifyet" type="password" placeholder="Paste full VERIFY_BANK_ET_... key">' +
           '<button type="button" id="v391-save-verifyet" class="btn-outline-full">Save Verify.et Backup Key</button>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="card" style="padding:18px">' +
+        '<h2 style="margin:0 0 4px">Check.et Backup Auto-Verifier</h2>' +
+        '<p class="d" style="margin:0 0 12px">Backup Telebirr verifier (<code>api.check.et/api/v1/verify</code>). Free tier supported.</p>' +
+        '<div style="display:grid;gap:10px">' +
+          '<label>Check.et API Key (chk_...)</label>' +
+          '<input id="v391-checket" type="password" placeholder="Paste Check.et API key">' +
+          '<button type="button" id="v391-save-checket" class="btn-outline-full">Save Check.et Key</button>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="card" style="padding:18px">' +
+        '<h2 style="margin:0 0 4px">Custom Telebirr Verifier URL (Optional)</h2>' +
+        '<p class="d" style="margin:0 0 12px">Optional self-hosted or Ethiopian relay endpoint (POST JSON with <code>reference</code>).</p>' +
+        '<div style="display:grid;gap:10px">' +
+          '<label>Verifier Endpoint URL (https://...)</label>' +
+          '<input id="v391-custom-verify-url" type="url" placeholder="https://your-verifier.example.com/api/verify">' +
+          '<button type="button" id="v391-save-custom-verify" class="btn-outline-full">Save Custom Verifier URL</button>' +
         '</div>' +
       '</div>' +
 
@@ -2442,6 +2462,8 @@ window.faydaAdminListAllTemplates = function () {
     };
     bindKey("v391-save-veritas", "v391-veritas", "adminSetVeritasKey", "apiKey", "Veritas Key");
     bindKey("v391-save-verifyet", "v391-verifyet", "adminSetVerifyEtKey", "apiKey", "Verify.et Key");
+    bindKey("v391-save-checket", "v391-checket", "adminSetCheckEtKey", "apiKey", "Check.et Key");
+    bindKey("v391-save-custom-verify", "v391-custom-verify-url", "adminSetCustomVerifyUrl", "url", "Custom Verifier URL");
     bindKey("v391-save-birr", "v391-birr", "adminSetBirrVerifyKey", "apiKey", "BirrVerify Key");
 
     const pwBtn = document.getElementById("v391-pw-btn");
