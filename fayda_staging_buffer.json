@@ -698,12 +698,11 @@
   },
   "v432Updates": {
     "officialEfaydaPrintablePdfLayout": true,
-    "pdfIncludesHeaderFlagGoldBarDemoGridQrPanelCutStripVerticalFrontAndBackCardsDisclaimersFooter": true,
-    "universalResidentJsonMapperWithFuzzyAndBilingualSupport": true,
-    "mapExactFaydaFieldsPreservesIssueDatesAndNationalityAm": true,
-    "backCardQrFallsBackToFanNumber": true,
-    "corsSafeLoadDataImg": true,
-    "sqlUniversalPdfMagicHeaderScan": true,
-    "fullPfRawPreservedInShell": true
+    "includesVerticalFrontAndBackDigitalCopyCards": true,
+    "includesNavyGoldHeaderVerticalDisclaimerAnd01_02_03Footer": true,
+    "fixedDateOfIssueAndNationalityAmDroppedInMapExactFaydaFields": true,
+    "smartUniversalResidentJsonAndNestedPdfMapper": true,
+    "sqlAndBridgeUniversalJVBERi0AndRawPdfDetect": true,
+    "feeEtbEach": 10
   }
 }

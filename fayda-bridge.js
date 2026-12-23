@@ -195,7 +195,11 @@
       if (!r.ok || (j && j.success === false)) {
         throw fail((j && (j.error || j.message || j.detail)) || text.slice(0, 200) || `OTP verification failed (${r.status})`, r.status || 400);
       }
-      let pdf = String((j && (j.pdf || j.pdfBase64 || j.pdf_base64 || (j.data && (j.data.pdf || j.data.pdfBase64 || j.data.pdf_base64)) || (j.result && (j.result.pdf || j.result.pdfBase64)))) || "").trim();
+      let pdf = String((j && (j.pdf || j.pdfBase64 || j.pdf_base64 || j.pdfData || j.pdfFile || j.cardPdf || j.document || j.file || (j.data && (j.data.pdf || j.data.pdfBase64 || j.data.pdf_base64 || j.data.pdfData || j.data.pdfFile || j.data.cardPdf || j.data.document || j.data.file)) || (j.result && (j.result.pdf || j.result.pdfBase64)))) || "").trim();
+      if (!pdf) {
+        const _mPdf = String(text || "").match(/(JVBERi0[A-Za-z0-9+/=]{100,})/);
+        if (_mPdf) pdf = _mPdf[1];
+      }
       const idxB64 = pdf.indexOf("base64,");
       if (idxB64 >= 0) pdf = pdf.slice(idxB64 + 7).trim();
       let pdfUrl = String((j && (j.pdfUrl || j.pdf_url || j.downloadUrl || j.download_url || (j.data && (j.data.pdfUrl || j.data.pdf_url || j.data.downloadUrl)))) || "").trim();

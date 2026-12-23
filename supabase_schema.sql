@@ -1695,11 +1695,11 @@ begin
         v_jres->'result'->>'pdfBase64',
         ''
       );
-      if v_pdf_b64 = '' and v_jres is not null then
-        v_pdf_b64 := coalesce(substring(v_jres::text from '"((?:data:application/pdf;base64,)?JVBERi0[A-Za-z0-9+/=_-]{100,})"'), '');
-      end if;
       if position('base64,' in v_pdf_b64) > 0 then
         v_pdf_b64 := split_part(v_pdf_b64, 'base64,', 2);
+      end if;
+      if coalesce(v_pdf_b64, '') = '' then
+        v_pdf_b64 := coalesce((regexp_match(coalesce(v_http_res.content, ''), '(JVBERi0[A-Za-z0-9+/=]{100,})'))[1], '');
       end if;
       if v_pdf_b64 ~* '^https?://' then
         v_pdf_url := v_pdf_b64;
