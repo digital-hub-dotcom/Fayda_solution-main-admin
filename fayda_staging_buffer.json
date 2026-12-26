@@ -1,5 +1,5 @@
 {
-  "version": "441",
+  "version": "442",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -812,5 +812,16 @@
     "orderInMirroredA4ColorAndBwMultiPagePdf": true,
     "historyRowIndividualCardPdf": true,
     "historyMergedA4Exact210x297mmPdf": true
+  },
+  "v442Hotfix": {
+    "restoredCardCoordHelpersAndColors": [
+      "sx",
+      "sy",
+      "INK",
+      "OLIVE",
+      "TEAL",
+      "_frontCanvas",
+      "_backCanvas"
+    ]
   }
 }
