@@ -1,5 +1,5 @@
 {
-  "version": "439",
+  "version": "441",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -787,5 +787,30 @@
     "birrVerifyIntegrated": "https://api.birrverify.com/api/v1/verify",
     "readsFaydaSecretsBeforeAdminVault": true,
     "perProviderDiagnosticsAndAdminLiveTest": true
+  },
+  "v440UiCleanupAndSpeedBoost": {
+    "renamedSwapTab": "Order in Mirrored A4",
+    "removedBottomConvertAndColorBoxOnOrderInMirroredA4": true,
+    "removedDuplicateBulkPdfsTabAndBulkOrderWording": true,
+    "multiSheetKeepAsIsMirroredA4For5PlusIds": true,
+    "speedOptimizations": [
+      "preconnectAndDeferAll7CdnScripts",
+      "removed30MPBlurLoopFromRender",
+      "removed5MBDummyPaddingLoopFromTo3MBJpegAndAsyncBlobDownload",
+      "cachedDecodedFlagImage",
+      "fasterPdfViewportScaleAndSkipOcrWhenEmbeddedMetaPresent",
+      "stopped4sFullLocalStorageJsonParsingLoop",
+      "adaptiveDirectMessagePolling",
+      "cdnCacheFirstInServiceWorker"
+    ]
+  },
+  "v441PdfDownloadSupportEverywhere": {
+    "resultScreenMergedA4Pdf": true,
+    "resultScreenNormalCardPdf": true,
+    "resultScreenSeparateBatchPdfs": true,
+    "resultScreenGroupA4Pdfs": true,
+    "orderInMirroredA4ColorAndBwMultiPagePdf": true,
+    "historyRowIndividualCardPdf": true,
+    "historyMergedA4Exact210x297mmPdf": true
   }
 }
