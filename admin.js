@@ -2495,7 +2495,7 @@ window.faydaAdminListAllTemplates = function () {
             '<button type="button" id="v443-check-otp-bal" class="btn-outline-full" style="flex:1">Check Remaining Points</button>' +
             '<button type="button" id="v454-test-pdf-proxy" class="btn-outline-full" style="flex:1">Test Binary PDF Proxy</button>' +
           '</div>' +
-          '<label style="margin-top:4px">Custom Binary PDF Proxy URL (Optional — leave blank for auto Vercel / Supabase Edge)</label>' +
+          '<label style="margin-top:4px">Custom Binary PDF Proxy URL (Optional — leave blank for Supabase Edge Function)</label>' +
           '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
             '<input id="v454-otp-proxy" type="url" value="' + (cfg.otpProxyUrl || '') + '" placeholder="https://uspcpkohblqmijsdhokg.supabase.co/functions/v1/fayda-otp" style="flex:1">' +
             '<button type="button" id="v454-save-otp-proxy" class="btn-outline-full" style="width:auto;padding:0 16px">Save Proxy URL</button>' +
@@ -2684,7 +2684,7 @@ window.faydaAdminListAllTemplates = function () {
       testProxyBtn.onclick = async () => {
         const outEl = document.getElementById("v443-otp-bal-out");
         const customUrl = (document.getElementById("v454-otp-proxy")?.value || "").trim();
-        const edgeUrl = "https://faydasolution-ashen.vercel.app/api/fayda-otp";
+        const edgeUrl = "https://uspcpkohblqmijsdhokg.supabase.co/functions/v1/fayda-otp";
         const target = customUrl || edgeUrl;
         testProxyBtn.disabled = true;
         if (outEl) { outEl.style.display = "block"; outEl.textContent = "Testing Binary PDF Proxy: " + target + " …"; }
@@ -2695,7 +2695,7 @@ window.faydaAdminListAllTemplates = function () {
           if (r.ok && j && j.configured) showNotice("Binary PDF Proxy is LIVE & reading key (" + (j.keySource || "ok") + ") ✓", "ok");
           else showNotice("Proxy responded HTTP " + r.status + " — check deployment or API key.", "err");
         } catch (e) {
-          if (outEl) outEl.textContent = "Proxy unreachable (" + target + "): " + ((e && e.message) || e) + "\nDeploy supabase-functions/fayda-otp/index.ts in Supabase Edge Functions (Verify JWT = OFF) OR set FAYDA_API_KEY on Vercel.";
+          if (outEl) outEl.textContent = "Proxy unreachable (" + target + "): " + ((e && e.message) || e) + "\nDeploy supabase-functions/fayda-otp/index.ts in Supabase Edge Functions (named fayda-otp, Verify JWT = OFF).";
           showNotice("Binary PDF Proxy not deployed yet at " + target, "err");
         } finally {
           testProxyBtn.disabled = false;

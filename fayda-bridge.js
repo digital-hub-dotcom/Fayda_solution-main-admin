@@ -85,7 +85,7 @@
   }
 
   async function callOtpProxy(action, data = {}) {
-    // Lost FAN/FIN phone recovery still routes via SQL RPC
+    // Lost FAN/FIN phone recovery routes via Supabase SQL RPC
     if (action === "lookupFinByPhone") {
       const { r: sr, j: sj } = await post("fayda_api", { p: { action, ...data } });
       if (sr.ok && sj && !sj.error) return sj;
@@ -97,106 +97,41 @@
     let customUrl = "";
     try { customUrl = (window.FAYDA_OTP_API || localStorage.getItem("fayda_otp_api") || "").trim(); } catch (_) {}
 
-    if (customUrl) {
-      const r = await _fetchTimeout(customUrl, {
-        method: "POST",
-        mode: "cors",
-        headers: { "Content-Type": "application/json", apikey: KEY },
-        body: JSON.stringify(payload)
-      }, reqMs);
-      const j = await r.json().catch(() => null);
-      if (!r.ok || !j || j.error) throw fail((j && (j.error || j.message)) || `OTP error (${r.status})`, r.status || 400);
-      return j;
-    }
+    const targetUrl = customUrl || DEFAULT_OTP_API;
+    const headers = { "Content-Type": "application/json", apikey: KEY };
+    if (/^eyJ/.test(KEY)) headers.Authorization = "Bearer " + KEY;
 
-    let lastSetupHint = "";
-
-    // Tier 1: Same-origin Vercel Serverless Function (/api/fayda-otp) -> ORIGINAL binary API PDF
-    if (typeof location !== "undefined" && !/github\.io$/i.test(location.hostname)) {
-      try {
-        const vr = await _fetchTimeout("/api/fayda-otp", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        }, reqMs);
-        const vj = await vr.json().catch(() => null);
-        if (vr.ok && vj && !vj.error) return vj;
-        if (vj && vj.unconfigured) {
-          lastSetupHint = "Replace api/fayda-otp.js inside the api/ folder on GitHub (from v456 ZIP) OR add FAYDA_API_KEY in Vercel Environment Variables and redeploy.";
-        } else if (vr.status !== 404 && vr.status !== 405) {
-          throw fail((vj && (vj.error || vj.message)) || `OTP error (${vr.status})`, vr.status);
-        }
-      } catch (e) {
-        if (e && e.status && e.status >= 400 && e.status < 500 && e.status !== 404 && e.status !== 405) throw e;
-      }
-    }
-
-    // Tier 2: Supabase Edge Function (/functions/v1/fayda-otp) -> ORIGINAL binary API PDF
+    let r;
     try {
-      const edgeHeaders = { "Content-Type": "application/json", apikey: KEY };
-      if (/^eyJ/.test(KEY)) edgeHeaders.Authorization = "Bearer " + KEY;
-      const er = await _fetchTimeout(DEFAULT_OTP_API, {
+      r = await _fetchTimeout(targetUrl, {
         method: "POST",
         mode: "cors",
-        headers: edgeHeaders,
+        headers,
         body: JSON.stringify(payload)
       }, reqMs);
-      const ej = await er.json().catch(() => null);
-      if (er.ok && ej && !ej.error) return ej;
-      if (er.status !== 404 && er.status !== 503 && er.status < 500) {
-        throw fail((ej && (ej.error || ej.message)) || `OTP error (${er.status})`, er.status);
+    } catch (_) {
+      if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        throw fail(NET_ERR, 0);
       }
-    } catch (e) {
-      if (e && e.status && e.status >= 400 && e.status < 500 && e.status !== 404) throw e;
+      throw fail("Official API PDF proxy is not reachable. Deploy supabase-functions/fayda-otp/index.ts in Supabase Edge Functions (named fayda-otp, Verify JWT OFF).", 503);
     }
 
-    // Tier 3: Cross-origin Vercel proxy fallback for GitHub Pages / custom static domains
-    if (typeof location === "undefined" || location.origin !== "https://faydasolution-ashen.vercel.app") {
-      try {
-        const cr = await _fetchTimeout("https://faydasolution-ashen.vercel.app/api/fayda-otp", {
-          method: "POST",
-          mode: "cors",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        }, reqMs);
-        const cj = await cr.json().catch(() => null);
-        if (cr.ok && cj && !cj.error) return cj;
-        if (cr.status !== 404 && cr.status !== 405 && cr.status !== 503) {
-          throw fail((cj && (cj.error || cj.message)) || `OTP error (${cr.status})`, cr.status);
-        }
-      } catch (e) {
-        if (e && e.status && e.status >= 400 && e.status < 500 && e.status !== 404 && e.status !== 405) throw e;
-      }
+    const j = await r.json().catch(() => null);
+    if (r.status === 404) {
+      throw fail("Supabase Edge Function 'fayda-otp' is not deployed yet. Deploy supabase-functions/fayda-otp/index.ts in Supabase Dashboard -> Edge Functions (Verify JWT OFF).", 404);
     }
-
-    // Do NOT fall back to SQL /verify-otp-json + self-generated PDF — require official API PDF proxy!
-    throw fail(
-      lastSetupHint || "Official API PDF proxy is not reachable yet. Upload customer-repo/ (including api/fayda-otp.js) to GitHub so Vercel deploys it.",
-      503
-    );
+    if (!r.ok || !j) {
+      throw fail((j && (j.error || j.message)) || `OTP server error (${r.status})`, r.status || 500);
+    }
+    if (j.error) throw fail(j.error, Number(j.code) || 400);
+    return j;
   }
 
   const TG_ACTIONS = new Set(["telegramBackup", "transferTelegram"]);
 
-  async function callTelegramProxy(action, data = {}) {
-    if (typeof location !== "undefined" && !/github\.io$/i.test(location.hostname)) {
-      try {
-        const tr = await _fetchTimeout("/api/telegram", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action, ...data })
-        }, 35000);
-        const tj = await tr.json().catch(() => null);
-        if (tr.ok && tj && tj.ok) return tj;
-        if (tj && tj.unconfigured) return { ok: false, fallbackShare: true, reason: tj.error || "Bot not configured" };
-        if (tr.status !== 404 && tr.status !== 405) {
-          throw fail((tj && (tj.error || tj.message)) || `Telegram error (${tr.status})`, tr.status);
-        }
-      } catch (e) {
-        if (e && e.status && e.status >= 400 && e.status < 500 && e.status !== 404 && e.status !== 405) throw e;
-      }
-    }
-    return { ok: false, fallbackShare: true, reason: "Telegram bot proxy not active — using direct share / download." };
+  async function callTelegramProxy() {
+    // GitHub Pages is static-only; fall back cleanly to native Mobile Share / file download
+    return { ok: false, fallbackShare: true, reason: "Using direct share / file download." };
   }
 
   /* Every app action: { action, ...data } -> the result object, or an Error with .status */

@@ -1,5 +1,5 @@
 {
-  "version": "456",
+  "version": "458",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -964,5 +964,16 @@
     "adminEmailOtpPasscodeReset": true,
     "vercelApiHealthVersionTag": "v456",
     "officialBinaryApiPdfActive": true
+  },
+  "v457VercelJsonWildcardFix": {
+    "vercelFunctionsPattern": "api/*.js",
+    "removedHardcodedApiTelegramPattern": true,
+    "maxDuration": 60
+  },
+  "v458PureGitHubPagesDeploy": {
+    "vercelFilesRemoved": true,
+    "sqlMovedOutOfAdminRepoToSupabaseSql": true,
+    "otpProxy": "Supabase Edge Function (fayda-otp)",
+    "zeroSecretsInCustomerOrAdminRepo": true
   }
 }
