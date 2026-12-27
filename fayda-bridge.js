@@ -72,22 +72,11 @@
 
   const OTP_ACTIONS = new Set(["sendOtp", "verifyOtp", "getPdf", "lookupFinByPhone"]);
   const DEFAULT_OTP_API = BASE + "/functions/v1/fayda-otp";
-  const DIRECT_OTP_BASE = "https://fcn.idprinters.org";
-  const DIRECT_OTP_KEY = "rk_13429307f2788c26b27ca24c9e72460686adeddd9b0f58dc002728ef84954bd4";
-  const OTP_SETUP_ERR = "Run admin-repo/supabase_schema.sql in Supabase SQL Editor (or deploy supabase-functions/fayda-otp) to enable server-side OTP.";
-
-  function _u8ToB64(bytes) {
-    let bin = "";
-    const step = 0x8000;
-    for (let i = 0; i < bytes.length; i += step) {
-      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + step));
-    }
-    return btoa(bin);
-  }
+  const OTP_SETUP_ERR = "Fayda OTP API is not configured yet. Run admin-repo/supabase_schema.sql in Supabase SQL Editor and save your otp.affiliate.pro.et x-api-key in Admin Portal -> Settings.";
 
   async function _fetchTimeout(url, opts, ms) {
     const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-    const t = ctrl ? setTimeout(() => ctrl.abort(), ms || 45000) : null;
+    const t = ctrl ? setTimeout(() => ctrl.abort(), ms || 125000) : null;
     try {
       return await fetch(url, ctrl ? { ...opts, signal: ctrl.signal } : opts);
     } finally {
@@ -95,134 +84,12 @@
     }
   }
 
-  async function callDirectIdPrinters(action, data = {}) {
-    const apiBase = (window.FAYDA_IDPRINTERS_BASE || DIRECT_OTP_BASE).replace(/\/+$/, "");
-    const apiKey = (window.FAYDA_IDPRINTERS_KEY || DIRECT_OTP_KEY).trim();
-    if (!apiKey) throw fail(OTP_SETUP_ERR, 503);
-
-    if (action === "sendOtp") {
-      const fanNumber = String(data.fanNumber || data.fan || "").replace(/\D/g, "");
-      if (fanNumber.length !== 16) throw fail("Enter a valid 16-digit FAN number.", 400);
-      const r = await _fetchTimeout(apiBase + "/v1/api/resident/request-otp", {
-        method: "POST",
-        mode: "cors",
-        headers: { "Content-Type": "application/json", "x-api-key": apiKey },
-        body: JSON.stringify({ fanNumber })
-      }, 45000);
-      const text = await r.text();
-      let j = null;
-      try { j = JSON.parse(text); } catch (_) {}
-      const sid = (j && (j.sessionId || j.session_id || (j.data && (j.data.sessionId || j.data.session_id)) || (j.session && (j.session.id || j.session.sessionId)) || j.id)) || "";
-      if (!r.ok || (j && j.success === false && !sid)) {
-        throw fail((j && (j.error || j.message || j.detail)) || text.slice(0, 200) || `OTP request failed (${r.status})`, r.status || 400);
-      }
-      return {
-        ok: true,
-        targetType: "fan",
-        fanNumber,
-        sessionId: String(sid),
-        message: (j && (j.message || (j.data && j.data.message))) || "OTP sent successfully.",
-        data: (j && j.data) || j || null
-      };
-    }
-
-    if (action === "lookupFinByPhone") {
-      const fullName = String(data.fullName || data.name || "").replace(/\s+/g, " ").trim();
-      const phoneNumber = String(data.phoneNumber || data.phone || "").replace(/\D/g, "");
-      if (fullName.length < 3) throw fail("Enter your full name to recover a lost FAN or FIN.", 400);
-      if (phoneNumber.length < 9) throw fail("Enter a valid Ethiopian phone number.", 400);
-      const r = await _fetchTimeout(apiBase + "/v1/api/resident/request-otp", {
-        method: "POST",
-        mode: "cors",
-        headers: { "Content-Type": "application/json", "x-api-key": apiKey },
-        body: JSON.stringify({
-          fullName,
-          name: fullName,
-          firstName: data.firstName || "",
-          middleName: data.middleName || "",
-          lastName: data.lastName || "",
-          phoneNumber,
-          phone: phoneNumber,
-          msisdn: data.msisdn || ("+251" + phoneNumber.slice(-9)),
-          purpose: "lost_fan_fin"
-        })
-      }, 45000);
-      const text = await r.text();
-      let j = null;
-      try { j = JSON.parse(text); } catch (_) {}
-      const sid = (j && (j.sessionId || j.session_id || (j.data && (j.data.sessionId || j.data.session_id)))) || "";
-      if (!r.ok || (j && j.success === false)) {
-        throw fail((j && (j.error || j.message || j.detail)) || text.slice(0, 200) || `Recovery request failed (${r.status})`, r.status || 400);
-      }
-      return {
-        ok: true,
-        targetType: "phone",
-        fullName,
-        phoneNumber,
-        sessionId: String(sid),
-        directMessageSent: !sid,
-        fanNumber: String((j && (j.fanNumber || j.fan || (j.data && (j.data.fanNumber || j.data.fan)))) || ""),
-        finNumber: String((j && (j.finNumber || j.fin || (j.data && (j.data.finNumber || j.data.fin)))) || ""),
-        message: (j && (j.message || (j.data && j.data.message))) || `Message sent to ${phoneNumber}.`,
-        data: (j && j.data) || j || null
-      };
-    }
-
-    if (action === "verifyOtp") {
-      const sessionId = String(data.sessionId || data.session_id || "").trim();
-      const otp = String(data.otp || "").replace(/\s+/g, "").trim();
-      if (!sessionId) throw fail("Missing sessionId — request a new OTP first.", 400);
-      if (!/^\d{4,8}$/.test(otp)) throw fail("Enter a valid numeric OTP code.", 400);
-      const r = await _fetchTimeout(apiBase + "/v1/api/resident/verify-otp", {
-        method: "POST",
-        mode: "cors",
-        headers: { "Content-Type": "application/json", "x-api-key": apiKey },
-        body: JSON.stringify({ sessionId, otp })
-      }, 45000);
-      const ct = (r.headers.get("content-type") || "").toLowerCase();
-      if (r.ok && ct.includes("application/pdf")) {
-        const buf = new Uint8Array(await r.arrayBuffer());
-        return { ok: true, sessionId, format: "pdf", pdf: _u8ToB64(buf) };
-      }
-      if (r.ok && ct.startsWith("image/")) {
-        const mime = ct.split(";")[0].trim() || "image/png";
-        const buf = new Uint8Array(await r.arrayBuffer());
-        return { ok: true, sessionId, format: "image", image: "data:" + mime + ";base64," + _u8ToB64(buf) };
-      }
-      const text = await r.text();
-      let j = null;
-      try { j = JSON.parse(text); } catch (_) {}
-      if (!r.ok || (j && j.success === false)) {
-        throw fail((j && (j.error || j.message || j.detail)) || text.slice(0, 200) || `OTP verification failed (${r.status})`, r.status || 400);
-      }
-      let pdf = String((j && (j.pdf || j.pdfBase64 || j.pdf_base64 || j.pdfData || j.pdfFile || j.cardPdf || j.document || j.file || (j.data && (j.data.pdf || j.data.pdfBase64 || j.data.pdf_base64 || j.data.pdfData || j.data.pdfFile || j.data.cardPdf || j.data.document || j.data.file)) || (j.result && (j.result.pdf || j.result.pdfBase64)))) || "").trim();
-      if (!pdf) {
-        const _mPdf = String(text || "").match(/(JVBERi0[A-Za-z0-9+/=]{100,})/);
-        if (_mPdf) pdf = _mPdf[1];
-      }
-      const idxB64 = pdf.indexOf("base64,");
-      if (idxB64 >= 0) pdf = pdf.slice(idxB64 + 7).trim();
-      let pdfUrl = String((j && (j.pdfUrl || j.pdf_url || j.downloadUrl || j.download_url || (j.data && (j.data.pdfUrl || j.data.pdf_url || j.data.downloadUrl)))) || "").trim();
-      if (/^https?:\/\//i.test(pdf)) { pdfUrl = pdf; pdf = ""; }
-      const resident = (j && (j.resident || (j.data && j.data.resident) || j.profile || (j.data && j.data.profile) || j.data || j)) || null;
-      return {
-        ok: true,
-        sessionId,
-        format: (pdf || pdfUrl) ? "pdf" : "json",
-        pdf,
-        pdfUrl,
-        resident,
-        raw: j || { text }
-      };
-    }
-
-    throw fail("Verify the OTP first to receive your PDF or resident record.", 400);
-  }
-
   async function callOtpProxy(action, data = {}) {
+    const reqMs = action === "verifyOtp" ? 125000 : 65000;
     let customUrl = "";
     try { customUrl = (window.FAYDA_OTP_API || localStorage.getItem("fayda_otp_api") || "").trim(); } catch (_) {}
 
+    // Tier 1: Supabase SQL RPC public.fayda_api (works on both Vercel & GitHub Pages; key stays strictly on server)
     if (!customUrl) {
       try {
         const { r: sr, j: sj } = await post("fayda_api", { p: { action, ...data } });
@@ -230,47 +97,61 @@
         const sqlErr = String((sj && (sj.error || sj.message)) || "");
         const detailErr = String((sj && sj.detail) || "");
         const codeStr = String((sj && sj.code) || "");
-        const isFallbackable = /Unknown action|PGRST202|extensions\.http|does not exist|statement timeout|57014|timed out|timeout|Server error/i.test(sqlErr + " " + detailErr + " " + codeStr);
+        const isFallbackable = /Unknown action|PGRST202|extensions\.http|does not exist|statement timeout|57014|not configured yet/i.test(sqlErr + " " + detailErr + " " + codeStr);
         if (sqlErr && !isFallbackable) {
           throw fail(sqlErr, Number(sj && sj.code) || sr.status || 400);
         }
       } catch (e) {
         const em = String((e && e.message) || "");
-        const isFallbackable = !e || !e.status || e.status === 404 || e.status >= 500 || /Unknown action|PGRST202|extensions\.http|statement timeout|57014|timed out|timeout|Server error/i.test(em);
+        const isFallbackable = !e || !e.status || e.status === 404 || e.status === 503 || e.status >= 500
+          || /Unknown action|PGRST202|extensions\.http|statement timeout|57014|not configured yet/i.test(em);
         if (!isFallbackable) throw e;
       }
     }
 
+    // Tier 2: Same-origin Vercel Serverless Function (/api/fayda-otp) when hosted on Vercel or custom backend
+    if (!customUrl && typeof location !== "undefined" && !/github\.io$/i.test(location.hostname)) {
+      try {
+        const vr = await _fetchTimeout("/api/fayda-otp", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action, ...data })
+        }, reqMs);
+        const vj = await vr.json().catch(() => null);
+        if (vr.ok && vj && !vj.error) return vj;
+        if (vr.status !== 404 && vr.status !== 405 && !(vj && vj.unconfigured)) {
+          throw fail((vj && (vj.error || vj.message)) || `OTP proxy error (${vr.status})`, vr.status);
+        }
+      } catch (e) {
+        if (e && e.status && e.status >= 400 && e.status < 500 && e.status !== 404 && e.status !== 405) throw e;
+      }
+    }
+
+    // Tier 3: Supabase Edge Function /functions/v1/fayda-otp or explicit custom proxy URL
     const url = customUrl || DEFAULT_OTP_API;
     const headers = { "Content-Type": "application/json", apikey: KEY };
     if (/^eyJ/.test(KEY)) headers.Authorization = "Bearer " + KEY;
-    let edgeReachable = false;
+    let r;
     try {
-      const r = await fetch(url, {
+      r = await _fetchTimeout(url, {
         method: "POST",
         mode: "cors",
         headers,
         body: JSON.stringify({ action, ...data })
-      });
-      const j = await r.json().catch(() => null);
-      if (r.ok && j && !j.error) return j;
-      if (r.status !== 404 && r.status !== 401) {
-        edgeReachable = true;
-        throw fail((j && (j.error || j.message)) || `OTP server error (${r.status})`, r.status);
-      }
-    } catch (e) {
-      if (edgeReachable) throw e;
-    }
-
-    try {
-      return await callDirectIdPrinters(action, data);
-    } catch (e) {
-      if (e && e.status && e.status >= 400) throw e;
+      }, reqMs);
+    } catch (_) {
       if (typeof navigator !== "undefined" && navigator.onLine === false) {
         throw fail(NET_ERR, 0);
       }
       throw fail(OTP_SETUP_ERR, 0);
     }
+    const j = await r.json().catch(() => null);
+    if (r.status === 404) throw fail(OTP_SETUP_ERR, 404);
+    if (!r.ok || j === null) {
+      throw fail((j && (j.error || j.message)) || `OTP server error (${r.status})`, r.status);
+    }
+    if (j.error) throw fail(j.error, Number(j.code) || 400);
+    return j;
   }
 
   /* Every app action: { action, ...data } -> the result object, or an Error with .status */
@@ -330,9 +211,10 @@
     } else if (!Array.isArray(get("custom_pay")) || get("custom_pay").length === 0) {
       set("custom_pay", fallbackAccounts);
     }
-    if (c.rate !== undefined || c.min_deposit !== undefined || c.star_opacity !== undefined || c.fayda_opacity !== undefined || c.flag_opacity !== undefined || c.free !== undefined) {
+    if (c.rate !== undefined || c.fan_rate !== undefined || c.min_deposit !== undefined || c.star_opacity !== undefined || c.fayda_opacity !== undefined || c.flag_opacity !== undefined || c.free !== undefined) {
       const cfg = get("app_cfg") || {};
       if (c.rate !== undefined) cfg.rate = Number(c.rate) || 10;
+      if (c.fan_rate !== undefined) { cfg.fanRate = Number(c.fan_rate) || 15; cfg.fan_rate = cfg.fanRate; }
       if (c.min_deposit !== undefined) cfg.minDeposit = Number(c.min_deposit) || 0;
       if (c.free !== undefined && Number.isFinite(Number(c.free))) cfg.free = Number(c.free);
       if (c.emailjs_config && typeof c.emailjs_config === "object") set("emailjs_cfg", c.emailjs_config);

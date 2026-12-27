@@ -2319,10 +2319,28 @@ window.faydaAdminListAllTemplates = function () {
         '<h2 style="margin:0 0 4px">App &amp; Backend Config</h2>' +
         '<p class="d" style="margin:0 0 12px">Synced with Supabase <code>fayda_config</code> and Customer portal.</p>' +
         '<div style="display:grid;gap:10px">' +
-          '<div><label>Conversion Fee per ID (ETB)</label><input id="v391-rate" type="number" value="' + (cfg.rate ?? 10) + '"></div>' +
+          '<div><label>Conversion Fee per ID — PDF / Screenshots (ETB)</label><input id="v391-rate" type="number" value="' + (cfg.rate ?? 10) + '"></div>' +
+          '<div><label>Convert using FAN Fee — ID Card / PDF (ETB)</label><input id="v391-fan-rate" type="number" value="' + (cfg.fanRate ?? cfg.fan_rate ?? 15) + '"></div>' +
           '<div><label>Minimum Deposit (ETB)</label><input id="v391-min" type="number" value="' + (cfg.minDeposit ?? cfg.min_deposit ?? 50) + '"></div>' +
           '<div><label>Default Free Starter Balance for New Users (ETB)</label><input id="v391-free" type="number" value="' + (cfg.free ?? 30) + '"></div>' +
           '<button type="button" id="v391-save-app" class="btn-dark-full">Save App Settings</button>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="card" style="padding:18px">' +
+        '<h2 style="margin:0 0 4px">Fayda OTP API (otp.affiliate.pro.et)</h2>' +
+        '<p class="d" style="margin:0 0 12px">Server-side Fayda National ID Validation API (<code>https://otp.affiliate.pro.et/api/v1</code>). Key is stored strictly on Supabase server (never exposed in browser JS).</p>' +
+        '<div style="display:grid;gap:10px">' +
+          '<label>Fayda OTP API Key (x-api-key)</label>' +
+          '<input id="v443-otp-key" type="password" placeholder="Paste your otp.affiliate.pro.et x-api-key">' +
+          '<button type="button" id="v443-save-otp-key" class="btn-dark-full">Save Fayda OTP API Key</button>' +
+          '<label style="margin-top:4px">API Base URL (Default: https://otp.affiliate.pro.et/api/v1)</label>' +
+          '<input id="v443-otp-base" type="url" value="https://otp.affiliate.pro.et/api/v1" placeholder="https://otp.affiliate.pro.et/api/v1">' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+            '<button type="button" id="v443-save-otp-base" class="btn-outline-full" style="flex:1">Save Base URL</button>' +
+            '<button type="button" id="v443-check-otp-bal" class="btn-outline-full" style="flex:1">Check Remaining Points</button>' +
+          '</div>' +
+          '<pre id="v443-otp-bal-out" style="display:none;margin:0;padding:10px;border-radius:10px;background:#f1f5f9;color:#0f172a;font-size:12px;white-space:pre-wrap;word-break:break-word"></pre>' +
         '</div>' +
       '</div>' +
 
@@ -2438,14 +2456,16 @@ window.faydaAdminListAllTemplates = function () {
     const sBtn = document.getElementById("v391-save-app");
     if (sBtn) sBtn.onclick = async () => {
       const rate = Number(document.getElementById("v391-rate").value || 10);
+      const fanRate = Number((document.getElementById("v391-fan-rate") && document.getElementById("v391-fan-rate").value) || 15);
       const minDeposit = Number(document.getElementById("v391-min").value || 50);
       const free = Number(document.getElementById("v391-free").value || 30);
       let latestCfg = {};
       try { latestCfg = JSON.parse(localStorage.getItem("app_cfg") || "{}") || {}; } catch (_) {}
-      const next = { ...latestCfg, rate, minDeposit, min_deposit: minDeposit, free };
+      const next = { ...latestCfg, rate, fanRate, fan_rate: fanRate, minDeposit, min_deposit: minDeposit, free };
       localStorage.setItem("app_cfg", JSON.stringify(next));
       try {
         await callApi("adminSave", { key: "rate", value: rate });
+        await callApi("adminSave", { key: "fan_rate", value: fanRate });
         await callApi("adminSave", { key: "min_deposit", value: minDeposit });
         await callApi("adminSave", { key: "free", value: free });
         if (typeof window.faydaBridgeBroadcast === "function") window.faydaBridgeBroadcast("CONFIG_UPDATED", { cfg: next });
@@ -2470,6 +2490,33 @@ window.faydaAdminListAllTemplates = function () {
         }
       };
     };
+    bindKey("v443-save-otp-key", "v443-otp-key", "adminSetFaydaOtpKey", "apiKey", "Fayda OTP API Key");
+    bindKey("v443-save-otp-base", "v443-otp-base", "adminSetFaydaOtpBase", "baseUrl", "Fayda OTP Base URL");
+    const balOtpBtn = document.getElementById("v443-check-otp-bal");
+    const balOtpOut = document.getElementById("v443-otp-bal-out");
+    if (balOtpBtn && balOtpOut) {
+      balOtpBtn.onclick = async () => {
+        balOtpBtn.disabled = true;
+        balOtpOut.style.display = "block";
+        balOtpOut.textContent = "Checking remaining points on otp.affiliate.pro.et…";
+        try {
+          const r = await callApi("adminOtpBalance", {});
+          balOtpOut.textContent = JSON.stringify({
+            username: r.username,
+            email: r.email,
+            points: r.points,
+            status: r.status,
+            base: r.base
+          }, null, 2);
+          showNotice("Remaining API Points: " + r.points + " (" + r.status + ")", "ok");
+        } catch (e) {
+          balOtpOut.textContent = "Error: " + ((e && e.message) || e);
+          showNotice("Balance check failed: " + ((e && e.message) || e), "err");
+        } finally {
+          balOtpBtn.disabled = false;
+        }
+      };
+    }
     bindKey("v391-save-veritas", "v391-veritas", "adminSetVeritasKey", "apiKey", "Veritas Key");
     bindKey("v391-save-verifyet", "v391-verifyet", "adminSetVerifyEtKey", "apiKey", "Verify.et Key");
     bindKey("v391-save-checket", "v391-checket", "adminSetCheckEtKey", "apiKey", "Check.et Key");

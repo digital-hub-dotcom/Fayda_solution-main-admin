@@ -1,5 +1,5 @@
 {
-  "version": "442",
+  "version": "445",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -823,5 +823,27 @@
       "_frontCanvas",
       "_backCanvas"
     ]
+  },
+  "v443AffiliateFaydaOtpApi": {
+    "baseUrl": "https://otp.affiliate.pro.et/api/v1",
+    "sendOtpEndpoint": "POST /send-otp",
+    "verifyJsonEndpoint": "POST /verify-otp-json",
+    "verifyPdfEndpoint": "POST /verify-otp (binary arrayBuffer in Edge & Vercel functions)",
+    "balanceEndpoint": "GET /balance",
+    "opaqueSessionPreservedVerbatim": true,
+    "clientSideApiKeyRemoved": true,
+    "vercelServerlessProxyIncluded": "customer-repo/api/fayda-otp.js"
+  },
+  "v444PricingUpdate": {
+    "convertUsingFanFeeEtbEach": 15,
+    "otherConversionsFeeEtbEach": 10,
+    "fanRateConfigurableInAdminAndSupabase": true
+  },
+  "v445AffiliateOtpKeyConfigured": {
+    "otpProviderBase": "https://otp.affiliate.pro.et/api/v1",
+    "otpKeyMasked": "fayda_••••••••b086",
+    "storedServerSideOnlyInSupabase": true,
+    "convertUsingFanFeeEtb": 15,
+    "otherConversionsFeeEtb": 10
   }
 }
