@@ -1,5 +1,5 @@
 {
-  "version": "461",
+  "version": "463",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -995,5 +995,23 @@
     "prominentStep1BotCardInTransferAndBackupModals": true,
     "oneClickCopyAndOpenBotButtons": true,
     "adminOneClickVerifyBotAndEnableWebhook": true
+  },
+  "v462TelegramJpgAndPdfDelivery": {
+    "edgeFunctionAcceptsPdfAndJpgInBothActions": true,
+    "telegramBackupSendsPdfOrJpg": true,
+    "telegramTransferSendsJpgOrPdf": true
+  },
+  "v463SendToTelegramEverywhere": {
+    "sendToTelegramAfterConvertButton": "#dl-tg",
+    "sendToTelegramOnEveryHistoryRow": "data-tg",
+    "sendSelectedHistoryA4ToTelegram": "#htg",
+    "sendOfficialOtpPdfToTelegram": "Step 3 when paid",
+    "supportedFormats": [
+      "JPG Normal Card",
+      "PDF Normal Card",
+      "Merged A4 JPG",
+      "Merged A4 PDF",
+      "Official Binary PDF"
+    ]
   }
 }
