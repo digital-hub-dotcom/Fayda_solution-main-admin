@@ -1,5 +1,5 @@
 {
-  "version": "446",
+  "version": "447",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -860,5 +860,13 @@
       "goldBorderedDisclaimerBoxWithNavyPillHeader": true,
       "officialNavyFooterWithGoldCutTag": true
     }
+  },
+  "v447OriginalApiPdfAndHdExports": {
+    "apiOriginalPdfPriority": true,
+    "fallbackPdfMatchesOfficialVerticalPillHeaderStarAndSecurityTrace": true,
+    "singlePdfHdMinBytes": 2150000,
+    "merged5CardA4HdMinBytes": 16252928,
+    "reducedBackgroundPollingLag": true,
+    "minimizedExplanatoryText": true
   }
 }

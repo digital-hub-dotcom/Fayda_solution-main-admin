@@ -5,7 +5,7 @@
   const KEY = "sb_publishable_0hLzaZ8jfjcEuuWQO_lNPg_7tfKa9JY";
   const NET_ERR = "Cannot reach the server. Check your internet connection.";
   const SETUP_ERR = "Server is not set up yet. Run schema.sql in the Supabase SQL Editor.";
-  const POLL_MS = 3000;
+  const POLL_MS = 25000;
 
   const get = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch { return null; } };
 
@@ -86,72 +86,65 @@
 
   async function callOtpProxy(action, data = {}) {
     const reqMs = action === "verifyOtp" ? 125000 : 65000;
+    const payload = action === "verifyOtp" ? { action, mode: "pdf", ...data } : { action, ...data };
     let customUrl = "";
     try { customUrl = (window.FAYDA_OTP_API || localStorage.getItem("fayda_otp_api") || "").trim(); } catch (_) {}
 
-    // Tier 1: Supabase SQL RPC public.fayda_api (works on both Vercel & GitHub Pages; key stays strictly on server)
-    if (!customUrl) {
-      try {
-        const { r: sr, j: sj } = await post("fayda_api", { p: { action, ...data } });
-        if (sr.ok && sj && !sj.error) return sj;
-        const sqlErr = String((sj && (sj.error || sj.message)) || "");
-        const detailErr = String((sj && sj.detail) || "");
-        const codeStr = String((sj && sj.code) || "");
-        const isFallbackable = /Unknown action|PGRST202|extensions\.http|does not exist|statement timeout|57014|not configured yet/i.test(sqlErr + " " + detailErr + " " + codeStr);
-        if (sqlErr && !isFallbackable) {
-          throw fail(sqlErr, Number(sj && sj.code) || sr.status || 400);
-        }
-      } catch (e) {
-        const em = String((e && e.message) || "");
-        const isFallbackable = !e || !e.status || e.status === 404 || e.status === 503 || e.status >= 500
-          || /Unknown action|PGRST202|extensions\.http|statement timeout|57014|not configured yet/i.test(em);
-        if (!isFallbackable) throw e;
-      }
+    if (customUrl) {
+      const r = await _fetchTimeout(customUrl, {
+        method: "POST",
+        mode: "cors",
+        headers: { "Content-Type": "application/json", apikey: KEY },
+        body: JSON.stringify(payload)
+      }, reqMs);
+      const j = await r.json().catch(() => null);
+      if (!r.ok || !j || j.error) throw fail((j && (j.error || j.message)) || `OTP error (${r.status})`, r.status || 400);
+      return j;
     }
 
-    // Tier 2: Same-origin Vercel Serverless Function (/api/fayda-otp) when hosted on Vercel or custom backend
-    if (!customUrl && typeof location !== "undefined" && !/github\.io$/i.test(location.hostname)) {
+    // Tier 1: Same-origin Vercel Serverless Function (/api/fayda-otp) -> ORIGINAL binary PDF
+    if (typeof location !== "undefined" && !/github\.io$/i.test(location.hostname)) {
       try {
         const vr = await _fetchTimeout("/api/fayda-otp", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action, ...data })
+          body: JSON.stringify(payload)
         }, reqMs);
         const vj = await vr.json().catch(() => null);
         if (vr.ok && vj && !vj.error) return vj;
         if (vr.status !== 404 && vr.status !== 405 && !(vj && vj.unconfigured)) {
-          throw fail((vj && (vj.error || vj.message)) || `OTP proxy error (${vr.status})`, vr.status);
+          throw fail((vj && (vj.error || vj.message)) || `OTP error (${vr.status})`, vr.status);
         }
       } catch (e) {
         if (e && e.status && e.status >= 400 && e.status < 500 && e.status !== 404 && e.status !== 405) throw e;
       }
     }
 
-    // Tier 3: Supabase Edge Function /functions/v1/fayda-otp or explicit custom proxy URL
-    const url = customUrl || DEFAULT_OTP_API;
-    const headers = { "Content-Type": "application/json", apikey: KEY };
-    if (/^eyJ/.test(KEY)) headers.Authorization = "Bearer " + KEY;
-    let r;
+    // Tier 2: Supabase Edge Function (/functions/v1/fayda-otp) -> ORIGINAL binary PDF
     try {
-      r = await _fetchTimeout(url, {
+      const edgeHeaders = { "Content-Type": "application/json", apikey: KEY };
+      if (/^eyJ/.test(KEY)) edgeHeaders.Authorization = "Bearer " + KEY;
+      const er = await _fetchTimeout(DEFAULT_OTP_API, {
         method: "POST",
         mode: "cors",
-        headers,
-        body: JSON.stringify({ action, ...data })
+        headers: edgeHeaders,
+        body: JSON.stringify(payload)
       }, reqMs);
-    } catch (_) {
-      if (typeof navigator !== "undefined" && navigator.onLine === false) {
-        throw fail(NET_ERR, 0);
+      const ej = await er.json().catch(() => null);
+      if (er.ok && ej && !ej.error) return ej;
+      if (er.status !== 404 && er.status !== 503 && er.status < 500) {
+        throw fail((ej && (ej.error || ej.message)) || `OTP error (${er.status})`, er.status);
       }
-      throw fail(OTP_SETUP_ERR, 0);
+    } catch (e) {
+      if (e && e.status && e.status >= 400 && e.status < 500 && e.status !== 404) throw e;
     }
-    const j = await r.json().catch(() => null);
-    if (r.status === 404) throw fail(OTP_SETUP_ERR, 404);
-    if (!r.ok || j === null) {
-      throw fail((j && (j.error || j.message)) || `OTP server error (${r.status})`, r.status);
-    }
-    if (j.error) throw fail(j.error, Number(j.code) || 400);
-    return j;
+
+    // Tier 3: Supabase SQL RPC public.fayda_api (/verify-otp-json -> fallback official-format PDF)
+    const { r: sr, j: sj } = await post("fayda_api", { p: { action, ...data } });
+    if (sr.ok && sj && !sj.error) return sj;
+    const sqlErr = String((sj && (sj.error || sj.message)) || "");
+    if (sqlErr) throw fail(sqlErr, Number(sj && sj.code) || sr.status || 400);
+    throw fail(OTP_SETUP_ERR, sr.status || 503);
   }
 
   /* Every app action: { action, ...data } -> the result object, or an Error with .status */
@@ -498,7 +491,7 @@
       if (started) { pullAdmin(); return; }
       started = true;
       pullAdmin();
-      setInterval(() => { if (!document.hidden) pullAdmin(); }, 8000);
+      setInterval(() => { if (!document.hidden) pullAdmin(); }, 20000);
       document.addEventListener("visibilitychange", () => { if (!document.hidden) pullAdmin(); });
       window.addEventListener("focus", () => pullAdmin());
       window.addEventListener("online", () => pullAdmin());
