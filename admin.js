@@ -2319,8 +2319,8 @@ window.faydaAdminListAllTemplates = function () {
         '<h2 style="margin:0 0 4px">App &amp; Backend Config</h2>' +
         '<p class="d" style="margin:0 0 12px">Synced with Supabase <code>fayda_config</code> and Customer portal.</p>' +
         '<div style="display:grid;gap:10px">' +
-          '<div><label>Conversion Fee per ID — PDF / Screenshots (ETB)</label><input id="v391-rate" type="number" value="' + (cfg.rate ?? 10) + '"></div>' +
-          '<div><label>Convert using FAN Fee — ID Card / PDF (ETB)</label><input id="v391-fan-rate" type="number" value="' + (cfg.fanRate ?? cfg.fan_rate ?? 15) + '"></div>' +
+          '<div><label>Standard Fee — Upload PDF / Screenshots / FAN PDF Download (ETB)</label><input id="v391-rate" type="number" value="' + (cfg.rate ?? 10) + '"></div>' +
+          '<div><label>Convert using FAN — ID Card Fee (ETB)</label><input id="v391-fan-rate" type="number" value="' + (cfg.fanRate ?? cfg.fan_rate ?? 15) + '"></div>' +
           '<div><label>Minimum Deposit (ETB)</label><input id="v391-min" type="number" value="' + (cfg.minDeposit ?? cfg.min_deposit ?? 50) + '"></div>' +
           '<div><label>Default Free Starter Balance for New Users (ETB)</label><input id="v391-free" type="number" value="' + (cfg.free ?? 30) + '"></div>' +
           '<button type="button" id="v391-save-app" class="btn-dark-full">Save App Settings</button>' +

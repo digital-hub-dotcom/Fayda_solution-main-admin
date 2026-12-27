@@ -1,5 +1,5 @@
 {
-  "version": "445",
+  "version": "446",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -845,5 +845,20 @@
     "storedServerSideOnlyInSupabase": true,
     "convertUsingFanFeeEtb": 15,
     "otherConversionsFeeEtb": 10
+  },
+  "v446OfficialEfaydaPdfAndPricingSplit": {
+    "fanIdCardFeeEtb": 15,
+    "fanDownloadPdfFeeEtb": 10,
+    "uploadPdfAndScreenshotFeeEtb": 10,
+    "orderInMirroredA4FeeEtb": 0,
+    "officialEfaydaPdfExactMatch": {
+      "softLightGraySpineWithGoldDiamondsAndCutTags": true,
+      "officialCircularNidWatermarkBehindName": true,
+      "exactTealTableColorsAndNumericGcDob": true,
+      "verticalMintToWarmSandGuillocheFrontAndBackCards": true,
+      "grayscaleFrontCardPortraitAndFormattedYmdMonDates": true,
+      "goldBorderedDisclaimerBoxWithNavyPillHeader": true,
+      "officialNavyFooterWithGoldCutTag": true
+    }
   }
 }
