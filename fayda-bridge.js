@@ -127,7 +127,7 @@
     return j;
   }
 
-  const TG_ACTIONS = new Set(["telegramBackup", "transferTelegram", "telegramBotInfo"]);
+  const TG_ACTIONS = new Set(["telegramBackup", "transferTelegram", "telegramBotInfo", "telegramSetupWebhook"]);
 
   async function callTelegramProxy(action, data = {}) {
     let customUrl = "";

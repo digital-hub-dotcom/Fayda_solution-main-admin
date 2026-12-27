@@ -2505,12 +2505,16 @@ window.faydaAdminListAllTemplates = function () {
       '</div>' +
 
       '<div class="card" style="padding:18px">' +
-        '<h2 style="margin:0 0 4px">Telegram Bot API (Optional)</h2>' +
-        '<p class="d" style="margin:0 0 12px">Enables automatic Telegram Backup &amp; Transfer to numeric Chat IDs via BotFather token (mobile direct Share works even without a bot).</p>' +
+        '<h2 style="margin:0 0 4px">Telegram Bot API (Username Auto-Transfer)</h2>' +
+        '<p class="d" style="margin:0 0 12px">Users only open your bot once (shown automatically on the website) and enter their <b>@username</b> for automatic private delivery.</p>' +
         '<div style="display:grid;gap:10px">' +
           '<label>Telegram Bot Token (@BotFather)</label>' +
           '<input id="v454-tg-token" type="password" placeholder="123456789:ABC...">' +
-          '<button type="button" id="v454-save-tg-token" class="btn-dark-full">Save Telegram Bot Token</button>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+            '<button type="button" id="v454-save-tg-token" class="btn-dark-full" style="flex:1">Save Telegram Bot Token</button>' +
+            '<button type="button" id="v461-setup-tg-hook" class="btn-outline-full" style="flex:1">Verify Bot &amp; Enable Webhook</button>' +
+          '</div>' +
+          '<pre id="v461-tg-out" style="display:none;margin:0;padding:10px;border-radius:10px;background:#f1f5f9;color:#0f172a;font-size:12px;white-space:pre-wrap;word-break:break-word"></pre>' +
         '</div>' +
       '</div>' +
 
@@ -2663,6 +2667,32 @@ window.faydaAdminListAllTemplates = function () {
     bindKey("v443-save-otp-key", "v443-otp-key", "adminSetFaydaOtpKey", "apiKey", "Fayda OTP API Key");
     bindKey("v443-save-otp-base", "v443-otp-base", "adminSetFaydaOtpBase", "baseUrl", "Fayda OTP Base URL");
     bindKey("v454-save-tg-token", "v454-tg-token", "adminSetTelegramBotToken", "apiKey", "Telegram Bot Token");
+    const setupTgBtn = document.getElementById("v461-setup-tg-hook");
+    const tgOutEl = document.getElementById("v461-tg-out");
+    if (setupTgBtn) {
+      setupTgBtn.onclick = async () => {
+        const customUrl = (document.getElementById("v454-otp-proxy")?.value || "").trim();
+        const target = customUrl || "https://uspcpkohblqmijsdhokg.supabase.co/functions/v1/fayda-otp";
+        setupTgBtn.disabled = true;
+        if (tgOutEl) { tgOutEl.style.display = "block"; tgOutEl.textContent = "Verifying Telegram bot & setting webhook…"; }
+        try {
+          const r = await fetch(target, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "telegramSetupWebhook" })
+          });
+          const j = await r.json().catch(() => null);
+          if (tgOutEl) tgOutEl.textContent = JSON.stringify(j || { status: r.status }, null, 2);
+          if (r.ok && j && j.ok) showNotice("Connected @" + j.botUsername + " & webhook enabled ✓", "ok");
+          else showNotice((j && j.error) || ("Webhook setup failed (HTTP " + r.status + ")"), "err");
+        } catch (e) {
+          if (tgOutEl) tgOutEl.textContent = "Error: " + ((e && e.message) || e);
+          showNotice("Could not reach fayda-otp Edge Function", "err");
+        } finally {
+          setupTgBtn.disabled = false;
+        }
+      };
+    }
     const saveProxyBtn = document.getElementById("v454-save-otp-proxy");
     if (saveProxyBtn) {
       saveProxyBtn.onclick = async () => {

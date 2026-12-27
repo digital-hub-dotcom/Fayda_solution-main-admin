@@ -1,5 +1,5 @@
 {
-  "version": "460",
+  "version": "461",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -989,5 +989,11 @@
     "userEntersTelegramUsernameOnly": true,
     "autoUsernameToChatIdResolution": "fayda_secrets.tg_username_map + Telegram getUpdates + getChat + webhook",
     "oneTapStartLinkIfFirstTime": true
+  },
+  "v461VisibleTelegramBotOnWebsite": {
+    "autoShowsLiveBotUsernameInWebsiteMenu": true,
+    "prominentStep1BotCardInTransferAndBackupModals": true,
+    "oneClickCopyAndOpenBotButtons": true,
+    "adminOneClickVerifyBotAndEnableWebhook": true
   }
 }
