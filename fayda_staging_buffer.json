@@ -1,5 +1,5 @@
 {
-  "version": "450",
+  "version": "451",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -902,5 +902,16 @@
     "qrBboxAnchoredBackTextExtraction": true,
     "rotatedVerticalIssueDateOcr": true,
     "selectAllAtOnceMultiSlotFixed": true
+  },
+  "v451ExactOfficialPdfTemplates": {
+    "frontBlankTemplateAsset": "efayda_pdf_front_blank.jpg",
+    "backBlankTemplateAsset": "efayda_pdf_back_blank.jpg",
+    "cardLabelColor": "#5d5835 / #595b3b (olive-gold from official PDF)",
+    "cardValueColor": "#040400 (rich black from official PDF)",
+    "a4SheetLabelColor": "#547a87",
+    "a4SheetValueColor": "#235d71",
+    "a4HeaderNavy": "#194760",
+    "a4GoldAccent": "#f3b73b",
+    "pdfEngine": "pdf-lib (separate PNG/JPEG XObjects, useObjectStreams: false)"
   }
 }
