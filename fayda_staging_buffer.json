@@ -1,5 +1,5 @@
 {
-  "version": "463",
+  "version": "466",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -1013,5 +1013,26 @@
       "Merged A4 PDF",
       "Official Binary PDF"
     ]
+  },
+  "v464HdTelegramBinaryUploads": {
+    "fixedJsPdfDataUriRegexBugCausingJsonFallback": true,
+    "binaryMultipartFormDataUpload": true,
+    "hdNormalCardJpg4968x1500At099": true,
+    "hdNormalCardPdfCr80Uncompressed": true,
+    "hdA4600DpiJpgAndPdf4960x7016": true,
+    "historySnapshotHdReRenderBeforeSend": true
+  },
+  "v465StreamlinedTelegramMenuAndDirectSend": {
+    "removedDuplicateTelegramBotMenuItem": true,
+    "changedTransferMenuToDirectShareToTelegram": true,
+    "botStartSetupKeptOnlyInTelegramBackup": true,
+    "removedFileFormatSelectorFromSendAndBackupModals": true,
+    "sendsWholeHdFileDirectlyOnSend": true
+  },
+  "v466AutoSendOnDownload": {
+    "autoSendsEveryJpgAndPdfDownloadToTelegramIfBotStarted": true,
+    "coversConversionResultDownloadsHistoryDownloadsAndOtpPdfDownloads": true,
+    "silentSkipIfBotNotStartedOrNoUsernameSaved": true,
+    "usesUnpaddedFullResolutionHdBlobForFastEdgeDelivery": true
   }
 }

@@ -133,8 +133,23 @@
     let customUrl = "";
     try { customUrl = (window.FAYDA_OTP_API || localStorage.getItem("fayda_otp_api") || "").trim(); } catch (_) {}
     const targetUrl = customUrl || DEFAULT_OTP_API;
-    const headers = { "Content-Type": "application/json", apikey: KEY };
+    const headers = { apikey: KEY };
     if (/^eyJ/.test(KEY)) headers.Authorization = "Bearer " + KEY;
+
+    let fetchBody;
+    if (data && data.blob instanceof Blob) {
+      const fd = new FormData();
+      fd.append("action", action);
+      for (const [k, v] of Object.entries(data)) {
+        if (k === "blob" || v === undefined || v === null) continue;
+        fd.append(k, typeof v === "object" ? JSON.stringify(v) : String(v));
+      }
+      fd.append("document", data.blob, data.filename || "fayda_file.pdf");
+      fetchBody = fd;
+    } else {
+      headers["Content-Type"] = "application/json";
+      fetchBody = JSON.stringify({ action, ...data });
+    }
 
     let r;
     try {
@@ -142,8 +157,8 @@
         method: "POST",
         mode: "cors",
         headers,
-        body: JSON.stringify({ action, ...data })
-      }, 40000);
+        body: fetchBody
+      }, 90000);
     } catch (_) {
       return { ok: false, fallbackShare: true, error: "Could not reach Telegram proxy." };
     }
