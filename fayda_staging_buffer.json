@@ -1,5 +1,5 @@
 {
-  "version": "453",
+  "version": "455",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -940,5 +940,22 @@
     "vercelApiHandlerCommonJs": "customer-repo/api/fayda-otp.js",
     "vercelJsonMaxDuration": 60,
     "strictOfficialApiBinaryPdfOnly": true
+  },
+  "v454ProxyDiagnosticsAndTelegramFix": {
+    "vercelOtpHealthEndpoint": true,
+    "supabaseEdgeOtpHealthEndpointReadsAdminKey": true,
+    "adminBinaryPdfProxyTestAndUrlSync": true,
+    "telegramBackupAndTransferFixed": true,
+    "telegramBotApiPlusMobileShareFallback": true,
+    "officialApiPdfOnlyNoSelfGeneration": true
+  },
+  "v455ActiveServerSideApiKey": {
+    "otpBase": "https://otp.affiliate.pro.et/api/v1",
+    "otpKeyMasked": "fayda_••••••••b086",
+    "configuredInVercelServerless": "customer-repo/api/fayda-otp.js",
+    "configuredInSupabaseEdge": "supabase-functions/fayda-otp/index.ts",
+    "configuredInSupabaseSql": "admin-repo/supabase_schema.sql",
+    "githubPagesFallbackProxy": "https://faydasolution-ashen.vercel.app/api/fayda-otp",
+    "zeroKeyInClientBrowserJs": true
   }
 }

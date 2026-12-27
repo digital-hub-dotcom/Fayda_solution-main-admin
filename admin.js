@@ -2339,8 +2339,24 @@ window.faydaAdminListAllTemplates = function () {
           '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
             '<button type="button" id="v443-save-otp-base" class="btn-outline-full" style="flex:1">Save Base URL</button>' +
             '<button type="button" id="v443-check-otp-bal" class="btn-outline-full" style="flex:1">Check Remaining Points</button>' +
+            '<button type="button" id="v454-test-pdf-proxy" class="btn-outline-full" style="flex:1">Test Binary PDF Proxy</button>' +
+          '</div>' +
+          '<label style="margin-top:4px">Custom Binary PDF Proxy URL (Optional — leave blank for auto Vercel / Supabase Edge)</label>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+            '<input id="v454-otp-proxy" type="url" value="' + (cfg.otpProxyUrl || '') + '" placeholder="https://uspcpkohblqmijsdhokg.supabase.co/functions/v1/fayda-otp" style="flex:1">' +
+            '<button type="button" id="v454-save-otp-proxy" class="btn-outline-full" style="width:auto;padding:0 16px">Save Proxy URL</button>' +
           '</div>' +
           '<pre id="v443-otp-bal-out" style="display:none;margin:0;padding:10px;border-radius:10px;background:#f1f5f9;color:#0f172a;font-size:12px;white-space:pre-wrap;word-break:break-word"></pre>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="card" style="padding:18px">' +
+        '<h2 style="margin:0 0 4px">Telegram Bot API (Optional)</h2>' +
+        '<p class="d" style="margin:0 0 12px">Enables automatic Telegram Backup &amp; Transfer to numeric Chat IDs via BotFather token (mobile direct Share works even without a bot).</p>' +
+        '<div style="display:grid;gap:10px">' +
+          '<label>Telegram Bot Token (@BotFather)</label>' +
+          '<input id="v454-tg-token" type="password" placeholder="123456789:ABC...">' +
+          '<button type="button" id="v454-save-tg-token" class="btn-dark-full">Save Telegram Bot Token</button>' +
         '</div>' +
       '</div>' +
 
@@ -2492,6 +2508,46 @@ window.faydaAdminListAllTemplates = function () {
     };
     bindKey("v443-save-otp-key", "v443-otp-key", "adminSetFaydaOtpKey", "apiKey", "Fayda OTP API Key");
     bindKey("v443-save-otp-base", "v443-otp-base", "adminSetFaydaOtpBase", "baseUrl", "Fayda OTP Base URL");
+    bindKey("v454-save-tg-token", "v454-tg-token", "adminSetTelegramBotToken", "apiKey", "Telegram Bot Token");
+    const saveProxyBtn = document.getElementById("v454-save-otp-proxy");
+    if (saveProxyBtn) {
+      saveProxyBtn.onclick = async () => {
+        const val = (document.getElementById("v454-otp-proxy")?.value || "").trim();
+        try {
+          await callApi("adminSave", { key: "otp_proxy_url", value: val });
+          let cNow = {};
+          try { cNow = JSON.parse(localStorage.getItem("app_cfg") || "{}") || {}; } catch (_) {}
+          cNow.otpProxyUrl = val;
+          localStorage.setItem("app_cfg", JSON.stringify(cNow));
+          showNotice(val ? "Saved Binary PDF Proxy URL ✓" : "Cleared custom proxy URL (auto mode) ✓", "ok");
+        } catch (e) {
+          showNotice("Could not save proxy URL: " + ((e && e.message) || e), "err");
+        }
+      };
+    }
+    const testProxyBtn = document.getElementById("v454-test-pdf-proxy");
+    if (testProxyBtn) {
+      testProxyBtn.onclick = async () => {
+        const outEl = document.getElementById("v443-otp-bal-out");
+        const customUrl = (document.getElementById("v454-otp-proxy")?.value || "").trim();
+        const edgeUrl = "https://faydasolution-ashen.vercel.app/api/fayda-otp";
+        const target = customUrl || edgeUrl;
+        testProxyBtn.disabled = true;
+        if (outEl) { outEl.style.display = "block"; outEl.textContent = "Testing Binary PDF Proxy: " + target + " …"; }
+        try {
+          const r = await fetch(target, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "health" }) });
+          const j = await r.json().catch(() => null);
+          if (outEl) outEl.textContent = JSON.stringify({ url: target, status: r.status, response: j }, null, 2);
+          if (r.ok && j && j.configured) showNotice("Binary PDF Proxy is LIVE & reading key (" + (j.keySource || "ok") + ") ✓", "ok");
+          else showNotice("Proxy responded HTTP " + r.status + " — check deployment or API key.", "err");
+        } catch (e) {
+          if (outEl) outEl.textContent = "Proxy unreachable (" + target + "): " + ((e && e.message) || e) + "\nDeploy supabase-functions/fayda-otp/index.ts in Supabase Edge Functions (Verify JWT = OFF) OR set FAYDA_API_KEY on Vercel.";
+          showNotice("Binary PDF Proxy not deployed yet at " + target, "err");
+        } finally {
+          testProxyBtn.disabled = false;
+        }
+      };
+    }
     const balOtpBtn = document.getElementById("v443-check-otp-bal");
     const balOtpOut = document.getElementById("v443-otp-bal-out");
     if (balOtpBtn && balOtpOut) {

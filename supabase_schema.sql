@@ -1956,7 +1956,7 @@ begin
     elsif a = 'adminSave' then
       v_key := coalesce(p->>'key', '');
       if v_key not in (
-        'plans', 'pay_accounts', 'free', 'rate', 'fan_rate', 'min_deposit', 'star_opacity', 'autoApprove',
+        'plans', 'pay_accounts', 'free', 'rate', 'fan_rate', 'otp_proxy_url', 'min_deposit', 'star_opacity', 'autoApprove',
         'custom_templates', 'hidden_templates', 'template_overrides', 'emailjs_config', 'fayda_opacity', 'flag_opacity', 'layer_opacities'
       ) or not (p ? 'value') then
         perform public.fayda_fail('Invalid setting');
@@ -2079,6 +2079,16 @@ begin
       values ('fayda_otp_api_base', v_otp_base)
       on conflict (key) do update set value = excluded.value;
       perform public.fayda_admin_set_secret('FAYDA_OTP_API_BASE', v_otp_base, 'affiliate_fayda');
+
+    elsif a = 'adminSetTelegramBotToken' then
+      v_otp_key := btrim(coalesce(p->>'apiKey', p->>'token', ''));
+      if v_otp_key = '' then
+        perform public.fayda_fail('Enter a valid Telegram Bot Token', 400);
+      end if;
+      insert into public.fayda_secrets (key, value)
+      values ('telegram_bot_token', v_otp_key)
+      on conflict (key) do update set value = excluded.value;
+      perform public.fayda_admin_set_secret('TELEGRAM_BOT_TOKEN', v_otp_key, 'telegram');
 
     elsif a = 'adminOtpBalance' then
       v_otp_base := rtrim(coalesce(nullif(public.fayda_get_secret('fayda_otp_api_base', 'FAYDA_OTP_API_BASE'), ''), 'https://otp.affiliate.pro.et/api/v1'), '/');

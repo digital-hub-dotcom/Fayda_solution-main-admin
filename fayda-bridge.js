@@ -150,17 +150,62 @@
       if (e && e.status && e.status >= 400 && e.status < 500 && e.status !== 404) throw e;
     }
 
+    // Tier 3: Cross-origin Vercel proxy fallback for GitHub Pages / custom static domains
+    if (typeof location === "undefined" || location.origin !== "https://faydasolution-ashen.vercel.app") {
+      try {
+        const cr = await _fetchTimeout("https://faydasolution-ashen.vercel.app/api/fayda-otp", {
+          method: "POST",
+          mode: "cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        }, reqMs);
+        const cj = await cr.json().catch(() => null);
+        if (cr.ok && cj && !cj.error) return cj;
+        if (cr.status !== 404 && cr.status !== 405 && cr.status !== 503) {
+          throw fail((cj && (cj.error || cj.message)) || `OTP error (${cr.status})`, cr.status);
+        }
+      } catch (e) {
+        if (e && e.status && e.status >= 400 && e.status < 500 && e.status !== 404 && e.status !== 405) throw e;
+      }
+    }
+
     // Do NOT fall back to SQL /verify-otp-json + self-generated PDF — require official API PDF proxy!
     throw fail(
-      lastSetupHint || "Official API PDF proxy is not active yet. Add FAYDA_API_KEY in Vercel -> Settings -> Environment Variables and redeploy (or deploy supabase-functions/fayda-otp).",
+      lastSetupHint || "Official API PDF proxy is not reachable yet. Upload customer-repo/ (including api/fayda-otp.js) to GitHub so Vercel deploys it.",
       503
     );
+  }
+
+  const TG_ACTIONS = new Set(["telegramBackup", "transferTelegram"]);
+
+  async function callTelegramProxy(action, data = {}) {
+    if (typeof location !== "undefined" && !/github\.io$/i.test(location.hostname)) {
+      try {
+        const tr = await _fetchTimeout("/api/telegram", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action, ...data })
+        }, 35000);
+        const tj = await tr.json().catch(() => null);
+        if (tr.ok && tj && tj.ok) return tj;
+        if (tj && tj.unconfigured) return { ok: false, fallbackShare: true, reason: tj.error || "Bot not configured" };
+        if (tr.status !== 404 && tr.status !== 405) {
+          throw fail((tj && (tj.error || tj.message)) || `Telegram error (${tr.status})`, tr.status);
+        }
+      } catch (e) {
+        if (e && e.status && e.status >= 400 && e.status < 500 && e.status !== 404 && e.status !== 405) throw e;
+      }
+    }
+    return { ok: false, fallbackShare: true, reason: "Telegram bot proxy not active — using direct share / download." };
   }
 
   /* Every app action: { action, ...data } -> the result object, or an Error with .status */
   async function call(action, data = {}) {
     if (OTP_ACTIONS.has(action)) {
       return await callOtpProxy(action, data);
+    }
+    if (TG_ACTIONS.has(action)) {
+      return await callTelegramProxy(action, data);
     }
     const { r, j } = await post("fayda_api", { p: { action, ...data } });
     if (r.status === 404 || (j && j.code === "PGRST202")) throw fail(SETUP_ERR, 404);
@@ -214,10 +259,11 @@
     } else if (!Array.isArray(get("custom_pay")) || get("custom_pay").length === 0) {
       set("custom_pay", fallbackAccounts);
     }
-    if (c.rate !== undefined || c.fan_rate !== undefined || c.min_deposit !== undefined || c.star_opacity !== undefined || c.fayda_opacity !== undefined || c.flag_opacity !== undefined || c.free !== undefined) {
+    if (c.rate !== undefined || c.fan_rate !== undefined || c.otp_proxy_url !== undefined || c.min_deposit !== undefined || c.star_opacity !== undefined || c.fayda_opacity !== undefined || c.flag_opacity !== undefined || c.free !== undefined) {
       const cfg = get("app_cfg") || {};
       if (c.rate !== undefined) cfg.rate = Number(c.rate) || 10;
       if (c.fan_rate !== undefined) { cfg.fanRate = Number(c.fan_rate) || 15; cfg.fan_rate = cfg.fanRate; }
+      if (typeof c.otp_proxy_url === "string") { cfg.otpProxyUrl = c.otp_proxy_url.trim(); try { if (cfg.otpProxyUrl) localStorage.setItem("fayda_otp_api", cfg.otpProxyUrl); else localStorage.removeItem("fayda_otp_api"); } catch (_) {} }
       if (c.min_deposit !== undefined) cfg.minDeposit = Number(c.min_deposit) || 0;
       if (c.free !== undefined && Number.isFinite(Number(c.free))) cfg.free = Number(c.free);
       if (c.emailjs_config && typeof c.emailjs_config === "object") set("emailjs_cfg", c.emailjs_config);
