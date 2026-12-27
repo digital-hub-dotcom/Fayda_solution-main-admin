@@ -448,13 +448,21 @@ body.is-login #bnav { display: none !important; }
         <h1 style="text-align:center;font-size:24px">Admin Console</h1>
         <p class="d" style="text-align:center;margin-bottom:20px">Sign in to manage users, credits &amp; templates</p>
         <form id="alf" onsubmit="return window.__faydaAdminSubmit ? window.__faydaAdminSubmit(event) : false" style="display:grid;gap:14px">
-          <div><label>Admin Email</label><input id="a-em" type="email" placeholder="ermiasfirew11@gmail.com" required></div>
-          <div><label>Admin Passcode</label><input id="a-pw" type="password" placeholder="••••••••" required></div>
-          <button class="btn primary" type="submit" style="width:100%;margin-top:4px">Sign In to Admin</button>
+          <div><label>Admin Email</label><input id="a-em" type="email" value="ermiasfirew11@gmail.com" placeholder="ermiasfirew11@gmail.com" autocomplete="username" required></div>
+          <div>
+            <label>Admin Passcode</label>
+            <div style="position:relative;display:flex;align-items:center">
+              <input id="a-pw" type="password" placeholder="••••••••" autocomplete="current-password" required style="padding-right:42px;margin:0;width:100%">
+              <button type="button" id="a-pw-toggle" aria-label="Show passcode" style="position:absolute;right:10px;background:none;border:none;color:var(--muted);cursor:pointer;font-size:15px;padding:4px">👁</button>
+            </div>
+          </div>
+          <div id="a-err" class="hide" style="background:#fee2e2;color:#991b1b;border:1px solid #fecaca;border-radius:10px;padding:10px 12px;font-size:13px;font-weight:600;line-height:1.4"></div>
+          <button class="btn primary" id="a-submit-btn" type="submit" style="width:100%;margin-top:4px">Sign In to Admin</button>
         </form>
-        <p style="text-align:center;margin-top:16px">
+        <p style="text-align:center;margin-top:14px">
+          <a href="#" id="a-forgot-btn" style="color:var(--brand);font-weight:700;text-decoration:none;font-size:13.5px">Forgot Admin Passcode?</a><br><br>
           <small>Default passcode: <b>admin123</b> · <b>Admin Handles:</b> Payments, User Credits, Template Handler, Conversion Logs &amp; Backups.</small><br><br>
-          <a href="https://ermi1as.github.io/Fayda_solution/" style="color:var(--brand);font-weight:600;text-decoration:none;font-size:14px">← Back to National ID Convertor</a>
+          <a href="https://faydasolution-ashen.vercel.app/" style="color:var(--brand);font-weight:600;text-decoration:none;font-size:14px">← Back to National ID Convertor</a>
         </p>
       </section>
 
@@ -606,9 +614,9 @@ body.is-login #bnav { display: none !important; }
     </nav>
   </div>
 
-  <script src="admin-templates.js?v=455"></script>
-  <script src="fayda-bridge.js?v=455"></script>
-  <script src="admin.js?v=455"></script>
+  <script src="admin-templates.js?v=456"></script>
+  <script src="fayda-bridge.js?v=456"></script>
+  <script src="admin.js?v=456"></script>
 <script>
   window.addEventListener("error", function (e) {
     var msg = (e && e.message) || "Unexpected script error";

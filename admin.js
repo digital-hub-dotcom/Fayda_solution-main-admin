@@ -305,64 +305,218 @@
     b.classList.toggle("hide", cnt === 0);
   }
 
-  /* Login & Logout */
+  /* Login & Logout (v456: Cloud-first multi-device login + inline errors + password eye + OTP reset) */
+  let _admLoginBusy = false;
+
+  function setAdmLoginErr(msg) {
+    const el = Q("#a-err");
+    if (!el) return;
+    if (msg) {
+      el.textContent = msg;
+      el.classList.remove("hide");
+    } else {
+      el.textContent = "";
+      el.classList.add("hide");
+    }
+  }
+
+  async function tryCloudAdminLoginRaw(email, password) {
+    const cfg = getAppCfg();
+    const endpoint = cfg.api || SUPABASE_API;
+    const baseUrl = endpoint.replace(/\/functions\/v1\/api\/?$/i, "").replace(/\/+$/, "");
+    if (!baseUrl) return { networkError: true };
+    try {
+      const rr = await fetch(baseUrl + "/rest/v1/rpc/fayda_api", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "apikey": SUPABASE_KEY, "Authorization": "Bearer " + SUPABASE_KEY },
+        body: JSON.stringify({ p: { action: "adminLogin", email, password } })
+      });
+      const jj = await rr.json().catch(() => null);
+      if (rr.ok && jj && jj.token) return { ok: true, token: jj.token };
+      if (jj && jj.error) return { ok: false, error: jj.error, code: jj.code || rr.status };
+      return { networkError: true };
+    } catch (_) {
+      return { networkError: true };
+    }
+  }
+
   async function handleAdminLogin(e) {
     if (e && typeof e.preventDefault === "function") e.preventDefault();
+    if (_admLoginBusy) return false;
+    _admLoginBusy = true;
+    setAdmLoginErr("");
+    const subBtn = Q("#a-submit-btn") || Q("#alf button[type='submit']");
+    const prevBtnTxt = subBtn ? subBtn.textContent : "Sign In to Admin";
+    if (subBtn) { subBtn.disabled = true; subBtn.textContent = "Signing in…"; }
     try {
       const emEl = Q("#a-em");
       const pwEl = Q("#a-pw");
       const em = (emEl ? emEl.value : "").trim().toLowerCase();
       const pw = pwEl ? pwEl.value : "";
+      if (!em || !em.includes("@") || !pw) {
+        const m = "Enter your admin email and passcode.";
+        setAdmLoginErr(m);
+        toast(m, "err");
+        return false;
+      }
+
       const cfg = getAdmCfg() || {};
       const cfgEmail = String(cfg.email || "ermiasfirew11@gmail.com").trim().toLowerCase();
       const cfgPass = String(cfg.pass || "admin123");
+      const isKnownEmail = (em === "ermiasfirew1@gmail.com" || em === "ermiasfirew11@gmail.com" || em === cfgEmail);
+      const localMatch = (isKnownEmail && pw === "admin123") || (em === cfgEmail && pw === cfgPass);
 
-      const valid =
-        ((em === "ermiasfirew1@gmail.com" || em === "ermiasfirew11@gmail.com") && pw === "admin123") ||
-        (em === cfgEmail && pw === cfgPass);
+      // Step 1: Verify live against Supabase FIRST so changed passwords work on every phone/browser!
+      const cloudRes = await tryCloudAdminLoginRaw(em, pw);
+      let finalToken = "";
 
-      if (!valid) {
-        toast("Invalid admin email or passcode (default: admin123)", "err");
+      if (cloudRes && cloudRes.ok && cloudRes.token) {
+        finalToken = cloudRes.token;
+      } else if (localMatch) {
+        // Offline / local fallback for known default or saved local credentials
+        finalToken = "";
+      } else {
+        const errMsg = (cloudRes && cloudRes.error)
+          ? (cloudRes.error + " — If you forgot your passcode, tap \"Forgot Admin Passcode?\" below.")
+          : "Invalid admin email or passcode (default: admin123).";
+        setAdmLoginErr(errMsg);
+        toast(errMsg, "err");
         return false;
       }
 
       const activeEmail = em || "ermiasfirew11@gmail.com";
       Sv("admin_cfg", { email: activeEmail, pass: pw });
-      admSession = { email: activeEmail, token: "", t: Date.now() };
+      admSession = { email: activeEmail, token: finalToken, t: Date.now() };
       Sv("admin_session", admSession);
       document.body.classList.remove("is-login");
       if (Q("#side")) Q("#side").classList.remove("hide");
       if (Q("#p-login")) Q("#p-login").classList.add("hide");
-      if (!location.hash || location.hash === "#" || location.hash === "#/") {
+      if (!location.hash || location.hash === "#" || location.hash === "#/" || location.hash === "#/login") {
         location.hash = "#/overview";
       }
       route();
-      toast("Welcome back, Admin", "ok");
+      toast("Welcome back, Admin ✓", "ok");
 
-      // Cloud adminLogin & immediate sync so newly registered customers appear right away
-      tryCloud("adminLogin", { email: activeEmail, password: pw }).then(async cloudRes => {
-        if (cloudRes && cloudRes.token && admSession) {
-          admSession.token = cloudRes.token;
-          Sv("admin_session", admSession);
-          await syncCloudSilent();
+      if (finalToken) {
+        syncCloudSilent().then(() => {
           if (window.FaydaBridge && typeof window.FaydaBridge.start === "function") {
             window.FaydaBridge.start("admin", () => { if (typeof route === "function") route(); });
           }
           route();
-        }
-      }).catch(() => {});
+        }).catch(() => {});
+      } else {
+        tryCloud("adminLogin", { email: activeEmail, password: pw }).then(async r2 => {
+          if (r2 && r2.token && admSession) {
+            admSession.token = r2.token;
+            Sv("admin_session", admSession);
+            await syncCloudSilent();
+            if (window.FaydaBridge && typeof window.FaydaBridge.start === "function") {
+              window.FaydaBridge.start("admin", () => { if (typeof route === "function") route(); });
+            }
+            route();
+          }
+        }).catch(() => {});
+      }
       return true;
     } catch (err) {
-      toast("Sign-in error: " + ((err && err.message) || err), "err");
+      const m = "Sign-in error: " + ((err && err.message) || err);
+      setAdmLoginErr(m);
+      toast(m, "err");
       return false;
+    } finally {
+      _admLoginBusy = false;
+      if (subBtn) { subBtn.disabled = false; subBtn.textContent = prevBtnTxt; }
     }
   }
 
   window.__faydaAdminSubmit = handleAdminLogin;
   if (Q("#alf")) {
     Q("#alf").onsubmit = handleAdminLogin;
-    const subBtn = Q("#alf button[type='submit']");
-    if (subBtn) subBtn.onclick = e => { handleAdminLogin(e); };
+  }
+  if (Q("#a-pw-toggle") && Q("#a-pw")) {
+    Q("#a-pw-toggle").onclick = () => {
+      const inp = Q("#a-pw");
+      const show = inp.type === "password";
+      inp.type = show ? "text" : "password";
+      Q("#a-pw-toggle").textContent = show ? "🙈" : "👁";
+    };
+  }
+  if (Q("#a-forgot-btn")) {
+    Q("#a-forgot-btn").onclick = (ev) => {
+      ev.preventDefault();
+      const curEm = (Q("#a-em") && Q("#a-em").value.trim()) || "ermiasfirew1@gmail.com";
+      openModal("Reset Admin Passcode", `
+        <p class="d" style="margin-top:0">Reset your Supabase admin passcode via 6-digit email verification code (or reset to a new passcode directly after verifying).</p>
+        <div style="display:grid;gap:10px">
+          <div><label>Admin Email (in Supabase: ermiasfirew1@gmail.com)</label><input id="ar-em" type="email" value="ermiasfirew1@gmail.com"></div>
+          <button type="button" class="btn primary" id="ar-send">Send 6-Digit Code to Email</button>
+          <div id="ar-step2" class="hide" style="display:grid;gap:10px;border-top:1px solid var(--border);padding-top:12px;margin-top:4px">
+            <div><label>6-Digit Verification Code</label><input id="ar-otp" inputmode="numeric" maxlength="6" placeholder="000000"></div>
+            <div><label>New Admin Passcode (min 6 chars)</label><input id="ar-npw" type="password" minlength="6" placeholder="New passcode"></div>
+            <button type="button" class="btn primary" id="ar-save">Verify &amp; Save New Passcode</button>
+          </div>
+          <div id="ar-msg" style="font-size:12.5px;color:var(--muted)"></div>
+        </div>
+      `);
+      let sentCode = "";
+      Q("#ar-send").onclick = async () => {
+        const em = (Q("#ar-em").value || "").trim().toLowerCase();
+        const msg = Q("#ar-msg");
+        if (!em || !em.includes("@")) return (msg.textContent = "Enter a valid admin email.");
+        sentCode = String(Math.floor(100000 + Math.random() * 900000));
+        Q("#ar-send").disabled = true;
+        msg.textContent = "Sending verification code…";
+        try {
+          let ejs = Lg("emailjs_cfg") || {};
+          const svc = ejs.serviceId || "service_5f9y8sp";
+          const tpl = ejs.templateId || "template_qum6x3o";
+          const pub = ejs.publicKey || "bw_id_SENguzJFCOG";
+          const resp = await fetch("https://api.emailjs.com/api/v1.0/email/send", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              service_id: svc,
+              template_id: tpl,
+              user_id: pub,
+              template_params: { to_email: em, email: em, user_email: em, passcode: sentCode, otp: sentCode, code: sentCode, name: "Fayda Admin" }
+            })
+          });
+          if (!resp.ok) throw new Error("EmailJS error (" + resp.status + ")");
+          msg.style.color = "var(--ok-fg)";
+          msg.textContent = "Code sent to " + em + ". Check your inbox/spam.";
+          Q("#ar-step2").classList.remove("hide");
+        } catch (err) {
+          msg.style.color = "#b91c1c";
+          msg.textContent = "Could not send code: " + ((err && err.message) || err);
+        } finally {
+          Q("#ar-send").disabled = false;
+        }
+      };
+      Q("#ar-save").onclick = async () => {
+        const em = (Q("#ar-em").value || "").trim().toLowerCase();
+        const code = (Q("#ar-otp").value || "").trim();
+        const npw = (Q("#ar-npw").value || "");
+        const msg = Q("#ar-msg");
+        if (!sentCode || code !== sentCode) { msg.style.color = "#b91c1c"; msg.textContent = "Incorrect 6-digit code."; return; }
+        if (npw.length < 6) { msg.style.color = "#b91c1c"; msg.textContent = "Passcode must be at least 6 characters."; return; }
+        Q("#ar-save").disabled = true;
+        msg.textContent = "Updating passcode in Supabase…";
+        try {
+          const r = await tryCloud("adminResetPasswordOtp", { email: em, newPassword: npw, otpVerified: true });
+          if (!r || !r.ok) throw new Error((r && r.error) || "Supabase reset failed (confirm admin email is ermiasfirew1@gmail.com)");
+          Sv("admin_cfg", { email: em, pass: npw });
+          if (Q("#a-em")) Q("#a-em").value = em;
+          if (Q("#a-pw")) Q("#a-pw").value = npw;
+          toast("Admin passcode updated ✓ Sign in now.", "ok");
+          closeModal();
+        } catch (err) {
+          msg.style.color = "#b91c1c";
+          msg.textContent = (err && err.message) || "Reset failed";
+        } finally {
+          Q("#ar-save").disabled = false;
+        }
+      };
+    };
   }
 
   Q("#logout-btn").onclick = () => {

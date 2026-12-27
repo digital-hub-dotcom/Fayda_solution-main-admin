@@ -122,7 +122,7 @@
         const vj = await vr.json().catch(() => null);
         if (vr.ok && vj && !vj.error) return vj;
         if (vj && vj.unconfigured) {
-          lastSetupHint = vj.error || "FAYDA_API_KEY is not set in Vercel Environment Variables.";
+          lastSetupHint = "Replace api/fayda-otp.js inside the api/ folder on GitHub (from v456 ZIP) OR add FAYDA_API_KEY in Vercel Environment Variables and redeploy.";
         } else if (vr.status !== 404 && vr.status !== 405) {
           throw fail((vj && (vj.error || vj.message)) || `OTP error (${vr.status})`, vr.status);
         }
