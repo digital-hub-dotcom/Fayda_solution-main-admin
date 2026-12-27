@@ -1,5 +1,5 @@
 {
-  "version": "448",
+  "version": "450",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -875,5 +875,32 @@
     "oneTimeChargePerUnchangedUploadedFile": true,
     "nativeEditableMultiObjectPdfWith5SeparateImages": true,
     "unicodeEthiopicTtfInJsPdf": true
+  },
+  "v449PdfLibSeparateXObjects": {
+    "engine": "pdf-lib@1.17.1 + @pdf-lib/fontkit@1.1.1",
+    "useObjectStreams": false,
+    "separateRasterXObjects": [
+      "flag",
+      "nidBadge",
+      "cutTag",
+      "watermark",
+      "faydaMark",
+      "portraitPhoto",
+      "qrCode",
+      "frontDigitalCard",
+      "backDigitalCard"
+    ],
+    "wpsOfficeEditableImages": true,
+    "postEofSafePadding": true,
+    "standaloneNodeScriptIncluded": "pdf-generator/generate_fayda_pdf.mjs"
+  },
+  "v450ThreeScreenshotEngine": {
+    "autoClassifyProfileFrontBack": true,
+    "stripPhoneStatusBarAndNavChrome": true,
+    "cleanProfileEdgeBorderLines": true,
+    "guillocheRemovingOcrPreprocess": true,
+    "qrBboxAnchoredBackTextExtraction": true,
+    "rotatedVerticalIssueDateOcr": true,
+    "selectAllAtOnceMultiSlotFixed": true
   }
 }
