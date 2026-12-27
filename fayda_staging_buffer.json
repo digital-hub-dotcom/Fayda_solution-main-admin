@@ -1,5 +1,5 @@
 {
-  "version": "458",
+  "version": "460",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -975,5 +975,19 @@
     "sqlMovedOutOfAdminRepoToSupabaseSql": true,
     "otpProxy": "Supabase Edge Function (fayda-otp)",
     "zeroSecretsInCustomerOrAdminRepo": true
+  },
+  "v459PdfOverlayDuplicateFix": {
+    "whiteRectOperatorListOcclusionFilter": true,
+    "paintOrderHorizontalOverlapDedup": true,
+    "fixedBrokenBackspaceWordBoundaryRegexes": true,
+    "templatePlaceholderGuard": true,
+    "strict16DigitFanEnforcement": true,
+    "strictSingleSexAndNationalityValues": true
+  },
+  "v460TelegramUsernameDelivery": {
+    "edgeFunctionHandlesTelegram": "supabase-functions/fayda-otp/index.ts",
+    "userEntersTelegramUsernameOnly": true,
+    "autoUsernameToChatIdResolution": "fayda_secrets.tg_username_map + Telegram getUpdates + getChat + webhook",
+    "oneTapStartLinkIfFirstTime": true
   }
 }

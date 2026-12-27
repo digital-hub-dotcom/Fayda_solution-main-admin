@@ -127,11 +127,32 @@
     return j;
   }
 
-  const TG_ACTIONS = new Set(["telegramBackup", "transferTelegram"]);
+  const TG_ACTIONS = new Set(["telegramBackup", "transferTelegram", "telegramBotInfo"]);
 
-  async function callTelegramProxy() {
-    // GitHub Pages is static-only; fall back cleanly to native Mobile Share / file download
-    return { ok: false, fallbackShare: true, reason: "Using direct share / file download." };
+  async function callTelegramProxy(action, data = {}) {
+    let customUrl = "";
+    try { customUrl = (window.FAYDA_OTP_API || localStorage.getItem("fayda_otp_api") || "").trim(); } catch (_) {}
+    const targetUrl = customUrl || DEFAULT_OTP_API;
+    const headers = { "Content-Type": "application/json", apikey: KEY };
+    if (/^eyJ/.test(KEY)) headers.Authorization = "Bearer " + KEY;
+
+    let r;
+    try {
+      r = await _fetchTimeout(targetUrl, {
+        method: "POST",
+        mode: "cors",
+        headers,
+        body: JSON.stringify({ action, ...data })
+      }, 40000);
+    } catch (_) {
+      return { ok: false, fallbackShare: true, error: "Could not reach Telegram proxy." };
+    }
+    const j = await r.json().catch(() => null);
+    if (!j) return { ok: false, fallbackShare: true, error: `Telegram proxy error (${r.status})` };
+    if (j.unconfigured) return { ok: false, fallbackShare: true, unconfigured: true, error: j.error };
+    if (j.needsStart) return j;
+    if (!r.ok || j.error) throw fail(j.error || `Telegram error (${r.status})`, Number(j.code) || r.status || 400);
+    return j;
   }
 
   /* Every app action: { action, ...data } -> the result object, or an Error with .status */
