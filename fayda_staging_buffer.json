@@ -1,5 +1,5 @@
 {
-  "version": "451",
+  "version": "452",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -913,5 +913,25 @@
     "a4HeaderNavy": "#194760",
     "a4GoldAccent": "#f3b73b",
     "pdfEngine": "pdf-lib (separate PNG/JPEG XObjects, useObjectStreams: false)"
+  },
+  "v452FullSystemI18n": {
+    "languages": [
+      "en",
+      "am",
+      "om",
+      "ti",
+      "so",
+      "aa"
+    ],
+    "languageNames": [
+      "English",
+      "አማርኛ",
+      "Afaan Oromoo",
+      "ትግርኛ",
+      "Soomaali",
+      "Qafar Af"
+    ],
+    "translatesFullDomAndDynamicRenders": true,
+    "module": "customer-repo/i18n.js"
   }
 }
