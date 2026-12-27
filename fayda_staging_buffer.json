@@ -1,5 +1,5 @@
 {
-  "version": "452",
+  "version": "453",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -933,5 +933,12 @@
     ],
     "translatesFullDomAndDynamicRenders": true,
     "module": "customer-repo/i18n.js"
+  },
+  "v453OfficialApiPdfOnly": {
+    "removedSelfGeneratedEfaydaPdfBuilder": true,
+    "removedBlankCardTemplateAssets": true,
+    "vercelApiHandlerCommonJs": "customer-repo/api/fayda-otp.js",
+    "vercelJsonMaxDuration": 60,
+    "strictOfficialApiBinaryPdfOnly": true
   }
 }

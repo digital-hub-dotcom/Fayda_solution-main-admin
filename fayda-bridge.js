@@ -85,8 +85,15 @@
   }
 
   async function callOtpProxy(action, data = {}) {
+    // Lost FAN/FIN phone recovery still routes via SQL RPC
+    if (action === "lookupFinByPhone") {
+      const { r: sr, j: sj } = await post("fayda_api", { p: { action, ...data } });
+      if (sr.ok && sj && !sj.error) return sj;
+      throw fail(String((sj && (sj.error || sj.message)) || "Recovery request failed"), Number(sj && sj.code) || sr.status || 400);
+    }
+
     const reqMs = action === "verifyOtp" ? 125000 : 65000;
-    const payload = action === "verifyOtp" ? { action, mode: "pdf", ...data } : { action, ...data };
+    const payload = { action, mode: "pdf", ...data };
     let customUrl = "";
     try { customUrl = (window.FAYDA_OTP_API || localStorage.getItem("fayda_otp_api") || "").trim(); } catch (_) {}
 
@@ -102,7 +109,9 @@
       return j;
     }
 
-    // Tier 1: Same-origin Vercel Serverless Function (/api/fayda-otp) -> ORIGINAL binary PDF
+    let lastSetupHint = "";
+
+    // Tier 1: Same-origin Vercel Serverless Function (/api/fayda-otp) -> ORIGINAL binary API PDF
     if (typeof location !== "undefined" && !/github\.io$/i.test(location.hostname)) {
       try {
         const vr = await _fetchTimeout("/api/fayda-otp", {
@@ -112,7 +121,9 @@
         }, reqMs);
         const vj = await vr.json().catch(() => null);
         if (vr.ok && vj && !vj.error) return vj;
-        if (vr.status !== 404 && vr.status !== 405 && !(vj && vj.unconfigured)) {
+        if (vj && vj.unconfigured) {
+          lastSetupHint = vj.error || "FAYDA_API_KEY is not set in Vercel Environment Variables.";
+        } else if (vr.status !== 404 && vr.status !== 405) {
           throw fail((vj && (vj.error || vj.message)) || `OTP error (${vr.status})`, vr.status);
         }
       } catch (e) {
@@ -120,7 +131,7 @@
       }
     }
 
-    // Tier 2: Supabase Edge Function (/functions/v1/fayda-otp) -> ORIGINAL binary PDF
+    // Tier 2: Supabase Edge Function (/functions/v1/fayda-otp) -> ORIGINAL binary API PDF
     try {
       const edgeHeaders = { "Content-Type": "application/json", apikey: KEY };
       if (/^eyJ/.test(KEY)) edgeHeaders.Authorization = "Bearer " + KEY;
@@ -139,12 +150,11 @@
       if (e && e.status && e.status >= 400 && e.status < 500 && e.status !== 404) throw e;
     }
 
-    // Tier 3: Supabase SQL RPC public.fayda_api (/verify-otp-json -> fallback official-format PDF)
-    const { r: sr, j: sj } = await post("fayda_api", { p: { action, ...data } });
-    if (sr.ok && sj && !sj.error) return sj;
-    const sqlErr = String((sj && (sj.error || sj.message)) || "");
-    if (sqlErr) throw fail(sqlErr, Number(sj && sj.code) || sr.status || 400);
-    throw fail(OTP_SETUP_ERR, sr.status || 503);
+    // Do NOT fall back to SQL /verify-otp-json + self-generated PDF — require official API PDF proxy!
+    throw fail(
+      lastSetupHint || "Official API PDF proxy is not active yet. Add FAYDA_API_KEY in Vercel -> Settings -> Environment Variables and redeploy (or deploy supabase-functions/fayda-otp).",
+      503
+    );
   }
 
   /* Every app action: { action, ...data } -> the result object, or an Error with .status */
