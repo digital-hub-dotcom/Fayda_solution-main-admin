@@ -158,7 +158,11 @@
           created: u.created || Date.now(),
           left: Number(u.left ?? 0),
           used: Number(u.used ?? 0),
-          total: Number(u.total ?? 0)
+          total: Number(u.total ?? 0),
+          telegramUsername: u.telegramUsername || "",
+          telegramPhone: u.telegramPhone || "",
+          telegramChatId: u.telegramChatId || "",
+          authProvider: u.authProvider || "email"
         };
       });
       Sv("users_db", db);
@@ -717,13 +721,13 @@
   function renderUsers() {
     const q = (Q("#usr-q").value || "").trim().toLowerCase();
     const list = Object.values(getUsers() || {})
-      .filter(u => !q || (u.email || "").toLowerCase().includes(q))
+      .filter(u => !q || (u.email || "").toLowerCase().includes(q) || (u.telegramUsername || "").toLowerCase().includes(q) || (u.telegramPhone || "").toLowerCase().includes(q))
       .sort((a, b) => (b.created || 0) - (a.created || 0));
 
     Q("#usr-tb").innerHTML = list.length ? list.map(u => {
       const st = u.status || "active";
       return `<tr>
-        <td><b>${u.email}</b></td>
+        <td><b>${(u.authProvider === "telegram" && (u.telegramUsername || u.telegramPhone)) ? (u.telegramUsername || u.telegramPhone) : u.email}</b>${(u.telegramUsername || u.telegramPhone) ? `<br><small style="color:var(--muted)">${u.authProvider === "telegram" ? ("Telegram" + (u.telegramUsername && u.telegramPhone ? " · " + u.telegramPhone : "")) : ("TG: " + [u.telegramUsername, u.telegramPhone].filter(Boolean).join(" · "))}</small>` : ""}</td>
         <td><b style="color:var(--brand);font-size:16px">${u.left}</b></td>
         <td>${u.used} / ${u.total}</td>
         <td><span class="st ${st}">${st}</span></td>

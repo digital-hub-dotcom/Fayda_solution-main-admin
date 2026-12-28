@@ -1,5 +1,5 @@
 {
-  "version": "471",
+  "version": "475",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -1061,5 +1061,27 @@
     "preservesHyphenatedZoneSuffixLikeAdamaCityAdministrationBole": true,
     "normalizesApiExpiryDateFormatDdMmYyyyAndYyyyMmDdToOfficialFormat": true,
     "tightenedFinAndExpiryMicroOcrCropsZeroQrOverlap": true
+  },
+  "v472BarcodeFitAndPortraitBottomClean": {
+    "barcodeBoxAndBarsFitExactFanNumberLength": true,
+    "cleanedWhiteBottomLineUnderMainAndMiniPortrait": true
+  },
+  "v473DualEmailAndTelegramAuth": {
+    "keepsEmailSignUpAndSignIn": true,
+    "addsTelegramTabWithPhoneOrUsername": true,
+    "sendsOtpToTelegramNotSms": true,
+    "verifiedSelfSharedPhoneViaBotContactButton": true,
+    "miniAppHmacSha256Auth": true,
+    "sqlMigration": "supabase-sql/fayda_v473_update.sql"
+  },
+  "v475CrossDevice7DayHistory": {
+    "sqlTable": "public.fayda_history",
+    "retentionDays": 7,
+    "autoCleanupPgCronHourly": true,
+    "autoCleanupLazyInsideFaydaApi": true,
+    "telegramCopiesKeptInTelegram": true,
+    "tracksConversionsDownloadsAndTelegramSends": true,
+    "includesV474MiniAppHttpsDownloadAndCleanFullName": true,
+    "sqlMigration": "supabase-sql/fayda_v475_update.sql"
   }
 }
