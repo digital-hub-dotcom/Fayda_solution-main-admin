@@ -1,5 +1,5 @@
 {
-  "version": "469",
+  "version": "471",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -1049,5 +1049,17 @@
   "v469SendToTelegramInlineSetup": {
     "showsBotStartAndUsernameSetupInSendModalIfNotConfigured": true,
     "autoHidesSetupCardAfterFirstSuccessfulSend": true
+  },
+  "v470TelegramMiniAppIntegration": {
+    "telegramWebAppSdkIncluded": "https://telegram.org/js/telegram-web-app.js",
+    "autoExpandFullScreen": true,
+    "autoDetectUsernameAndChatId": true,
+    "instantZeroSetupPdfDeliveryToChat": true
+  },
+  "v471ApiPdfAddressExpiryFinFix": {
+    "dropsMicroScaledFaydaLockV1DecoyTextBeforeCellExtraction": true,
+    "preservesHyphenatedZoneSuffixLikeAdamaCityAdministrationBole": true,
+    "normalizesApiExpiryDateFormatDdMmYyyyAndYyyyMmDdToOfficialFormat": true,
+    "tightenedFinAndExpiryMicroOcrCropsZeroQrOverlap": true
   }
 }
