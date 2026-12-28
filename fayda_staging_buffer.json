@@ -1,5 +1,5 @@
 {
-  "version": "484",
+  "version": "485",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -1176,5 +1176,64 @@
     "chargedOncePerEditCycleOnDownloadPrintOrTelegram": true,
     "serverSideBalanceCheckViaFaydaApiUse": true,
     "requiresSqlMigration": false
+  },
+  "v485ExactCoordsAndBarcodeFix": {
+    "flag": [
+      62,
+      19.5,
+      142,
+      74.5
+    ],
+    "nationalIdBadge": {
+      "cx": 782,
+      "cy": 55,
+      "r": 42
+    },
+    "faydaWordmark": [
+      790,
+      386,
+      152,
+      48
+    ],
+    "frontBaselinesY": {
+      "nameAm": 187,
+      "nameEn": 222,
+      "dobLabel": 258,
+      "dob": 293,
+      "sexLabel": 326,
+      "sex": 359,
+      "expLabel": 397,
+      "exp": 430
+    },
+    "fanBox": [
+      450,
+      469,
+      269,
+      107
+    ],
+    "barcodeBars": [
+      462,
+      504,
+      246,
+      64
+    ],
+    "qrBox": [
+      448,
+      29,
+      513,
+      514
+    ],
+    "qrModules": [
+      467,
+      48,
+      477,
+      476
+    ],
+    "finBox": [
+      55,
+      510,
+      289,
+      37
+    ]
   }
 }
