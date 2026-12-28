@@ -1,5 +1,5 @@
 {
-  "version": "477",
+  "version": "481",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -1109,5 +1109,41 @@
       "email"
     ],
     "defaultAuthTab": "telegram"
+  },
+  "v478HistoryBatchSendAndAllDownloads": {
+    "maxBatchIds": 5,
+    "asyncCloudImageFetchBeforeBatchAction": true,
+    "fixedSaveHBackwardsPruningBug": true,
+    "progressiveCloudThumbCompressionMax780k": true,
+    "sqlImgThumbCap950k": true,
+    "selfHealMissingCloudThumbnailsFromLocal": true,
+    "fixedSelNext5Binding": true,
+    "historyActions": [
+      "ha4",
+      "hf",
+      "hnj",
+      "hnf",
+      "hj",
+      "hsp",
+      "hp2",
+      "htg"
+    ]
+  },
+  "v479HistorySelectedRowTools": {
+    "previewSelectedA4MirroredAndNormal": "#hpv",
+    "colorProfileSelected": "#h-col",
+    "bwProfileSelected": "#h-bw",
+    "haloBackgroundToggleSelected": "#h-halo",
+    "syncsProfileChangesToCloud": true,
+    "alignedPortraitAndHaloCoords": true
+  },
+  "v480HistoryNoticeText": {
+    "replaced": "7-day cross-device sync · auto-clears from SQL after 7 days (Telegram copies stay in Telegram)",
+    "with": "only stay seven day"
+  },
+  "v481HideHistoryTotalCount": {
+    "removedHistoryTotalElement": true,
+    "guardedHtSelectorInShellJs": true,
+    "historyHeaderText": "only stay seven day"
   }
 }
