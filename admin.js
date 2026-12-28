@@ -2514,6 +2514,10 @@ window.faydaAdminListAllTemplates = function () {
         '<div style="display:grid;gap:10px">' +
           '<label>Telegram Bot Token (@BotFather)</label>' +
           '<input id="v454-tg-token" type="password" placeholder="123456789:ABC...">' +
+          '<label>Telegram Support / Group URL</label>' +
+          '<input id="v476-tg-group" type="text" placeholder="https://t.me/digital2060">' +
+          '<label>Mini App / Website HTTPS URL (for Scan FAN button)</label>' +
+          '<input id="v476-tg-miniapp" type="url" placeholder="https://digital-hub-dotcom.github.io/Fayda_solution-main/">' +
           '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
             '<button type="button" id="v454-save-tg-token" class="btn-dark-full" style="flex:1">Save Telegram Bot Token</button>' +
             '<button type="button" id="v461-setup-tg-hook" class="btn-outline-full" style="flex:1">Verify Bot &amp; Enable Webhook</button>' +
@@ -2671,19 +2675,31 @@ window.faydaAdminListAllTemplates = function () {
     bindKey("v443-save-otp-key", "v443-otp-key", "adminSetFaydaOtpKey", "apiKey", "Fayda OTP API Key");
     bindKey("v443-save-otp-base", "v443-otp-base", "adminSetFaydaOtpBase", "baseUrl", "Fayda OTP Base URL");
     bindKey("v454-save-tg-token", "v454-tg-token", "adminSetTelegramBotToken", "apiKey", "Telegram Bot Token");
+    const grpInp = document.getElementById("v476-tg-group");
+    const maInp = document.getElementById("v476-tg-miniapp");
+    try {
+      if (grpInp) grpInp.value = localStorage.getItem("fayda_tg_group_url") || "https://t.me/digital2060";
+      if (maInp) maInp.value = localStorage.getItem("fayda_tg_miniapp_url") || "";
+    } catch (_) {}
     const setupTgBtn = document.getElementById("v461-setup-tg-hook");
     const tgOutEl = document.getElementById("v461-tg-out");
     if (setupTgBtn) {
       setupTgBtn.onclick = async () => {
         const customUrl = (document.getElementById("v454-otp-proxy")?.value || "").trim();
         const target = customUrl || "https://uspcpkohblqmijsdhokg.supabase.co/functions/v1/fayda-otp";
+        const groupUrl = (grpInp?.value || "").trim();
+        const miniAppUrl = (maInp?.value || "").trim();
+        try {
+          if (groupUrl) localStorage.setItem("fayda_tg_group_url", groupUrl);
+          if (miniAppUrl) localStorage.setItem("fayda_tg_miniapp_url", miniAppUrl);
+        } catch (_) {}
         setupTgBtn.disabled = true;
-        if (tgOutEl) { tgOutEl.style.display = "block"; tgOutEl.textContent = "Verifying Telegram bot & setting webhook…"; }
+        if (tgOutEl) { tgOutEl.style.display = "block"; tgOutEl.textContent = "Verifying bot, commands, menu button & webhook…"; }
         try {
           const r = await fetch(target, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ action: "telegramSetupWebhook" })
+            body: JSON.stringify({ action: "telegramSetupWebhook", groupUrl, miniAppUrl })
           });
           const j = await r.json().catch(() => null);
           if (tgOutEl) tgOutEl.textContent = JSON.stringify(j || { status: r.status }, null, 2);

@@ -1,5 +1,5 @@
 {
-  "version": "475",
+  "version": "477",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -1083,5 +1083,31 @@
     "tracksConversionsDownloadsAndTelegramSends": true,
     "includesV474MiniAppHttpsDownloadAndCleanFullName": true,
     "sqlMigration": "supabase-sql/fayda_v475_update.sql"
+  },
+  "v476TelegramBotMenuAndGroupRedirect": {
+    "persistentBilingualBotMenu": [
+      "Get PDF / ፒዲኤፍ",
+      "Scan FAN / ፋን ስካን",
+      "My Balance / ቀሪ ሂሳብ",
+      "Add Payment / ክፍያ",
+      "Forgot FAN / FIN",
+      "Help / እገዛ"
+    ],
+    "newCustomerBotAndGroupRedirectHints": true,
+    "otpKeptReusableIfDbCallFails": true,
+    "fixedResendButtonContrast": true,
+    "sqlFiles": [
+      "supabase-sql/fayda_v476_update.sql",
+      "supabase-sql/fayda_v476_tg_bot_fix.sql"
+    ]
+  },
+  "v477ClickableOtpAndTabSwap": {
+    "telegramOtpClickToCopyHtmlCode": true,
+    "telegramOtpInlineCopyTextButtonWithFallback": true,
+    "loginTabsOrder": [
+      "telegram",
+      "email"
+    ],
+    "defaultAuthTab": "telegram"
   }
 }
