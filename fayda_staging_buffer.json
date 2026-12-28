@@ -1,5 +1,5 @@
 {
-  "version": "467",
+  "version": "469",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -1041,5 +1041,13 @@
     "pdfExtensionOnlyNoPngOrJpg": true,
     "addedBuildA4NormalForMultiCardSheets": true,
     "autoSendOnDownloadPdfOnly": true
+  },
+  "v468PdfJsMultiCdnFallback": {
+    "autoLoadsPdfJsFromJsDelivrCdnjsOrUnpkg": true,
+    "fixesPdfjsLibIsNotDefinedErrorOnSlowOrBlockedMobileNetworks": true
+  },
+  "v469SendToTelegramInlineSetup": {
+    "showsBotStartAndUsernameSetupInSendModalIfNotConfigured": true,
+    "autoHidesSetupCardAfterFirstSuccessfulSend": true
   }
 }
