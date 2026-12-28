@@ -1,5 +1,5 @@
 {
-  "version": "488",
+  "version": "491",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -1279,5 +1279,32 @@
     "languageSelectorBackground": "#e6f9f1",
     "languageSelectorTextColor": "#0b323e",
     "languageSelectorBorder": "#48e5a7"
+  },
+  "v489MarkdownOtpAndSixPngTelegramPack": {
+    "otpFormat": "Markdown backticks (`OTP`) + inline copy_text button",
+    "telegramPackFiles": [
+      "color_A4_efayda_<Name>.png",
+      "grayscale_A4_efayda_<Name>.png",
+      "color_normal_card_efayda_<Name>.png",
+      "color_mirrored_card_efayda_<Name>.png",
+      "gray_normal_card_efayda_<Name>.png",
+      "gray_mirrored_card_efayda_<Name>.png"
+    ],
+    "dividerMessage": "Generating Card-Only Individual Files...",
+    "preserveFilenameSupport": true,
+    "telegramMessageAction": true,
+    "successPopupModalAndToast": true
+  },
+  "v490AutoSendImagesAndPdfFix": {
+    "autoSendsPdfJpgJpegPng": true,
+    "acceptsBlobAndImageDataUrls": true,
+    "compressesOversizedTelegramImageCopyOnly": true,
+    "sequentialSendQueue": true,
+    "recipientFallbackIncludesUserProfileAndMiniApp": true,
+    "descriptiveCaptionsPerButton": true
+  },
+  "v491PngExportsAndRemovedDirectShare": {
+    "defaultImageFormat": "png",
+    "removedDirectShareMenuButton": true
   }
 }

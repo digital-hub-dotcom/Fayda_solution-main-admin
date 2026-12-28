@@ -127,7 +127,7 @@
     return j;
   }
 
-  const TG_ACTIONS = new Set(["telegramBackup", "transferTelegram", "telegramBotInfo", "telegramSetupWebhook", "tgMiniAppAuth", "tgSendOtp", "tgVerifyOtp"]);
+  const TG_ACTIONS = new Set(["telegramBackup", "transferTelegram", "telegramMessage", "telegramBotInfo", "telegramSetupWebhook", "tgMiniAppAuth", "tgSendOtp", "tgVerifyOtp"]);
   const TG_AUTH_ACTIONS = new Set(["tgMiniAppAuth", "tgSendOtp", "tgVerifyOtp"]);
 
   async function callTelegramProxy(action, data = {}) {
