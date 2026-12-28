@@ -1,5 +1,5 @@
 {
-  "version": "486",
+  "version": "488",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -1256,5 +1256,28 @@
       "customer-repo/star_watermark_v411.png",
       "admin-repo/star_watermark_v411.png"
     ]
+  },
+  "v487SimplifiedAuthAndLoginLang": {
+    "removedNameFieldsFromTelegramAndEmailSignup": true,
+    "emailSignupFields": [
+      "email",
+      "password",
+      "confirmPassword"
+    ],
+    "telegramSignupFields": [
+      "phoneOrUsername",
+      "otp"
+    ],
+    "loginLanguageSelectorId": "login-lang",
+    "wrappedOpenBotButtonText": true
+  },
+  "v488BotRedirectAndLangBg": {
+    "autoRedirectToBotOnFirstTimeSignup": true,
+    "autoRedirectToBotOnSendOtp": true,
+    "defaultBotFallback": "NationalidFaydaconverter_bot",
+    "miniAppOpenTelegramLink": true,
+    "languageSelectorBackground": "#e6f9f1",
+    "languageSelectorTextColor": "#0b323e",
+    "languageSelectorBorder": "#48e5a7"
   }
 }
