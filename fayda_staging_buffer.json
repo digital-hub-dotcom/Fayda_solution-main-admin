@@ -1,5 +1,5 @@
 {
-  "version": "481",
+  "version": "484",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -1145,5 +1145,36 @@
     "removedHistoryTotalElement": true,
     "guardedHtSelectorInShellJs": true,
     "historyHeaderText": "only stay seven day"
+  },
+  "v482AppJsResilienceAndTabsFix": {
+    "autoRetryAppJsLoader": true,
+    "errbarRetryButtonWithCacheClear": true,
+    "removedEs2018LookbehindsInAppJs": true,
+    "swIgnoreSearchCacheMatch": true,
+    "tabsFlexWrapHiddenScrollbar": true
+  },
+  "v483EditIdDetailsFeature": {
+    "entryButtons": [
+      "#rs-edit-btn",
+      "#h-edit",
+      "data-edit (per History row with snapshot)"
+    ],
+    "submenuActions": [
+      "Change Name",
+      "Change Birth",
+      "Change Region",
+      "Change Zone",
+      "Change Woreda",
+      "Change Phone",
+      "Back"
+    ],
+    "liveCardAndHistorySnapshotSupport": true,
+    "syncsUpdatedCardAndNameToCloud": true
+  },
+  "v484EditDownloadCharge": {
+    "feeEtbPerEditedId": 15,
+    "chargedOncePerEditCycleOnDownloadPrintOrTelegram": true,
+    "serverSideBalanceCheckViaFaydaApiUse": true,
+    "requiresSqlMigration": false
   }
 }
