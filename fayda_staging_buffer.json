@@ -1,5 +1,5 @@
 {
-  "version": "485",
+  "version": "486",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -1234,6 +1234,27 @@
       510,
       289,
       37
+    ]
+  },
+  "v486LogosAndStarTipGaps": {
+    "nationalIdBadge": {
+      "cx": 774,
+      "cy": 58,
+      "r": 38,
+      "labelX": 884,
+      "labelMaxW": 166
+    },
+    "faydaWordmark": [
+      791,
+      382,
+      156,
+      62
+    ],
+    "starWatermarkFiveTipGapsPx": 8.0,
+    "updatedAssets": [
+      "customer-repo/app.js",
+      "customer-repo/star_watermark_v411.png",
+      "admin-repo/star_watermark_v411.png"
     ]
   }
 }
