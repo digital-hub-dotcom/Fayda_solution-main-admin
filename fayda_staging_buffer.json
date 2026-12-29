@@ -1,5 +1,5 @@
 {
-  "version": "491",
+  "version": "492",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -1306,5 +1306,14 @@
   "v491PngExportsAndRemovedDirectShare": {
     "defaultImageFormat": "png",
     "removedDirectShareMenuButton": true
+  },
+  "v492TelegramMiniAppGrayscaleLangOcrFixes": {
+    "hoistedAndUnifiedTelegramBackupAndSend": true,
+    "fixedFalseNoConversionError": true,
+    "fixedMiniApp0KbDownload": true,
+    "portraitOnlyGrayscaleForTelegramPack": true,
+    "plainCaptionsNoRawHtmlTags": true,
+    "customPortalThemedLanguagePicker": true,
+    "fixedThreeScreenshotOcrIssueDateNameAddress": true
   }
 }
