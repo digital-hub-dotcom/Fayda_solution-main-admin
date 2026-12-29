@@ -1,5 +1,5 @@
 {
-  "version": "492",
+  "version": "493",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -1315,5 +1315,20 @@
     "plainCaptionsNoRawHtmlTags": true,
     "customPortalThemedLanguagePicker": true,
     "fixedThreeScreenshotOcrIssueDateNameAddress": true
+  },
+  "v493TelegramPdfOptionAndHtmlOtp": {
+    "sendToTelegramModalPdfButtonId": "tt-go-pdf",
+    "pdfPackFilesSingleCard": [
+      "color_A4_efayda_<Name>.pdf",
+      "grayscale_A4_efayda_<Name>.pdf",
+      "color_normal_card_efayda_<Name>.pdf",
+      "gray_normal_card_efayda_<Name>.pdf"
+    ],
+    "pdfPackFilesBatch": [
+      "color_A4_efayda_<Batch>.pdf",
+      "grayscale_A4_efayda_<Batch>.pdf",
+      "normal_A4_efayda_<Batch>.pdf"
+    ],
+    "telegramOtpFormat": "HTML <code>OTP</code> + inline copy_text button"
   }
 }
