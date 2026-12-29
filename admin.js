@@ -2520,7 +2520,7 @@ window.faydaAdminListAllTemplates = function () {
           '<label>Telegram Support / Group URL</label>' +
           '<input id="v476-tg-group" type="text" placeholder="https://t.me/digital2060">' +
           '<label>Mini App / Website HTTPS URL (for Scan FAN button)</label>' +
-          '<input id="v476-tg-miniapp" type="url" placeholder="https://digital-hub-dotcom.github.io/Fayda_solution-main/">' +
+          '<input id="v476-tg-miniapp" type="url" placeholder="https://digital-hub-dotcom.github.io/Fayda_solution-main1/">' +
           '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
             '<button type="button" id="v454-save-tg-token" class="btn-dark-full" style="flex:1">Save Telegram Bot Token</button>' +
             '<button type="button" id="v461-setup-tg-hook" class="btn-outline-full" style="flex:1">Verify Bot &amp; Enable Webhook</button>' +
