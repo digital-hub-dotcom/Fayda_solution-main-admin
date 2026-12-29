@@ -237,13 +237,16 @@
     } else if (!Array.isArray(get("custom_pay")) || get("custom_pay").length === 0) {
       set("custom_pay", fallbackAccounts);
     }
-    if (c.rate !== undefined || c.fan_rate !== undefined || c.otp_proxy_url !== undefined || c.min_deposit !== undefined || c.star_opacity !== undefined || c.fayda_opacity !== undefined || c.flag_opacity !== undefined || c.free !== undefined) {
+    if (c.rate !== undefined || c.fan_rate !== undefined || c.otp_proxy_url !== undefined || c.min_deposit !== undefined || c.star_opacity !== undefined || c.fayda_opacity !== undefined || c.flag_opacity !== undefined || c.free !== undefined || c.referral_first_bonus !== undefined || c.affiliate_rate !== undefined || c.referral_bonus_mode !== undefined) {
       const cfg = get("app_cfg") || {};
       if (c.rate !== undefined) cfg.rate = Number(c.rate) || 10;
       if (c.fan_rate !== undefined) { cfg.fanRate = Number(c.fan_rate) || 15; cfg.fan_rate = cfg.fanRate; }
       if (typeof c.otp_proxy_url === "string") { cfg.otpProxyUrl = c.otp_proxy_url.trim(); try { if (cfg.otpProxyUrl) localStorage.setItem("fayda_otp_api", cfg.otpProxyUrl); else localStorage.removeItem("fayda_otp_api"); } catch (_) {} }
       if (c.min_deposit !== undefined) cfg.minDeposit = Number(c.min_deposit) || 0;
       if (c.free !== undefined && Number.isFinite(Number(c.free))) cfg.free = Number(c.free);
+      if (c.referral_first_bonus !== undefined && Number.isFinite(Number(c.referral_first_bonus))) { cfg.referralFirstBonus = Number(c.referral_first_bonus); cfg.referral_first_bonus = cfg.referralFirstBonus; }
+      if (c.affiliate_rate !== undefined && Number.isFinite(Number(c.affiliate_rate))) { cfg.affiliateRate = Number(c.affiliate_rate); cfg.affiliate_rate = cfg.affiliateRate; }
+      if (typeof c.referral_bonus_mode === "string") { cfg.referralBonusMode = c.referral_bonus_mode; cfg.referral_bonus_mode = c.referral_bonus_mode; }
       if (c.emailjs_config && typeof c.emailjs_config === "object") set("emailjs_cfg", c.emailjs_config);
       cfg.faydaOpacity = 1;
       cfg.flagOpacity = 1;
@@ -303,6 +306,9 @@
         curU.telegramPhone = me.telegramPhone || curU.telegramPhone || "";
         curU.telegramChatId = me.telegramChatId || curU.telegramChatId || "";
         curU.authProvider = me.authProvider || curU.authProvider || "email";
+        if (me.referralCode) curU.referralCode = me.referralCode;
+        if (me.referredBy !== undefined) curU.referredBy = me.referredBy || "";
+        if (me.affiliateEarnedTotal !== undefined) curU.affiliateEarnedTotal = Number(me.affiliateEarnedTotal) || 0;
         set("user", curU);
         const preferredHandle = curU.telegramUsername || curU.telegramPhone || "";
         if (preferredHandle || curU.telegramChatId) {

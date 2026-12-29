@@ -1,5 +1,5 @@
 {
-  "version": "493",
+  "version": "494",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -1330,5 +1330,12 @@
       "normal_A4_efayda_<Batch>.pdf"
     ],
     "telegramOtpFormat": "HTML <code>OTP</code> + inline copy_text button"
+  },
+  "v494ReferralAffiliateSwapPdfAnd15EtbSignup": {
+    "firstRegistrationStarterBalanceEtb": 15,
+    "referralFirstBonusEtb": 50,
+    "affiliateCommissionPercent": 10,
+    "orderInMirroredA4AcceptsPdfAndAllExtensions": true,
+    "sqlMigrationFile": "supabase-sql/fayda_v494_update.sql"
   }
 }

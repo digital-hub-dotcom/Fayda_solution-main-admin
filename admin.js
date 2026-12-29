@@ -727,7 +727,7 @@
     Q("#usr-tb").innerHTML = list.length ? list.map(u => {
       const st = u.status || "active";
       return `<tr>
-        <td><b>${(u.authProvider === "telegram" && (u.telegramUsername || u.telegramPhone)) ? (u.telegramUsername || u.telegramPhone) : u.email}</b>${(u.telegramUsername || u.telegramPhone) ? `<br><small style="color:var(--muted)">${u.authProvider === "telegram" ? ("Telegram" + (u.telegramUsername && u.telegramPhone ? " · " + u.telegramPhone : "")) : ("TG: " + [u.telegramUsername, u.telegramPhone].filter(Boolean).join(" · "))}</small>` : ""}</td>
+        <td><b>${(u.authProvider === "telegram" && (u.telegramUsername || u.telegramPhone)) ? (u.telegramUsername || u.telegramPhone) : u.email}</b>${(u.telegramUsername || u.telegramPhone) ? `<br><small style="color:var(--muted)">${u.authProvider === "telegram" ? ("Telegram" + (u.telegramUsername && u.telegramPhone ? " · " + u.telegramPhone : "")) : ("TG: " + [u.telegramUsername, u.telegramPhone].filter(Boolean).join(" · "))}</small>` : ""}${u.referralCode ? `<br><small style="color:#0f766e">Ref: <b>${u.referralCode}</b>${u.referralCount ? ` · ${u.referralCount} invited` : ""}${Number(u.affiliateEarnedTotal || 0) > 0 ? ` · +${Number(u.affiliateEarnedTotal).toFixed(0)} ETB` : ""}</small>` : ""}</td>
         <td><b style="color:var(--brand);font-size:16px">${u.left}</b></td>
         <td>${u.used} / ${u.total}</td>
         <td><span class="st ${st}">${st}</span></td>
@@ -2480,7 +2480,10 @@ window.faydaAdminListAllTemplates = function () {
           '<div><label>Standard Fee — Upload PDF / Screenshots / FAN PDF Download (ETB)</label><input id="v391-rate" type="number" value="' + (cfg.rate ?? 10) + '"></div>' +
           '<div><label>Convert using FAN — ID Card Fee (ETB)</label><input id="v391-fan-rate" type="number" value="' + (cfg.fanRate ?? cfg.fan_rate ?? 15) + '"></div>' +
           '<div><label>Minimum Deposit (ETB)</label><input id="v391-min" type="number" value="' + (cfg.minDeposit ?? cfg.min_deposit ?? 50) + '"></div>' +
-          '<div><label>Default Free Starter Balance for New Users (ETB)</label><input id="v391-free" type="number" value="' + (cfg.free ?? 30) + '"></div>' +
+          '<div><label>Default Free Starter Balance for New Users (ETB)</label><input id="v391-free" type="number" value="' + (cfg.free ?? 15) + '"></div>' +
+          '<div><label>First Referral Bonus (ETB)</label><input id="v494-ref-bonus" type="number" min="0" value="' + (cfg.referralFirstBonus ?? cfg.referral_first_bonus ?? 50) + '"></div>' +
+          '<div><label>Affiliate Commission (%)</label><input id="v494-aff-rate" type="number" min="0" max="50" step="0.5" value="' + (cfg.affiliateRate ?? cfg.affiliate_rate ?? 10) + '"></div>' +
+          '<div><label>Referral Bonus Mode</label><select id="v494-ref-mode"><option value="first_referral"' + ((cfg.referralBonusMode || cfg.referral_bonus_mode || 'first_referral') === 'first_referral' ? ' selected' : '') + '>Once on First Referral (50 ETB)</option><option value="per_referral"' + ((cfg.referralBonusMode || cfg.referral_bonus_mode) === 'per_referral' ? ' selected' : '') + '>Every Referred User First Deposit</option></select></div>' +
           '<button type="button" id="v391-save-app" class="btn-dark-full">Save App Settings</button>' +
         '</div>' +
       '</div>' +
@@ -2640,16 +2643,36 @@ window.faydaAdminListAllTemplates = function () {
       const rate = Number(document.getElementById("v391-rate").value || 10);
       const fanRate = Number((document.getElementById("v391-fan-rate") && document.getElementById("v391-fan-rate").value) || 15);
       const minDeposit = Number(document.getElementById("v391-min").value || 50);
-      const free = Number(document.getElementById("v391-free").value || 30);
+      const free = Number(document.getElementById("v391-free").value || 15);
+      const refBonus = Number((document.getElementById("v494-ref-bonus") && document.getElementById("v494-ref-bonus").value) || 50);
+      const affRate = Number((document.getElementById("v494-aff-rate") && document.getElementById("v494-aff-rate").value) || 10);
+      const refMode = (document.getElementById("v494-ref-mode") && document.getElementById("v494-ref-mode").value) || "first_referral";
       let latestCfg = {};
       try { latestCfg = JSON.parse(localStorage.getItem("app_cfg") || "{}") || {}; } catch (_) {}
-      const next = { ...latestCfg, rate, fanRate, fan_rate: fanRate, minDeposit, min_deposit: minDeposit, free };
+      const next = {
+        ...latestCfg,
+        rate,
+        fanRate,
+        fan_rate: fanRate,
+        minDeposit,
+        min_deposit: minDeposit,
+        free,
+        referralFirstBonus: refBonus,
+        referral_first_bonus: refBonus,
+        affiliateRate: affRate,
+        affiliate_rate: affRate,
+        referralBonusMode: refMode,
+        referral_bonus_mode: refMode
+      };
       localStorage.setItem("app_cfg", JSON.stringify(next));
       try {
         await callApi("adminSave", { key: "rate", value: rate });
         await callApi("adminSave", { key: "fan_rate", value: fanRate });
         await callApi("adminSave", { key: "min_deposit", value: minDeposit });
         await callApi("adminSave", { key: "free", value: free });
+        await callApi("adminSave", { key: "referral_first_bonus", value: refBonus });
+        await callApi("adminSave", { key: "affiliate_rate", value: affRate });
+        await callApi("adminSave", { key: "referral_bonus_mode", value: refMode });
         if (typeof window.faydaBridgeBroadcast === "function") window.faydaBridgeBroadcast("CONFIG_UPDATED", { cfg: next });
         showNotice("Saved & synced App Settings", "ok");
       } catch (e) {
