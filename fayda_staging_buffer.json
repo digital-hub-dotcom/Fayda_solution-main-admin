@@ -1,5 +1,5 @@
 {
-  "version": "495",
+  "version": "499",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -212,12 +212,10 @@
   "telebirrVerification": {
     "beneficiaryName": "Ermias",
     "accounts": [
-      "0920889688",
-      "0902682361"
+      "0920889688"
     ],
     "maskedPatterns": [
-      "2519****9688",
-      "2519****2361"
+      "2519****9688"
     ],
     "acceptsFullSmsAndReceiptCode": true,
     "receiptBaseUrl": "https://transactioninfo.ethiotelecom.et/receipt/"
@@ -764,7 +762,6 @@
   "v438AutoTelebirrVerification": {
     "autoDetectExactPaidAmountFromReceipt": true,
     "autoMatchEitherRecipientAccount": [
-      "0902682361",
       "0920889688"
     ],
     "supportsMaskedTelebirrAccounts": true,
@@ -1349,5 +1346,40 @@
     "firstStartTopButton": "Share Your Number",
     "fixedReferralNullError": true,
     "sqlMigrationFile": "supabase-sql/fayda_v495_update.sql"
+  },
+  "v496CompleteBundleAndSqlHardening": {
+    "downloadPngBadgeAndLabelsCleaned": true,
+    "referralEarningsServiceRoleGrants": true,
+    "persistentReferralCodeBackfill": true,
+    "sqlMigrationFile": "supabase-sql/fayda_v496_update.sql"
+  },
+  "v497BotReferralAndHelpButtons": {
+    "replyKeyboardRowBelowBalanceDeposit": [
+      "🎁 Referral / ሪፈራል",
+      "❓ Help / እገዛ"
+    ],
+    "inlineQuickRowBelowConvertSupport": [
+      "tg_ref",
+      "tg_help"
+    ],
+    "botCommandsAdded": [
+      "referral"
+    ],
+    "referralLinkFormat": "https://t.me/NationalidFaydaconverter_bot?start=ref_<CODE>",
+    "sqlMigrationFile": "supabase-sql/fayda_v497_update.sql"
+  },
+  "v498SingleTelebirrEnglishButtonsAndFixes": {
+    "activeTelebirrNumber": "0920889688",
+    "tapToCopyEnabled": true,
+    "telegramBotButtonsEnglishOnly": true,
+    "telegramMiniAppLargerColoredText": true,
+    "fixedPfIdBugAndParseModeError": true,
+    "sqlMigrationFile": "supabase-sql/fayda_v498_update.sql"
+  },
+  "v499BotStartButton": {
+    "buttonText": "🚀 Start",
+    "replyKeyboardBelowSharePhone": true,
+    "inlineCallbackData": "tg_start",
+    "sqlMigrationFile": "supabase-sql/fayda_v498_update.sql"
   }
 }

@@ -228,11 +228,10 @@
     if (Array.isArray(c.hidden_templates)) set("hidden_templates", c.hidden_templates);
     if (c.template_overrides && typeof c.template_overrides === "object") set("template_overrides", c.template_overrides);
     const fallbackAccounts = [
-      ["Telebirr — Ermias Firew (Primary)", "Ermias Firew Mulugeta", "0902682361", "Pay using Telebirr mobile money"],
-      ["Telebirr — Ermias Firew (Secondary)", "Ermias Firew Mulugeta", "0920889688", "Pay using Telebirr mobile money"]
+      ["Telebirr — Ermias Firew", "Ermias Firew Mulugeta", "0920889688", "Pay using Telebirr mobile money"]
     ];
     if (Array.isArray(c.pay_accounts) && c.pay_accounts.length > 0) {
-      const filtered = c.pay_accounts.filter(row => !(Array.isArray(row) && /ebirr/i.test(String(row[0] || ""))));
+      const filtered = c.pay_accounts.filter(row => !(Array.isArray(row) && (/ebirr/i.test(String(row[0] || "")) || /902682361/.test(String(row[2] || "").replace(/\D/g, "")))));
       set("custom_pay", filtered.length > 0 ? filtered : fallbackAccounts);
     } else if (!Array.isArray(get("custom_pay")) || get("custom_pay").length === 0) {
       set("custom_pay", fallbackAccounts);
@@ -412,8 +411,7 @@
   }
 
   const DEFAULT_ACCOUNTS = [
-    ["Telebirr — Ermias Firew (Primary)", "Ermias Firew Mulugeta", "0902682361", "Pay using Telebirr mobile money"],
-    ["Telebirr — Ermias Firew (Secondary)", "Ermias Firew Mulugeta", "0920889688", "Pay using Telebirr mobile money"]
+    ["Telebirr — Ermias Firew", "Ermias Firew Mulugeta", "0920889688", "Pay using Telebirr mobile money"]
   ];
 
   async function ensureReceivingAccountsConfigured() {
@@ -455,18 +453,17 @@
     let recipientMatched = true;
     let nameMatched = true;
     if (isFullSms && !urlPathM && !urlQueryM) {
-      const has0902 = /(?:0?902682361|251902682361|902\*+61|9\*+2361|0902\*+61)/i.test(s);
       const has0920 = /(?:0?920889688|251920889688|920\*+88|9\*+9688|0920\*+88)/i.test(s);
       const explicitPhones = s.match(/(?:\+?251|0)[79]\d{8}/g) || [];
-      if (explicitPhones.length > 0 && !has0902 && !has0920) {
+      if (explicitPhones.length > 0 && !has0920) {
         const toOther = s.match(/\bto\b[^.\n]{0,40}((?:\+?251|0)[79]\d{8})/i);
         if (toOther) {
           const d9 = toOther[1].replace(/\D/g, "").slice(-9);
-          if (d9 !== "902682361" && d9 !== "920889688") recipientMatched = false;
+          if (d9 !== "920889688") recipientMatched = false;
         }
       }
       const toNameM = s.match(/\bto\s+([A-Za-z]{3,}(?:\s+[A-Za-z]{2,})?)/i);
-      if (toNameM && !/ermias/i.test(s) && !has0902 && !has0920) {
+      if (toNameM && !/ermias/i.test(s) && !has0920) {
         nameMatched = false;
       }
     }
@@ -475,11 +472,11 @@
   }
   window.faydaParseTelebirrInput = parseTelebirrInput;
 
-  /* Verifies the Telebirr receipt automatically on the server (auto-detects exact amount & recipient 0902682361 / 0920889688) and credits balance immediately. Never sends unpaid/unverified requests to Admin. */
+  /* Verifies the Telebirr receipt automatically on the server (auto-detects exact amount & recipient 0920889688) and credits balance immediately. Never sends unpaid/unverified requests to Admin. */
   async function pay({ method, reference }) {
     const ui = panel();
     ui.line("Automatic Telebirr Verification", true);
-    ui.line("Receiving accounts: 0902682361 or 0920889688 (Ermias)");
+    ui.line("Receiving account: 0920889688 (Ermias)");
     const count = ui.line("Checking live Telebirr receipt & detecting amount…");
 
     if (!Array.isArray(get("custom_pay")) || get("custom_pay").length === 0) {
@@ -488,7 +485,7 @@
     const chosenMethod = method || DEFAULT_ACCOUNTS[0][0];
     const cleanRef = String(reference || "").trim();
 
-    const ALLOWED_NUMBERS = ["0902682361", "0920889688"];
+    const ALLOWED_NUMBERS = ["0920889688"];
 
     const { r, e } = await (async () => {
       if (!cleanRef) {
@@ -499,10 +496,10 @@
         throw fail("Could not find a valid Telebirr transaction reference number.", 400);
       }
       if (parsedSms.isFullSms && !parsedSms.recipientMatched) {
-        throw fail("Recipient mismatch: payment must be sent to 0902682361 or 0920889688 (Ermias).", 400);
+        throw fail("Recipient mismatch: payment must be sent to 0920889688 (Ermias).", 400);
       }
       if (parsedSms.isFullSms && !parsedSms.nameMatched) {
-        throw fail("Recipient name mismatch: payment must be sent to Ermias (0902682361 or 0920889688).", 400);
+        throw fail("Recipient name mismatch: payment must be sent to Ermias (0920889688).", 400);
       }
 
       return await asUser("submit", {
