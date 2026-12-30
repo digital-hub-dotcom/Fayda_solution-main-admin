@@ -487,6 +487,73 @@ body.is-login #bnav { display: none !important; }
   }
   #bnav .bnav-badge.hide { display: none !important; }
   body.is-tg-miniapp .app-wrap { min-height: 100vh; }
+
+  /* v512: Admin Portal Start button styling */
+  #side nav button.adm-start-btn {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    width: 100%;
+    padding: 11px 14px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
+  }
+  #side nav button.adm-start-btn svg {
+    width: 19px;
+    height: 19px;
+    flex: none;
+    display: block;
+  }
+  #side nav button.adm-start-btn:hover {
+    background: var(--subtle);
+    color: var(--fg);
+  }
+  #side nav button.adm-start-btn:active {
+    transform: scale(0.98);
+  }
+  #bnav nav button.adm-start-btn {
+    position: relative !important;
+    flex: 1 0 auto !important;
+    display: inline-flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 4px !important;
+    min-width: 78px !important;
+    min-height: 54px !important;
+    padding: 8px 12px !important;
+    border: 0 !important;
+    border-radius: 14px !important;
+    background: transparent !important;
+    font: inherit !important;
+    font-size: 11.5px !important;
+    font-weight: 700 !important;
+    line-height: 1.15 !important;
+    color: var(--muted, #475569) !important;
+    white-space: nowrap !important;
+    cursor: pointer !important;
+    transition: background-color 0.16s ease, color 0.16s ease, transform 0.12s ease !important;
+  }
+  #bnav nav button.adm-start-btn svg {
+    width: 18px !important;
+    height: 18px !important;
+    flex: none !important;
+    display: block !important;
+  }
+  #bnav nav button.adm-start-btn:active {
+    transform: scale(0.97) !important;
+  }
+  [data-theme="dark"] #bnav nav button.adm-start-btn {
+    color: #cbd5e1 !important;
+  }
 </style>
 </head>
 <body class="is-login">
@@ -511,6 +578,10 @@ body.is-login #bnav { display: none !important; }
       </a>
 
       <nav>
+        <button type="button" class="adm-start-btn" id="adm-start-btn" title="Start &amp; Refresh Admin Console">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          <span>Start</span>
+        </button>
         <a href="#/overview">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
           <span>Overview</span>
@@ -731,6 +802,10 @@ body.is-login #bnav { display: none !important; }
   <!-- Mobile & Telegram Mini App Bottom Bar (7 Upgraded Buttons) -->
   <div id="bnav">
     <nav>
+      <button type="button" class="adm-start-btn" id="bnav-start-btn" title="Start &amp; Refresh Admin Console">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+        <span>Start</span>
+      </button>
       <a href="#/overview">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
         <span>Overview</span>
@@ -763,9 +838,9 @@ body.is-login #bnav { display: none !important; }
     </nav>
   </div>
 
-  <script src="admin-templates.js?v=511"></script>
-  <script src="fayda-bridge.js?v=511"></script>
-  <script src="admin.js?v=511"></script>
+  <script src="admin-templates.js?v=514"></script>
+  <script src="fayda-bridge.js?v=514"></script>
+  <script src="admin.js?v=514"></script>
 <script>
   window.addEventListener("error", function (e) {
     var msg = (e && e.message) || "Unexpected script error";

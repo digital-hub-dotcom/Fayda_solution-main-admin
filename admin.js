@@ -1836,6 +1836,27 @@
     e.target.value = "";
   };
 
+  /* v512: Admin Portal Start button (sidebar + mobile/Mini App bottom bar) */
+  document.querySelectorAll(".adm-start-btn").forEach(btn => {
+    btn.onclick = async () => {
+      if (!admSession) {
+        location.hash = "#/login";
+        route();
+        return;
+      }
+      location.hash = "#/overview";
+      route();
+      try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (_) {}
+      try {
+        const ok = await syncCloudSilent();
+        if (ok) route();
+        toast("Admin Console refreshed ✓", "ok");
+      } catch (_) {
+        toast("Opened Overview", "ok");
+      }
+    };
+  });
+
   route();
   if (admSession) {
     syncCloudSilent().then(ok => {
