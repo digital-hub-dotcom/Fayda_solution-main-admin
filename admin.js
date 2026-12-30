@@ -280,7 +280,7 @@
   function route() {
     try { ensureMainUserSeeded(); } catch (_) {}
     const rawP = (location.hash.slice(2) || "overview").split("/")[0]; const p = rawP === "template" ? "templates" : (rawP === "plans" ? "settings" : rawP);
-    const page = !admSession ? "login" : ["overview", "payments", "users", "templates", "conversions", "settings"].includes(p) ? p : "overview";
+    const page = !admSession ? "login" : ["overview", "payments", "users", "templates", "conversions", "settings", "bot-ads"].includes(p) ? p : "overview";
     try {
       document.body.classList.toggle("is-login", page === "login");
       if (Q("#side")) Q("#side").classList.toggle("hide", page === "login");
@@ -293,6 +293,7 @@
       if (page === "templates") renderTemplates();
       if (page === "conversions") renderConversions();
       if (page === "settings") renderSettings();
+      if (page === "bot-ads" && typeof window._faydaInitBotAds === "function") window._faydaInitBotAds();
     } finally {
       if (!admSession && Q("#p-login")) {
         document.body.classList.add("is-login");
@@ -2726,7 +2727,7 @@ window.faydaAdminListAllTemplates = function () {
           });
           const j = await r.json().catch(() => null);
           if (tgOutEl) tgOutEl.textContent = JSON.stringify(j || { status: r.status }, null, 2);
-          if (r.ok && j && j.ok) showNotice("Connected @" + j.botUsername + " & webhook enabled ✓", "ok");
+          if (r.ok && j && j.ok) showNotice("Connected @" + j.botUsername + " · webhook" + (j.menuButtonSet ? (" & Menu Button (" + (j.menuButtonText || "Converter") + ")") : "") + " updated ✓", "ok");
           else showNotice((j && j.error) || ("Webhook setup failed (HTTP " + r.status + ")"), "err");
         } catch (e) {
           if (tgOutEl) tgOutEl.textContent = "Error: " + ((e && e.message) || e);
@@ -2871,28 +2872,35 @@ window.faydaAdminListAllTemplates = function () {
   }
   window.addEventListener("hashchange", mountV391Settings);
 
-  const DEFAULT_TG_AD = "✅ ውድ Ermi  አሁን ሁሉም አገልግሎቶቻችን በትክክል እየሰሩ ነው! ✨\n📄 PDF ማውረድ\n🔑 ቀጥታ በOTP ወደ ሚታተም መቅየር\n🔄 ከPDF ወደ ሚታተም መቀየር\n📸 ከScreenshot ወደ ሚታተም መቀየር\nእኛን ስለመረጡ ከልብ እናመሰግናለን! 🚀\n\n✅ Kabaajamoo Ermi  keenya, amma tajaajilli keenya hundi haala sirriitiin hojjechaa jira! ✨\n📄 PDF buifachuu\n🔑 Kallattiin OTP'n gara maxxansaatti jijjiiruu\n🔄 PDF irraa gara maxxansaatti jijjiiruu\n📸 Screenshot irraa gara maxxansaatti jijjiiruu\nNu filachuu keessaniif galatoomaa! 🚀\n\n✅ ክቡር Ermi ፡ ሕጂ ኩሎም ኣገልግሎታትና ብትኽክል ይሰርሑ ኣለዉ! ✨\n📄 PDF ምውራድ\n🔑 ቀጥታ ብOTP ናብ ዝሕተም ምቕያር\n🔄 ካብ PDF ናብ ዝሕተም ምቕያር\n📸 ካብ Screenshot ናብ ዝሕተም ምቕያር\nንዓና ስለዝሓረኹም የመስግን! 🚀\n\n✅ Dear Ermi , all our services are now fully operational and running smoothly! ✨\n📄 PDF Downloading\n🔑 Direct OTP-to-Print Conversion\n🔄 PDF-to-Print Conversion\n📸 Screenshot-to-Print Conversion\nThank you for choosing us! 🚀";
+  const DEFAULT_TG_AD = "✅ ውድ {{name}}! አሁን ሁሉም አገልግሎቶቻችን በትክክል እየሰሩ ነው! ✨\n📄 PDF ማውረድ\n🔑 ቀጥታ በOTP ወደ ሚታተም መቅየር\n🔄 ከPDF ወደ ሚታተም መቀየር\n📸 ከScreenshot ወደ ሚታተም መቀየር\nእኛን ስለመረጡ ከልብ እናመሰግናለን! 🚀\n\n✅ Kabaajamoo {{name}} keenya, amma tajaajilli keenya hundi haala sirriitiin hojjechaa jira! ✨\n📄 PDF buufachuu\n🔑 Kallattiin OTP'n gara maxxansaatti jijjiiruu\n🔄 PDF irraa gara maxxansaatti jijjiiruu\n📸 Screenshot irraa gara maxxansaatti jijjiiruu\nNu filachuu keessaniif galatoomaa! 🚀\n\n✅ ክቡር {{name}}፡ ሕጂ ኩሎም ኣገልግሎታትና ብትኽክል ይሰርሑ ኣለዉ! ✨\n📄 PDF ምውራድ\n🔑 ቀጥታ ብOTP ናብ ዝሕተም ምቕያር\n🔄 ካብ PDF ናብ ዝሕተም ምቕያር\n📸 ካብ Screenshot ናብ ዝሕተም ምቕያር\nንዓና ስለዝሓረኹም የመስግን! 🚀\n\n✅ Dear {{name}}, all our services are now fully operational and running smoothly! ✨\n📄 PDF Downloading\n🔑 Direct OTP-to-Print Conversion\n🔄 PDF-to-Print Conversion\n📸 Screenshot-to-Print Conversion\nThank you for choosing us! 🚀";
+  function _adQ(s) { return document.querySelector(s); }
+  function _adLg(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (_) { return null; } }
+  function _adSv(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
+  function _adToast(msg, type) { if (typeof window.toast === "function") window.toast(msg, type); }
+  const _AD_SUPABASE_KEY = "sb_publishable_0hLzaZ8jfjcEuuWQO_lNPg_7tfKa9JY";
+
   function initBotAdsUI() {
-    const ta = Q("#tg-ad-text");
-    const tgt = Q("#tg-ad-target");
-    const rst = Q("#tg-ad-reset");
-    const snd = Q("#tg-ad-send");
-    const st = Q("#tg-ad-status");
+    const ta = _adQ("#tg-ad-text");
+    const tgt = _adQ("#tg-ad-target");
+    const rst = _adQ("#tg-ad-reset");
+    const snd = _adQ("#tg-ad-send");
+    const st = _adQ("#tg-ad-status");
     if (!ta || !snd) return;
-    if (!ta.value) ta.value = Lg("tg_bot_ad_draft") || DEFAULT_TG_AD;
-    ta.oninput = () => Sv("tg_bot_ad_draft", ta.value);
-    if (rst) rst.onclick = () => { ta.value = DEFAULT_TG_AD; Sv("tg_bot_ad_draft", ta.value); toast("Sample ad loaded", "ok"); };
+    if (!ta.value) ta.value = _adLg("tg_bot_ad_draft") || DEFAULT_TG_AD;
+    ta.oninput = () => _adSv("tg_bot_ad_draft", ta.value);
+    if (rst) rst.onclick = () => { ta.value = DEFAULT_TG_AD; _adSv("tg_bot_ad_draft", ta.value); _adToast("Sample ad loaded", "ok"); };
     snd.onclick = async () => {
       const text = (ta.value || "").trim();
-      if (!text) return toast("Enter ad text first", "err");
+      if (!text) return _adToast("Enter ad text first", "err");
       const target = (tgt && tgt.value || "").trim();
       snd.disabled = true;
       snd.textContent = "Posting…";
       if (st) st.textContent = "Sending to Telegram bot…";
       try {
-        const otpUrl = (localStorage.getItem("fayda_otp_api") || "https://uspcpkohblqmijsdhokg.supabase.co/functions/v1/fayda-otp").trim();
+        let otpUrl = "https://uspcpkohblqmijsdhokg.supabase.co/functions/v1/fayda-otp";
+        try { otpUrl = (localStorage.getItem("fayda_otp_api") || otpUrl).trim(); } catch (_) {}
         const bcUrl = otpUrl.replace(/\/fayda-otp\/?$/i, "/fayda-broadcast");
-        const hdrs = { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY };
+        const hdrs = { "Content-Type": "application/json", apikey: _AD_SUPABASE_KEY, Authorization: "Bearer " + _AD_SUPABASE_KEY };
         let resp, j;
         if (target) {
           resp = await fetch(otpUrl, {
@@ -2912,7 +2920,8 @@ window.faydaAdminListAllTemplates = function () {
           } catch (_) {
             resp = null; j = null;
           }
-          if (!resp || resp.status === 404 || (!resp.ok && j && /not found/i.test(String(j.error || "")))) {
+          const isMissingFn = !resp || (resp.status === 404 && (!j || !/no linked/i.test(String(j.error || ""))));
+          if (isMissingFn) {
             resp = await fetch(otpUrl, {
               method: "POST",
               headers: hdrs,
@@ -2921,23 +2930,28 @@ window.faydaAdminListAllTemplates = function () {
             j = await resp.json().catch(() => null);
           }
         }
-        if (!resp.ok || !j || !j.ok) throw new Error((j && j.error) || ("HTTP " + (resp ? resp.status : "network")));
+        if (!resp || !resp.ok || !j || !j.ok) throw new Error((j && j.error) || ("HTTP " + (resp ? resp.status : "network")));
         const msg = target
           ? ("Sent ad to " + (j.sentTo || target) + " ✓")
           : ("Broadcast complete: " + (j.sent || 0) + "/" + (j.total || 0) + " sent" + (j.failed ? (", " + j.failed + " failed") : "") + " ✓");
         if (st) st.textContent = msg;
-        toast(msg, "ok");
+        _adToast(msg, "ok");
       } catch (err) {
         const errMsg = "Ad post failed: " + ((err && err.message) || "error");
         if (st) st.textContent = errMsg;
-        toast(errMsg, "err");
+        _adToast(errMsg, "err");
       } finally {
         snd.disabled = false;
         snd.textContent = "✈ Post Ad to Bot Users";
       }
     };
   }
+  window._faydaInitBotAds = initBotAdsUI;
 
-  window.addEventListener('hashchange', () => { if ((location.hash || '').includes('bot-ads')) initBotAdsUI(); });
-  setTimeout(initBotAdsUI, 120);
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initBotAdsUI);
+  } else {
+    initBotAdsUI();
+  }
+  window.addEventListener("hashchange", () => { if ((location.hash || "").includes("bot-ads")) initBotAdsUI(); });
 })();
