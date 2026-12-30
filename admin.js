@@ -1824,7 +1824,61 @@
     e.target.value = "";
   };
 
-  const DEFAULT_TG_AD = "✅ ውድ Ermi  አሁን ሁሉም አገልግሎቶቻችን በትክክል እየሰሩ ነው! ✨\n📄 PDF ማውረድ\n🔑 ቀጥታ በOTP ወደ ሚታተም መቅየር\n🔄 ከPDF ወደ ሚታተም መቀየር\n📸 ከScreenshot ወደ ሚታተም መቀየር\nእኛን ስለመረጡ ከልብ እናመሰግናለን! 🚀\n\n✅ Kabaajamoo Ermi  keenya, amma tajaajilli keenya hundi haala sirriitiin hojjechaa jira! ✨\n📄 PDF buifachuu\n🔑 Kallattiin OTP'n gara maxxansaatti jijjiiruu\n🔄 PDF irraa gara maxxansaatti jijjiiruu\n📸 Screenshot irraa gara maxxansaatti jijjiiruu\nNu filachuu keessaniif galatoomaa! 🚀\n\n✅ ክቡር Ermi ፡ ሕጂ ኩሎም ኣገልግሎታትና ብትኽክል ይሰርሑ ኣለዉ! ✨\n📄 PDF ምውራድ\n🔑 ቀጥታ ብOTP ናብ ዝሕተም ምቕያር\n🔄 ካብ PDF ናብ ዝሕተም ምቕያር\n📸 ካብ Screenshot ናብ ዝሕተም ምቕያር\nንዓና ስለዝሓረኹም የመስግን! 🚀\n\n✅ Dear Ermi , all our services are now fully operational and running smoothly! ✨\n📄 PDF Downloading\n🔑 Direct OTP-to-Print Conversion\n🔄 PDF-to-Print Conversion\n📸 Screenshot-to-Print Conversion\nThank you for choosing us! 🚀";
+
+  const ADMIN_SUPABASE_KEY = "sb_publishable_0hLzaZ8jfjcEuuWQO_lNPg_7tfKa9JY";
+  const DEFAULT_TG_AD =
+    "✅ ውድ {{name}}  አሁን ሁሉም አገልግሎቶቻችን በትክክል እየሰሩ ነው! ✨\n" +
+    "📄 PDF ማውረድ\n" +
+    "🔑 ቀጥታ በOTP ወደ ሚታተም መቅየር\n" +
+    "🔄 ከPDF ወደ ሚታተም መቀየር\n" +
+    "📸 ከScreenshot ወደ ሚታተም መቀየር\n" +
+    "እኛን ስለመረጡ ከልብ እናመሰግናለን! 🚀\n\n" +
+    "✅ Kabaajamoo {{name}}  keenya, amma tajaajilli keenya hundi haala sirriitiin hojjechaa jira! ✨\n" +
+    "📄 PDF buifachuu\n" +
+    "🔑 Kallattiin OTP'n gara maxxansaatti jijjiiruu\n" +
+    "🔄 PDF irraa gara maxxansaatti jijjiiruu\n" +
+    "📸 Screenshot irraa gara maxxansaatti jijjiiruu\n" +
+    "Nu filachuu keessaniif galatoomaa! 🚀\n\n" +
+    "✅ ክቡር {{name}} ፡ ሕጂ ኩሎም ኣገልግሎታትና ብትኽክል ይሰርሑ ኣለዉ! ✨\n" +
+    "📄 PDF ምውራድ\n" +
+    "🔑 ቀጥታ ብOTP ናብ ዝሕተም ምቕያር\n" +
+    "🔄 ካብ PDF ናብ ዝሕተም ምቕያር\n" +
+    "📸 ካብ Screenshot ናብ ዝሕተም ምቕያር\n" +
+    "ንዓና ስለዝሓረኹም የመስግን! 🚀\n\n" +
+    "✅ Dear {{name}} , all our services are now fully operational and running smoothly! ✨\n" +
+    "📄 PDF Downloading\n" +
+    "🔑 Direct OTP-to-Print Conversion\n" +
+    "🔄 PDF-to-Print Conversion\n" +
+    "📸 Screenshot-to-Print Conversion\n" +
+    "Thank you for choosing us! 🚀";
+
+  function _cleanUserName(u) {
+    const raw = String((u && (u.name || u.fullName || u.full_name)) || "").trim();
+    if (raw && !/^telegram user$/i.test(raw) && !raw.includes("@")) return raw;
+    const handle = String((u && (u.telegramUsername || u.email)) || "").trim();
+    if (handle) {
+      const base = handle.split("@")[0].replace(/^tg_\d+$/i, "").replace(/[._-]+/g, " ").trim();
+      if (base) return base;
+    }
+    return "User";
+  }
+
+  function _collectBulkRecipients() {
+    const db = getUsers() || {};
+    const out = [];
+    const seen = new Set();
+    Object.values(db).forEach(u => {
+      if (!u || typeof u !== "object") return;
+      const target = String(u.telegramChatId || u.telegramUsername || u.telegramPhone || "").trim();
+      if (!target) return;
+      const key = target.toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      out.push({ target, name: _cleanUserName(u) });
+    });
+    return out;
+  }
+
   function initBotAdsUI() {
     const ta = Q("#tg-ad-text");
     const tgt = Q("#tg-ad-target");
@@ -1834,31 +1888,56 @@
     if (!ta || !snd) return;
     if (!ta.value) ta.value = Lg("tg_bot_ad_draft") || DEFAULT_TG_AD;
     ta.oninput = () => Sv("tg_bot_ad_draft", ta.value);
-    if (rst) rst.onclick = () => { ta.value = DEFAULT_TG_AD; Sv("tg_bot_ad_draft", ta.value); toast("Sample ad loaded", "ok"); };
+    if (rst) rst.onclick = () => {
+      ta.value = DEFAULT_TG_AD;
+      Sv("tg_bot_ad_draft", ta.value);
+      toast("Sample ad loaded with {{name}}", "ok");
+    };
     snd.onclick = async () => {
       const text = (ta.value || "").trim();
       if (!text) return toast("Enter ad text first", "err");
       const target = (tgt && tgt.value || "").trim();
+      const apiKey = (typeof SUPABASE_KEY === "string" && SUPABASE_KEY) ? SUPABASE_KEY : ADMIN_SUPABASE_KEY;
+      const otpUrl = (localStorage.getItem("fayda_otp_api") || "https://uspcpkohblqmijsdhokg.supabase.co/functions/v1/fayda-otp").trim();
       snd.disabled = true;
       snd.textContent = "Posting…";
-      if (st) st.textContent = "Sending to Telegram bot…";
+      if (st) st.textContent = "Sending personalized ads to Telegram bot…";
       try {
-        const otpUrl = (localStorage.getItem("fayda_otp_api") || "https://uspcpkohblqmijsdhokg.supabase.co/functions/v1/fayda-otp").trim();
-        const payload = target
-          ? { action: "telegramMessage", target, username: target, text, parseMode: "" }
-          : { action: "telegramBroadcast", text, parseMode: "" };
-        const resp = await fetch(otpUrl, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY },
-          body: JSON.stringify(payload)
-        });
-        const j = await resp.json().catch(() => null);
-        if (!resp.ok || !j || !j.ok) throw new Error((j && j.error) || ("HTTP " + resp.status));
-        const msg = target
-          ? ("Sent ad to " + (j.sentTo || target) + " ✓")
-          : ("Broadcast complete: " + (j.sent || 0) + "/" + (j.total || 0) + " sent" + (j.failed ? (", " + j.failed + " failed") : "") + " ✓");
-        if (st) st.textContent = msg;
-        toast(msg, "ok");
+        let resp, j;
+        if (target) {
+          const db = getUsers() || {};
+          const matchUser = Object.values(db).find(u => {
+            const tLow = target.toLowerCase().replace(/^@+/, "");
+            const uLow = String((u && u.telegramUsername) || "").toLowerCase().replace(/^@+/, "");
+            const cLow = String((u && u.telegramChatId) || "").trim();
+            const pLow = String((u && u.telegramPhone) || "").replace(/\D/g, "");
+            return (uLow && uLow === tLow) || (cLow && cLow === target) || (pLow && pLow === target.replace(/\D/g, ""));
+          });
+          const userName = matchUser ? _cleanUserName(matchUser) : target.replace(/^@+/, "");
+          const personalized = text.replace(/\{\{\s*name\s*\}\}/gi, userName).replace(/\bErmi\b/g, userName);
+          resp = await fetch(otpUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", apikey: apiKey, Authorization: "Bearer " + apiKey },
+            body: JSON.stringify({ action: "telegramMessage", target, username: target, text: personalized, parseMode: "" })
+          });
+          j = await resp.json().catch(() => null);
+          if (!resp.ok || !j || !j.ok) throw new Error((j && j.error) || ("HTTP " + resp.status));
+          const msg = "Sent personalized ad to " + (j.sentTo || target) + " (" + userName + ") ✓";
+          if (st) st.textContent = msg;
+          toast(msg, "ok");
+        } else {
+          const recipients = _collectBulkRecipients();
+          resp = await fetch(otpUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", apikey: apiKey, Authorization: "Bearer " + apiKey },
+            body: JSON.stringify({ action: "telegramBroadcast", text, recipients, parseMode: "" })
+          });
+          j = await resp.json().catch(() => null);
+          if (!resp.ok || !j || !j.ok) throw new Error((j && j.error) || ("HTTP " + resp.status));
+          const msg = "Bulk broadcast complete: " + (j.sent || 0) + "/" + (j.total || 0) + " sent (personalized per user)" + (j.failed ? (", " + j.failed + " failed") : "") + " ✓";
+          if (st) st.textContent = msg;
+          toast(msg, "ok");
+        }
       } catch (err) {
         const errMsg = "Ad post failed: " + ((err && err.message) || "error");
         if (st) st.textContent = errMsg;
@@ -1869,8 +1948,6 @@
       }
     };
   }
-
-  window.addEventListener('hashchange', () => { if ((location.hash || '').includes('bot-ads')) initBotAdsUI(); });
 
     route();
   if (admSession) {
@@ -2919,6 +2996,5 @@ window.faydaAdminListAllTemplates = function () {
     mountV391Settings();
   }
   window.addEventListener("hashchange", mountV391Settings);
-
 
 })();
