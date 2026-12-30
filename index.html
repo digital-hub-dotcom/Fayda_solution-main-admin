@@ -430,6 +430,10 @@ body.is-login #bnav { display: none !important; }
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
           <span>Settings</span>
         </a>
+        <a href="#/bot-ads">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4 20-7z"/></svg>
+          <span>Bot Ads</span>
+        </a>
       </nav>
 
       <div class="side-foot">
@@ -599,6 +603,22 @@ body.is-login #bnav { display: none !important; }
           </div>
         </div>
       </section>
+      <!-- Bot Ads -->
+      <section id="p-bot-ads" class="pg hide">
+        <div class="top">
+          <div><h1>Telegram Bot Ads</h1><p class="d" style="margin:0">Post multilingual service announcements to users on @NationalidFaydaconverter_bot.</p></div>
+        </div>
+        <div class="card" style="padding:18px;display:grid;gap:12px;max-width:780px">
+          <label for="tg-ad-text">Ad Message (Amharic · Afaan Oromoo · Tigrigna · English)</label>
+          <textarea id="tg-ad-text" rows="18" style="width:100%;padding:12px 14px;border-radius:10px;border:1px solid var(--border);font:inherit;line-height:1.5"></textarea>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+            <input id="tg-ad-target" placeholder="Optional single @username or chat_id (leave blank for all)" style="flex:1;min-width:220px;margin:0">
+            <button class="btn o" id="tg-ad-reset" type="button">Load Sample Ad</button>
+            <button class="btn primary" id="tg-ad-send" type="button">✈ Post Ad to Bot Users</button>
+          </div>
+          <div id="tg-ad-status" class="d" style="margin:0"></div>
+        </div>
+      </section>
     </div>
   </div>
 
@@ -614,9 +634,9 @@ body.is-login #bnav { display: none !important; }
     </nav>
   </div>
 
-  <script src="admin-templates.js?v=499"></script>
-  <script src="fayda-bridge.js?v=499"></script>
-  <script src="admin.js?v=499"></script>
+  <script src="admin-templates.js?v=500"></script>
+  <script src="fayda-bridge.js?v=500"></script>
+  <script src="admin.js?v=500"></script>
 <script>
   window.addEventListener("error", function (e) {
     var msg = (e && e.message) || "Unexpected script error";

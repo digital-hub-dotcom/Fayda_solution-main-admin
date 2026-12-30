@@ -2870,4 +2870,53 @@ window.faydaAdminListAllTemplates = function () {
     mountV391Settings();
   }
   window.addEventListener("hashchange", mountV391Settings);
+
+  const DEFAULT_TG_AD = "✅ ውድ Ermi  አሁን ሁሉም አገልግሎቶቻችን በትክክል እየሰሩ ነው! ✨\n📄 PDF ማውረድ\n🔑 ቀጥታ በOTP ወደ ሚታተም መቅየር\n🔄 ከPDF ወደ ሚታተም መቀየር\n📸 ከScreenshot ወደ ሚታተም መቀየር\nእኛን ስለመረጡ ከልብ እናመሰግናለን! 🚀\n\n✅ Kabaajamoo Ermi  keenya, amma tajaajilli keenya hundi haala sirriitiin hojjechaa jira! ✨\n📄 PDF buifachuu\n🔑 Kallattiin OTP'n gara maxxansaatti jijjiiruu\n🔄 PDF irraa gara maxxansaatti jijjiiruu\n📸 Screenshot irraa gara maxxansaatti jijjiiruu\nNu filachuu keessaniif galatoomaa! 🚀\n\n✅ ክቡር Ermi ፡ ሕጂ ኩሎም ኣገልግሎታትና ብትኽክል ይሰርሑ ኣለዉ! ✨\n📄 PDF ምውራድ\n🔑 ቀጥታ ብOTP ናብ ዝሕተም ምቕያር\n🔄 ካብ PDF ናብ ዝሕተም ምቕያር\n📸 ካብ Screenshot ናብ ዝሕተም ምቕያር\nንዓና ስለዝሓረኹም የመስግን! 🚀\n\n✅ Dear Ermi , all our services are now fully operational and running smoothly! ✨\n📄 PDF Downloading\n🔑 Direct OTP-to-Print Conversion\n🔄 PDF-to-Print Conversion\n📸 Screenshot-to-Print Conversion\nThank you for choosing us! 🚀";
+  function initBotAdsUI() {
+    const ta = Q("#tg-ad-text");
+    const tgt = Q("#tg-ad-target");
+    const rst = Q("#tg-ad-reset");
+    const snd = Q("#tg-ad-send");
+    const st = Q("#tg-ad-status");
+    if (!ta || !snd) return;
+    if (!ta.value) ta.value = Lg("tg_bot_ad_draft") || DEFAULT_TG_AD;
+    ta.oninput = () => Sv("tg_bot_ad_draft", ta.value);
+    if (rst) rst.onclick = () => { ta.value = DEFAULT_TG_AD; Sv("tg_bot_ad_draft", ta.value); toast("Sample ad loaded", "ok"); };
+    snd.onclick = async () => {
+      const text = (ta.value || "").trim();
+      if (!text) return toast("Enter ad text first", "err");
+      const target = (tgt && tgt.value || "").trim();
+      snd.disabled = true;
+      snd.textContent = "Posting…";
+      if (st) st.textContent = "Sending to Telegram bot…";
+      try {
+        const otpUrl = (localStorage.getItem("fayda_otp_api") || "https://uspcpkohblqmijsdhokg.supabase.co/functions/v1/fayda-otp").trim();
+        const payload = target
+          ? { action: "telegramMessage", target, username: target, text, parseMode: "" }
+          : { action: "telegramBroadcast", text, parseMode: "" };
+        const resp = await fetch(otpUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY },
+          body: JSON.stringify(payload)
+        });
+        const j = await resp.json().catch(() => null);
+        if (!resp.ok || !j || !j.ok) throw new Error((j && j.error) || ("HTTP " + resp.status));
+        const msg = target
+          ? ("Sent ad to " + (j.sentTo || target) + " ✓")
+          : ("Broadcast complete: " + (j.sent || 0) + "/" + (j.total || 0) + " sent" + (j.failed ? (", " + j.failed + " failed") : "") + " ✓");
+        if (st) st.textContent = msg;
+        toast(msg, "ok");
+      } catch (err) {
+        const errMsg = "Ad post failed: " + ((err && err.message) || "error");
+        if (st) st.textContent = errMsg;
+        toast(errMsg, "err");
+      } finally {
+        snd.disabled = false;
+        snd.textContent = "✈ Post Ad to Bot Users";
+      }
+    };
+  }
+
+  window.addEventListener('hashchange', () => { if ((location.hash || '').includes('bot-ads')) initBotAdsUI(); });
+  setTimeout(initBotAdsUI, 120);
 })();

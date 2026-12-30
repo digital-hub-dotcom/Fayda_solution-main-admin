@@ -1,5 +1,5 @@
 {
-  "version": "499",
+  "version": "500",
   "status": "staged_for_template_mapping",
   "createdAt": "2026-12-17T02:35:00+03:00",
   "targetGrid": {
@@ -1381,5 +1381,9 @@
     "replyKeyboardBelowSharePhone": true,
     "inlineCallbackData": "tg_start",
     "sqlMigrationFile": "supabase-sql/fayda_v498_update.sql"
+  },
+  "v500AdminBotAds": {
+    "adminRoute": "#/bot-ads",
+    "edgeAction": "telegramBroadcast"
   }
 }
