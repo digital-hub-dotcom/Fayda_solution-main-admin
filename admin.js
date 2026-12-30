@@ -2559,7 +2559,33 @@ window.faydaAdminListAllTemplates = function () {
             '<button type="button" id="v454-save-tg-token" class="btn-dark-full" style="flex:1">Save Telegram Bot Token</button>' +
             '<button type="button" id="v461-setup-tg-hook" class="btn-outline-full" style="flex:1">Verify Bot &amp; Enable Webhook</button>' +
           '</div>' +
+          '<label style="margin-top:4px">Bot Card PNG Render API URL (Optional — rembg-backend /api/render-card-png)</label>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+            '<input id="v516-render-api" type="url" placeholder="https://your-rembg-backend.onrender.com">' +
+            '<button type="button" id="v516-save-render-api" class="btn-outline-full" style="width:auto;padding:0 16px">Save Render URL</button>' +
+          '</div>' +
           '<pre id="v461-tg-out" style="display:none;margin:0;padding:10px;border-radius:10px;background:#f1f5f9;color:#0f172a;font-size:12px;white-space:pre-wrap;word-break:break-word"></pre>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="card" style="padding:18px">' +
+        '<h2 style="margin:0 0 4px">Admin Telegram Bot API (Admin Control Buttons)</h2>' +
+        '<p class="d" style="margin:0 0 12px">Second dedicated Telegram bot from <code>@BotFather</code> exclusively for Admin control buttons (Start, Overview, Payments, Users &amp; Credits, Template Handler, Conversions, Settings, Bot Ads). Locked to your numeric Admin Chat ID.</p>' +
+        '<div style="display:grid;gap:10px">' +
+          '<label>Admin Telegram Bot Token (@BotFather)</label>' +
+          '<input id="v516-adm-tg-token" type="password" placeholder="987654321:XYZ...">' +
+          '<label>Admin Numeric Chat ID (from @userinfobot — comma-separated for multiple admins)</label>' +
+          '<input id="v516-adm-tg-chatid" type="text" placeholder="123456789">' +
+          '<label>Admin Console Mini App HTTPS URL</label>' +
+          '<input id="v516-adm-tg-url" type="url" placeholder="https://digital-hub-dotcom.github.io/Fayda_solution-main-admin/">' +
+          '<label>Admin Webhook Secret (Optional — must match ADMIN_WEBHOOK_SECRET if set)</label>' +
+          '<input id="v516-adm-tg-secret" type="password" placeholder="Optional webhook secret token">' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+            '<button type="button" id="v516-save-adm-tg-token" class="btn-dark-full" style="flex:1">Save Admin Bot Token</button>' +
+            '<button type="button" id="v516-save-adm-tg-chatid" class="btn-outline-full" style="flex:1">Save Admin Chat ID</button>' +
+            '<button type="button" id="v516-setup-adm-tg-hook" class="btn-outline-full" style="flex:1">Verify Admin Bot &amp; Enable Control Buttons</button>' +
+          '</div>' +
+          '<pre id="v516-adm-tg-out" style="display:none;margin:0;padding:10px;border-radius:10px;background:#f1f5f9;color:#0f172a;font-size:12px;white-space:pre-wrap;word-break:break-word"></pre>' +
         '</div>' +
       '</div>' +
 
@@ -2732,6 +2758,49 @@ window.faydaAdminListAllTemplates = function () {
     bindKey("v443-save-otp-key", "v443-otp-key", "adminSetFaydaOtpKey", "apiKey", "Fayda OTP API Key");
     bindKey("v443-save-otp-base", "v443-otp-base", "adminSetFaydaOtpBase", "baseUrl", "Fayda OTP Base URL");
     bindKey("v454-save-tg-token", "v454-tg-token", "adminSetTelegramBotToken", "apiKey", "Telegram Bot Token");
+    bindKey("v516-save-adm-tg-token", "v516-adm-tg-token", "adminSetAdminTelegramBotToken", "apiKey", "Admin Telegram Bot Token");
+    bindKey("v516-save-adm-tg-chatid", "v516-adm-tg-chatid", "adminSetAdminTelegramChatId", "chatId", "Admin Telegram Chat ID");
+    bindKey("v516-save-render-api", "v516-render-api", "adminSetCardRenderApiUrl", "baseUrl", "Bot Card Render API URL");
+    const admUrlInp = document.getElementById("v516-adm-tg-url");
+    const admSecInp = document.getElementById("v516-adm-tg-secret");
+    const admCidInp = document.getElementById("v516-adm-tg-chatid");
+    try {
+      if (admUrlInp) admUrlInp.value = localStorage.getItem("fayda_adm_tg_url") || "https://digital-hub-dotcom.github.io/Fayda_solution-main-admin/";
+      if (admCidInp && localStorage.getItem("fayda_adm_tg_chatid")) admCidInp.value = localStorage.getItem("fayda_adm_tg_chatid");
+    } catch (_) {}
+    const setupAdmTgBtn = document.getElementById("v516-setup-adm-tg-hook");
+    const admTgOutEl = document.getElementById("v516-adm-tg-out");
+    if (setupAdmTgBtn) {
+      setupAdmTgBtn.onclick = async () => {
+        const otpProxy = (document.getElementById("v454-otp-proxy")?.value || "").trim() || "https://uspcpkohblqmijsdhokg.supabase.co/functions/v1/fayda-otp";
+        const target = otpProxy.replace(/\/fayda-otp\/?$/i, "/fayda-admin-bot");
+        const adminConsoleUrl = (admUrlInp?.value || "").trim();
+        const secret = (admSecInp?.value || "").trim();
+        const chatIdVal = (admCidInp?.value || "").trim();
+        try {
+          if (adminConsoleUrl) localStorage.setItem("fayda_adm_tg_url", adminConsoleUrl);
+          if (chatIdVal) localStorage.setItem("fayda_adm_tg_chatid", chatIdVal);
+        } catch (_) {}
+        setupAdmTgBtn.disabled = true;
+        if (admTgOutEl) { admTgOutEl.style.display = "block"; admTgOutEl.textContent = "Verifying Admin bot, commands, Menu Button & control buttons…"; }
+        try {
+          const r = await fetch(target, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", ...(secret ? { "x-telegram-bot-api-secret-token": secret } : {}) },
+            body: JSON.stringify({ action: "setupAdminWebhook", adminConsoleUrl, chatId: chatIdVal, secret })
+          });
+          const j = await r.json().catch(() => null);
+          if (admTgOutEl) admTgOutEl.textContent = JSON.stringify(j || { status: r.status }, null, 2);
+          if (r.ok && j && j.ok) showNotice("Connected Admin Bot @" + (j.botUsername || "admin") + " · Control Buttons active ✓", "ok");
+          else showNotice((j && j.error) || ("Admin Bot setup failed (HTTP " + r.status + ")"), "err");
+        } catch (e) {
+          if (admTgOutEl) admTgOutEl.textContent = "Error: " + ((e && e.message) || e);
+          showNotice("Could not reach fayda-admin-bot Edge Function", "err");
+        } finally {
+          setupAdmTgBtn.disabled = false;
+        }
+      };
+    }
     const grpInp = document.getElementById("v476-tg-group");
     const maInp = document.getElementById("v476-tg-miniapp");
     try {
