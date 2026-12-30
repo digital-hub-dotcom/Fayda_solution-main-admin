@@ -75,6 +75,7 @@
     document.documentElement.dataset.theme = SET.theme;
     Q("#theme-btn").innerHTML = SET.theme === "dark" ? "🌙 <span>Theme: Dark</span>" : "🖥 <span>Theme: Light</span>";
     Sv("settings", SET);
+    if (typeof window._faydaSyncTgTheme === "function") window._faydaSyncTgTheme(SET.theme);
   }
   applyTheme(SET.theme || "light");
   Q("#theme-btn").onclick = () => applyTheme(SET.theme === "dark" ? "light" : "dark");
@@ -286,6 +287,10 @@
       if (Q("#side")) Q("#side").classList.toggle("hide", page === "login");
       document.querySelectorAll(".pg").forEach(el => el.classList.toggle("hide", el.id !== "p-" + page));
       document.querySelectorAll("#side nav a, #bnav nav a").forEach(a => a.classList.toggle("on", a.hash === "#/" + page));
+      const _activeBnav = document.querySelector("#bnav nav a.on");
+      if (_activeBnav && typeof _activeBnav.scrollIntoView === "function") {
+        try { _activeBnav.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" }); } catch (_) {}
+      }
       updatePendingBadge();
       if (page === "overview") renderOverview();
       if (page === "payments") renderPayments();
@@ -306,8 +311,15 @@
   function updatePendingBadge() {
     const cnt = getPurch().filter(x => (x.st || "approved") === "pending").length;
     const b = Q("#pend-badge");
-    b.textContent = cnt;
-    b.classList.toggle("hide", cnt === 0);
+    if (b) {
+      b.textContent = cnt;
+      b.classList.toggle("hide", cnt === 0);
+    }
+    const bb = Q("#bnav-pend-badge");
+    if (bb) {
+      bb.textContent = cnt;
+      bb.classList.toggle("hide", cnt === 0);
+    }
   }
 
   /* Login & Logout (v456: Cloud-first multi-device login + inline errors + password eye + OTP reset) */
@@ -2954,4 +2966,41 @@ window.faydaAdminListAllTemplates = function () {
     initBotAdsUI();
   }
   window.addEventListener("hashchange", () => { if ((location.hash || "").includes("bot-ads")) initBotAdsUI(); });
+})();
+
+
+/* ---------- v510: Telegram Mini App integration for Admin Console ---------- */
+(function initAdminMiniApp() {
+  const ALLOWED_PAGES = ["overview", "payments", "users", "templates", "conversions", "settings", "bot-ads"];
+  function syncTgTheme(theme) {
+    try {
+      const tg = window.Telegram && window.Telegram.WebApp;
+      if (!tg) return;
+      const t = theme || document.documentElement.dataset.theme || "light";
+      const bg = t === "dark" ? "#0f172a" : "#f7f9fc";
+      if (typeof tg.setHeaderColor === "function") tg.setHeaderColor(bg);
+      if (typeof tg.setBackgroundColor === "function") tg.setBackgroundColor(bg);
+    } catch (_) {}
+  }
+  window._faydaSyncTgTheme = syncTgTheme;
+
+  try {
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (!tg) return;
+    const hasSession = Boolean(tg.initData || (tg.initDataUnsafe && tg.initDataUnsafe.user));
+    if (!hasSession) return;
+    try { tg.ready(); } catch (_) {}
+    try { tg.expand(); } catch (_) {}
+    try { if (typeof tg.disableVerticalSwipes === "function") tg.disableVerticalSwipes(); } catch (_) {}
+    try { document.body.classList.add("is-tg-miniapp"); } catch (_) {}
+    syncTgTheme();
+
+    // Respect optional deep link via start_param or ?page=
+    const sp = String((tg.initDataUnsafe && tg.initDataUnsafe.start_param) || "").trim().toLowerCase();
+    const qp = String(new URLSearchParams(location.search).get("page") || "").trim().toLowerCase();
+    const target = ALLOWED_PAGES.includes(sp) ? sp : (ALLOWED_PAGES.includes(qp) ? qp : "");
+    if (target && (!location.hash || location.hash === "#/" || location.hash === "#/overview")) {
+      location.hash = "#/" + target;
+    }
+  } catch (_) {}
 })();

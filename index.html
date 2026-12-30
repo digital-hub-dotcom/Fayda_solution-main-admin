@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Admin Panel — National ID Converter</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <link rel="icon" href="assets/icon.svg">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Ethiopic:wght@400;600;700&display=swap" rel="stylesheet">
   <style>
@@ -382,6 +383,111 @@ body.is-login #bnav { display: none !important; }
   }
 </style>
 
+
+<style id="fayda-admin-v510-nav-upgrade">
+  /* v510: Upgraded Admin Console sidebar & Telegram Mini App 7-button bar */
+  #side nav a {
+    border-radius: 12px !important;
+    font-weight: 600 !important;
+    transition: background-color 0.16s ease, color 0.16s ease, transform 0.12s ease !important;
+  }
+  #side nav a.on {
+    background: #e6f4f1 !important;
+    color: #0b524d !important;
+    font-weight: 700 !important;
+  }
+  [data-theme="dark"] #side nav a.on {
+    background: rgba(20, 184, 166, 0.2) !important;
+    color: #5eead4 !important;
+  }
+  #bnav {
+    background: var(--surface-glass, rgba(255, 255, 255, 0.96)) !important;
+    backdrop-filter: blur(18px) !important;
+    -webkit-backdrop-filter: blur(18px) !important;
+    border-top: 1px solid var(--border, rgba(11, 19, 36, 0.1)) !important;
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+    box-shadow: 0 -6px 24px rgba(11, 19, 36, 0.08) !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    scrollbar-width: none !important;
+  }
+  #bnav::-webkit-scrollbar { display: none !important; }
+  body.is-login #bnav { display: none !important; }
+  @media (min-width: 861px) {
+    #bnav { display: none !important; }
+  }
+  @media (max-width: 860px) {
+    body:not(.is-login) #bnav { display: block !important; }
+  }
+  #bnav nav {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch !important;
+    gap: 6px !important;
+    width: max-content !important;
+    min-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  #bnav nav a {
+    position: relative !important;
+    flex: 1 0 auto !important;
+    display: inline-flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 4px !important;
+    min-width: 78px !important;
+    min-height: 54px !important;
+    padding: 8px 12px !important;
+    border-radius: 14px !important;
+    font-size: 11.5px !important;
+    font-weight: 600 !important;
+    line-height: 1.15 !important;
+    color: var(--muted, #475569) !important;
+    text-decoration: none !important;
+    white-space: nowrap !important;
+    transition: background-color 0.16s ease, color 0.16s ease, transform 0.12s ease !important;
+  }
+  #bnav nav a svg {
+    width: 18px !important;
+    height: 18px !important;
+    flex: none !important;
+    display: block !important;
+  }
+  #bnav nav a:active { transform: scale(0.97) !important; }
+  #bnav nav a.on {
+    background: #0f766e !important;
+    color: #ffffff !important;
+    font-weight: 700 !important;
+    box-shadow: 0 3px 10px rgba(15, 118, 110, 0.25) !important;
+  }
+  [data-theme="dark"] #bnav {
+    background: rgba(15, 23, 42, 0.94) !important;
+    border-top-color: rgba(148, 163, 184, 0.18) !important;
+  }
+  [data-theme="dark"] #bnav nav a {
+    color: #cbd5e1 !important;
+  }
+  [data-theme="dark"] #bnav nav a.on {
+    background: #14b8a6 !important;
+    color: #062825 !important;
+  }
+  #bnav .bnav-badge {
+    position: absolute;
+    top: 4px;
+    right: 6px;
+    background: #f59e0b;
+    color: #111827;
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 1;
+    padding: 2px 5px;
+    border-radius: 99px;
+  }
+  #bnav .bnav-badge.hide { display: none !important; }
+  body.is-tg-miniapp .app-wrap { min-height: 100vh; }
+</style>
 </head>
 <body class="is-login">
   <div id="toast" class="hide"></div>
@@ -622,21 +728,44 @@ body.is-login #bnav { display: none !important; }
     </div>
   </div>
 
-  <!-- Mobile Bottom Bar -->
+  <!-- Mobile & Telegram Mini App Bottom Bar (7 Upgraded Buttons) -->
   <div id="bnav">
     <nav>
-      <a href="#/overview">Home</a>
-      <a href="#/payments">Pay</a>
-      <a href="#/users">Users</a>
-      <a href="#/templates">Templates</a>
-      <a href="#/conversions">Logs</a>
-      <a href="#/settings">Config</a>
+      <a href="#/overview">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+        <span>Overview</span>
+      </a>
+      <a href="#/payments">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+        <span>Payments</span>
+        <span class="bnav-badge hide" id="bnav-pend-badge">0</span>
+      </a>
+      <a href="#/users">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span>Users &amp; Credits</span>
+      </a>
+      <a href="#/templates">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        <span>Template Handler</span>
+      </a>
+      <a href="#/conversions">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></svg>
+        <span>Conversions</span>
+      </a>
+      <a href="#/settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Settings</span>
+      </a>
+      <a href="#/bot-ads">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4 20-7z"/></svg>
+        <span>Bot Ads</span>
+      </a>
     </nav>
   </div>
 
-  <script src="admin-templates.js?v=509"></script>
-  <script src="fayda-bridge.js?v=509"></script>
-  <script src="admin.js?v=509"></script>
+  <script src="admin-templates.js?v=511"></script>
+  <script src="fayda-bridge.js?v=511"></script>
+  <script src="admin.js?v=511"></script>
 <script>
   window.addEventListener("error", function (e) {
     var msg = (e && e.message) || "Unexpected script error";
