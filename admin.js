@@ -1340,7 +1340,9 @@
     const overrides = getTplOverrides();
     const baseList = getBaseTpls().map(t => {
       const ov = overrides[t.id];
-      return { ...(ov ? { ...t, ...ov, id: t.id } : t), isCustom: false, hidden: hiddenSet.has(Number(t.id)) };
+      const merged = ov ? { ...t, ...ov, id: t.id } : t;
+      if (ov && !ov.cleanThumbV520) merged.thumb = t.thumb;
+      return { ...merged, isCustom: false, hidden: hiddenSet.has(Number(t.id)) };
     });
     const customList = getCustomTpls().map(t => ({
       ...t,
