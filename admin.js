@@ -2546,20 +2546,21 @@ window.faydaAdminListAllTemplates = function () {
       '</div>' +
 
       '<div class="card" style="padding:18px">' +
-        '<h2 style="margin:0 0 4px">Telegram Bot API (Username Auto-Transfer)</h2>' +
-        '<p class="d" style="margin:0 0 12px">Users only open your bot once (shown automatically on the website) and enter their <b>@username</b> for automatic private delivery.</p>' +
+        '<h2 style="margin:0 0 4px">Telegram Bot API — Multi-Bot Connected</h2>' +
+        '<p class="d" style="margin:0 0 12px">Add one or more Telegram bots for the same website. Adding a new Bot API token keeps all previously connected bots active simultaneously with their own webhooks.</p>' +
         '<div style="display:grid;gap:10px">' +
-          '<label>Telegram Bot Token (@BotFather)</label>' +
+          '<label>Add / Connect Telegram Bot Token (@BotFather)</label>' +
           '<input id="v454-tg-token" type="password" placeholder="123456789:ABC...">' +
           '<label>Telegram Support / Group URL</label>' +
           '<input id="v476-tg-group" type="text" placeholder="https://t.me/digital2060">' +
           '<label>Mini App / Website HTTPS URL (for Scan FAN button)</label>' +
           '<input id="v476-tg-miniapp" type="url" placeholder="https://digital-hub-dotcom.github.io/Fayda_solution-main1/">' +
           '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
-            '<button type="button" id="v454-save-tg-token" class="btn-dark-full" style="flex:1">Save Telegram Bot Token</button>' +
-            '<button type="button" id="v461-setup-tg-hook" class="btn-outline-full" style="flex:1">Verify Bot &amp; Enable Webhook</button>' +
+            '<button type="button" id="v454-save-tg-token" class="btn-dark-full" style="flex:1">Add / Save Telegram Bot Token</button>' +
+            '<button type="button" id="v461-setup-tg-hook" class="btn-outline-full" style="flex:1">Verify All Bots &amp; Enable Webhooks</button>' +
           '</div>' +
-          '<label style="margin-top:4px">Bot Card PNG Render API URL (Optional — rembg-backend /api/render-card-png)</label>' +
+          '<div id="v532-bot-list" style="display:grid;gap:6px;margin-top:4px"></div>' +
+          '<label style="margin-top:4px">Bot Card PNG Render API URL (fayda-render-api)</label>' +
           '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
             '<input id="v516-render-api" type="url" value="https://fayda-render-api.onrender.com" placeholder="https://fayda-render-api.onrender.com">' +
             '<button type="button" id="v516-save-render-api" class="btn-outline-full" style="width:auto;padding:0 16px">Save Render URL</button>' +
@@ -2757,10 +2758,101 @@ window.faydaAdminListAllTemplates = function () {
     };
     bindKey("v443-save-otp-key", "v443-otp-key", "adminSetFaydaOtpKey", "apiKey", "Fayda OTP API Key");
     bindKey("v443-save-otp-base", "v443-otp-base", "adminSetFaydaOtpBase", "baseUrl", "Fayda OTP Base URL");
-    bindKey("v454-save-tg-token", "v454-tg-token", "adminSetTelegramBotToken", "apiKey", "Telegram Bot Token");
     bindKey("v516-save-adm-tg-token", "v516-adm-tg-token", "adminSetAdminTelegramBotToken", "apiKey", "Admin Telegram Bot Token");
     bindKey("v516-save-adm-tg-chatid", "v516-adm-tg-chatid", "adminSetAdminTelegramChatId", "chatId", "Admin Telegram Chat ID");
-    bindKey("v516-save-render-api", "v516-render-api", "adminSetCardRenderApiUrl", "baseUrl", "Bot Card Render API URL");
+
+    // v532: Multi-Bot Manager (keeps existing bots active when adding new bots)
+    const botListEl = document.getElementById("v532-bot-list");
+    const renderConnectedBots = (botsArr) => {
+      if (!botListEl) return;
+      const list = Array.isArray(botsArr) ? botsArr : [];
+      if (!list.length) {
+        botListEl.innerHTML = '<div style="font-size:12px;color:#64748b">No connected bots loaded yet. Add a token above or click Verify All Bots.</div>';
+        return;
+      }
+      botListEl.innerHTML =
+        '<div style="font-size:12px;font-weight:700;color:#0f172a">Connected Active Bots (' + list.length + ')</div>' +
+        list.map((bt) => {
+          const uname = bt.username ? ("@" + bt.username) : ("Bot #" + bt.id);
+          const badge = bt.isPrimary ? '<span style="background:#dcfce7;color:#15803d;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:700">Primary</span>' : '<span style="background:#e0f2fe;color:#0369a1;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:700">Active</span>';
+          return '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc">' +
+            '<div style="min-width:0"><div style="font-size:13px;font-weight:700;color:#0f172a">' + uname + ' ' + badge + '</div>' +
+            '<div style="font-size:11.5px;color:#64748b">ID: ' + bt.id + (bt.maskedToken ? (" · " + bt.maskedToken) : "") + '</div></div>' +
+            '<button type="button" data-rm-bot="' + bt.id + '" class="btn-outline-full" style="width:auto;padding:5px 10px;font-size:12px;color:#b91c1c;border-color:#fecaca">Remove</button>' +
+          '</div>';
+        }).join("");
+      botListEl.querySelectorAll("[data-rm-bot]").forEach((rmBtn) => {
+        rmBtn.onclick = async () => {
+          const bid = rmBtn.getAttribute("data-rm-bot");
+          if (!bid || !confirm("Disconnect bot ID " + bid + "? Other bots will stay active.")) return;
+          rmBtn.disabled = true;
+          try {
+            const res = await callApi("adminRemoveTelegramBot", { botId: bid });
+            if (res && Array.isArray(res.bots)) renderConnectedBots(res.bots);
+            showNotice("Removed bot " + bid + " ✓", "ok");
+          } catch (err) {
+            showNotice("Could not remove bot: " + ((err && err.message) || err), "err");
+          } finally {
+            rmBtn.disabled = false;
+          }
+        };
+      });
+    };
+    callApi("adminListTelegramBots", {}).then((res) => {
+      if (res && Array.isArray(res.bots)) renderConnectedBots(res.bots);
+    }).catch(() => {});
+
+    const addBotBtn = document.getElementById("v454-save-tg-token");
+    if (addBotBtn) {
+      addBotBtn.onclick = async () => {
+        const inp = document.getElementById("v454-tg-token");
+        const val = (inp && inp.value || "").trim();
+        if (!val || !val.includes(":")) return showNotice("Enter a valid @BotFather token (e.g. 123456789:ABC...)", "err");
+        const groupUrl = (document.getElementById("v476-tg-group")?.value || "").trim();
+        const miniAppUrl = (document.getElementById("v476-tg-miniapp")?.value || "").trim();
+        addBotBtn.disabled = true;
+        try {
+          const res = await callApi("adminAddTelegramBot", { apiKey: val, groupUrl, miniAppUrl });
+          if (inp) inp.value = "";
+          if (res && Array.isArray(res.bots)) renderConnectedBots(res.bots);
+          const outEl = document.getElementById("v461-tg-out");
+          if (outEl) { outEl.style.display = "block"; outEl.textContent = JSON.stringify(res, null, 2); }
+          const addedName = (res && res.bot && res.bot.username) ? ("@" + res.bot.username) : "bot";
+          showNotice("Connected " + addedName + " (" + ((res && res.bots && res.bots.length) || 1) + " total active bots) ✓", "ok");
+        } catch (e) {
+          showNotice("Failed to add Telegram Bot Token: " + ((e && e.message) || "check admin session"), "err");
+        } finally {
+          addBotBtn.disabled = false;
+        }
+      };
+    }
+
+    // v532: Save Render URL via fayda-otp (fixes Unknown action & preserves URL in input)
+    const renderInpEl = document.getElementById("v516-render-api");
+    try {
+      const savedRender = localStorage.getItem("fayda_card_render_api_url");
+      if (renderInpEl && savedRender) renderInpEl.value = savedRender;
+    } catch (_) {}
+    const saveRenderBtn = document.getElementById("v516-save-render-api");
+    if (saveRenderBtn) {
+      saveRenderBtn.onclick = async () => {
+        const val = (renderInpEl && renderInpEl.value || "").trim().replace(/\/+$/, "");
+        if (!/^https?:\/\//i.test(val)) return showNotice("Enter a valid Render API URL (https://...)", "err");
+        saveRenderBtn.disabled = true;
+        try {
+          const res = await callApi("adminSetCardRenderApiUrl", { baseUrl: val });
+          try { localStorage.setItem("fayda_card_render_api_url", val); } catch (_) {}
+          if (renderInpEl) renderInpEl.value = val;
+          const outEl = document.getElementById("v461-tg-out");
+          if (outEl) { outEl.style.display = "block"; outEl.textContent = JSON.stringify(res, null, 2); }
+          showNotice("Saved Bot Card Render API URL ✓", "ok");
+        } catch (e) {
+          showNotice("Failed to save Bot Card Render API URL: " + ((e && e.message) || "check admin session"), "err");
+        } finally {
+          saveRenderBtn.disabled = false;
+        }
+      };
+    }
     const admUrlInp = document.getElementById("v516-adm-tg-url");
     const admSecInp = document.getElementById("v516-adm-tg-secret");
     const admCidInp = document.getElementById("v516-adm-tg-chatid");
@@ -2829,7 +2921,7 @@ window.faydaAdminListAllTemplates = function () {
           });
           const j = await r.json().catch(() => null);
           if (tgOutEl) tgOutEl.textContent = JSON.stringify(j || { status: r.status }, null, 2);
-          if (r.ok && j && j.ok) showNotice("Connected @" + j.botUsername + " · webhook" + (j.menuButtonSet ? (" & Menu Button (" + (j.menuButtonText || "Converter") + ")") : "") + " updated ✓", "ok");
+          if (r.ok && j && j.ok) { if (Array.isArray(j.bots)) renderConnectedBots(j.bots); showNotice("Connected " + (Array.isArray(j.bots) && j.bots.length > 1 ? (j.bots.length + " bots (primary @" + j.botUsername + ")") : ("@" + j.botUsername)) + " · webhooks" + (j.menuButtonSet ? (" & Menu Button (" + (j.menuButtonText || "Converter") + ")") : "") + " updated ✓", "ok"); }
           else showNotice((j && j.error) || ("Webhook setup failed (HTTP " + r.status + ")"), "err");
         } catch (e) {
           if (tgOutEl) tgOutEl.textContent = "Error: " + ((e && e.message) || e);
