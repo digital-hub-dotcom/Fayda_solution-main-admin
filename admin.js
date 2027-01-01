@@ -1340,7 +1340,9 @@
     const overrides = getTplOverrides();
     const baseList = getBaseTpls().map(t => {
       const ov = overrides[t.id];
-      return { ...(ov ? { ...t, ...ov, id: t.id } : t), isCustom: false, hidden: hiddenSet.has(Number(t.id)) };
+      const useOvThumb = Boolean(ov && ov.v537Clean && ov.bgImage && ov.thumb);
+      const merged = ov ? { ...t, ...ov, id: t.id, thumb: useOvThumb ? ov.thumb : t.thumb } : t;
+      return { ...merged, isCustom: false, hidden: hiddenSet.has(Number(t.id)) };
     });
     const customList = getCustomTpls().map(t => ({
       ...t,
@@ -1724,7 +1726,7 @@
             Sv("custom_templates", list);
           } else {
             const ov = getTplOverrides();
-            ov[id] = { name, tag, bg: nextBg, halo, filter, bgImage: bgDataUrl, securityCfg: nextSc, thumb };
+            ov[id] = { name, tag, bg: nextBg, halo, filter, bgImage: bgDataUrl, securityCfg: nextSc, thumb, v537Clean: true };
             Sv("template_overrides", ov);
           }
           syncTemplatesCloud();
