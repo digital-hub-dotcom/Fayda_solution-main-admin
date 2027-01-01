@@ -127,8 +127,8 @@
     return j;
   }
 
-  const TG_ACTIONS = new Set(["telegramBackup", "transferTelegram", "telegramMessage", "telegramBroadcast", "telegramDownloadLink", "telegramBotInfo", "telegramSetupWebhook", "tgMiniAppAuth", "tgSendOtp", "tgVerifyOtp"]);
-  const TG_AUTH_ACTIONS = new Set(["tgMiniAppAuth", "tgSendOtp", "tgVerifyOtp"]);
+  const TG_ACTIONS = new Set(["telegramBackup", "transferTelegram", "telegramMessage", "telegramBroadcast", "telegramDownloadLink", "telegramBotInfo", "telegramSetupWebhook", "telegramSetMenuButton", "tgMiniAppAuth", "tgSendOtp", "tgVerifyOtp", "requestTgConfirm", "checkTgConfirm", "requestPasswordReset", "completePasswordReset"]);
+  const TG_AUTH_ACTIONS = new Set(["tgMiniAppAuth", "tgSendOtp", "tgVerifyOtp", "requestTgConfirm", "checkTgConfirm", "requestPasswordReset", "completePasswordReset"]);
 
   async function callTelegramProxy(action, data = {}) {
     let customUrl = "";

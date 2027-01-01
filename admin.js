@@ -1340,9 +1340,7 @@
     const overrides = getTplOverrides();
     const baseList = getBaseTpls().map(t => {
       const ov = overrides[t.id];
-      const merged = ov ? { ...t, ...ov, id: t.id } : t;
-      if (ov && !ov.cleanThumbV520) merged.thumb = t.thumb;
-      return { ...merged, isCustom: false, hidden: hiddenSet.has(Number(t.id)) };
+      return { ...(ov ? { ...t, ...ov, id: t.id } : t), isCustom: false, hidden: hiddenSet.has(Number(t.id)) };
     });
     const customList = getCustomTpls().map(t => ({
       ...t,
@@ -2563,7 +2561,7 @@ window.faydaAdminListAllTemplates = function () {
           '</div>' +
           '<label style="margin-top:4px">Bot Card PNG Render API URL (Optional — rembg-backend /api/render-card-png)</label>' +
           '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
-            '<input id="v516-render-api" type="url" placeholder="https://your-rembg-backend.onrender.com">' +
+            '<input id="v516-render-api" type="url" value="https://fayda-render-api.onrender.com" placeholder="https://fayda-render-api.onrender.com">' +
             '<button type="button" id="v516-save-render-api" class="btn-outline-full" style="width:auto;padding:0 16px">Save Render URL</button>' +
           '</div>' +
           '<pre id="v461-tg-out" style="display:none;margin:0;padding:10px;border-radius:10px;background:#f1f5f9;color:#0f172a;font-size:12px;white-space:pre-wrap;word-break:break-word"></pre>' +
@@ -3095,4 +3093,19 @@ window.faydaAdminListAllTemplates = function () {
       location.hash = "#/" + target;
     }
   } catch (_) {}
+})();
+
+// ==================== FaydaPass v528 Admin Defaults ====================
+(function () {
+  window.DEFAULT_CARD_RENDER_API_URL = "https://fayda-render-api.onrender.com";
+  window.FAYDA_V522_TEMPLATE2 = {
+    id: 2,
+    name: "Cool Mint Clean (Template #2)",
+    labels: "#8E9F6E",
+    wordmark: "#8A8649",
+    nationalId: "#0F5F6B",
+    starVisible: true,
+    cleanCutout: true,
+    backAddressFontSize: 27.5
+  };
 })();
