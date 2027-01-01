@@ -1338,10 +1338,25 @@
     const q = (Q("#tpl-q") ? Q("#tpl-q").value : "").trim().toLowerCase();
     const hiddenSet = new Set(getHiddenTpls());
     const overrides = getTplOverrides();
+    const _stripAdmHalo = (s) => String(s || "")
+      .replace(/\s*\((?:No\s+White\s+Halo|White\s+Halo|Clean\s+Cutout)\)/gi, "")
+      .replace(/\s*[·•|\-]\s*(?:Clean\s+cutout|White\s+photo\s+halo|No\s+White\s+Halo|White\s+Halo|Content-free\s*#?\d*)\b/gi, "")
+      .replace(/\s+/g, " ")
+      .trim();
     const baseList = getBaseTpls().map(t => {
       const ov = overrides[t.id];
-      const useOvThumb = Boolean(ov && ov.v537Clean && ov.bgImage && ov.thumb);
-      const merged = ov ? { ...t, ...ov, id: t.id, thumb: useOvThumb ? ov.thumb : t.thumb } : t;
+      const useOvThumb = Boolean(ov && ov.v540Clean && ov.bgImage && ov.thumb);
+      const merged = ov
+        ? {
+            ...t,
+            ...ov,
+            id: t.id,
+            halo: 0,
+            name: _stripAdmHalo(ov.name || t.name) || t.name,
+            tag: _stripAdmHalo(ov.tag || t.tag) || t.tag,
+            thumb: useOvThumb ? ov.thumb : t.thumb
+          }
+        : t;
       return { ...merged, isCustom: false, hidden: hiddenSet.has(Number(t.id)) };
     });
     const customList = getCustomTpls().map(t => ({
@@ -1726,7 +1741,7 @@
             Sv("custom_templates", list);
           } else {
             const ov = getTplOverrides();
-            ov[id] = { name, tag, bg: nextBg, halo, filter, bgImage: bgDataUrl, securityCfg: nextSc, thumb, v537Clean: true };
+            ov[id] = { name, tag, bg: nextBg, halo, filter, bgImage: bgDataUrl, securityCfg: nextSc, thumb, v540Clean: true };
             Sv("template_overrides", ov);
           }
           syncTemplatesCloud();

@@ -127,8 +127,8 @@
     return j;
   }
 
-  const TG_ACTIONS = new Set(["telegramBackup", "transferTelegram", "telegramMessage", "telegramBroadcast", "telegramDownloadLink", "telegramBotInfo", "telegramSetupWebhook", "telegramSetMenuButton", "tgMiniAppAuth", "tgSendOtp", "tgVerifyOtp", "requestTgConfirm", "checkTgConfirm", "requestPasswordReset", "completePasswordReset", "adminSetCardRenderApiUrl", "adminAddTelegramBot", "adminSetTelegramBotToken", "adminListTelegramBots", "adminRemoveTelegramBot"]);
-  const TG_AUTH_ACTIONS = new Set(["tgMiniAppAuth", "tgSendOtp", "tgVerifyOtp", "requestTgConfirm", "checkTgConfirm", "requestPasswordReset", "completePasswordReset", "adminSetCardRenderApiUrl", "adminAddTelegramBot", "adminSetTelegramBotToken", "adminListTelegramBots", "adminRemoveTelegramBot"]);
+  const TG_ACTIONS = new Set(["telegramBackup", "transferTelegram", "telegramMessage", "telegramBroadcast", "telegramDownloadLink", "telegramBotInfo", "telegramSetupWebhook", "telegramSetMenuButton", "tgMiniAppAuth", "tgSendOtp", "tgVerifyOtp", "requestTgConfirm", "checkTgConfirm", "requestPasswordReset", "completePasswordReset", "adminSetCardRenderApiUrl", "adminAddTelegramBot", "adminSetTelegramBotToken", "adminListTelegramBots", "adminRemoveTelegramBot", "cloudHistoryList", "cloudHistorySave", "cloudHistoryImages"]);
+  const TG_AUTH_ACTIONS = new Set(["tgMiniAppAuth", "tgSendOtp", "tgVerifyOtp", "requestTgConfirm", "checkTgConfirm", "requestPasswordReset", "completePasswordReset", "adminSetCardRenderApiUrl", "adminAddTelegramBot", "adminSetTelegramBotToken", "adminListTelegramBots", "adminRemoveTelegramBot", "cloudHistoryList", "cloudHistorySave", "cloudHistoryImages"]);
 
   async function callTelegramProxy(action, data = {}) {
     let customUrl = "";
@@ -326,8 +326,15 @@
           })
         : [];
       set("purch", normPurch);
-      if (Array.isArray(me.history)) {
-        set("history_cloud_meta", me.history);
+      let cloudHist = Array.isArray(me.history) ? me.history : null;
+      try {
+        const edgeHist = await asUser("cloudHistoryList", { includeImages: false });
+        if (edgeHist && edgeHist.ok && Array.isArray(edgeHist.items)) {
+          cloudHist = edgeHist.items;
+        }
+      } catch (_) {}
+      if (Array.isArray(cloudHist)) {
+        set("history_cloud_meta", cloudHist);
       }
       announce(normPurch);
       if (onSync) onSync(me);
@@ -354,23 +361,37 @@
 
   async function saveHistory(entry = {}) {
     if (!token()) return null;
+    let r = null;
     try {
-      const r = await asUser("saveHistory", entry);
-      if (r && r.ok && r.item) {
-        const cur = get("history_cloud_meta");
-        if (Array.isArray(cur)) {
-          const next = [r.item, ...cur.filter(x => x && x.id !== r.item.id && (!r.item.clientId || x.clientId !== r.item.clientId))];
-          set("history_cloud_meta", next.slice(0, 150));
-        }
-      }
-      return r;
+      r = await asUser("cloudHistorySave", entry);
     } catch (_) {
-      return null;
+      r = null;
     }
+    if (!r || !r.ok) {
+      try {
+        r = await asUser("saveHistory", entry);
+      } catch (_) {
+        return null;
+      }
+    }
+    if (r && r.ok && r.item) {
+      const cur = get("history_cloud_meta");
+      const baseArr = Array.isArray(cur) ? cur : [];
+      const next = [r.item, ...baseArr.filter(x => x && x.id !== r.item.id && (!r.item.clientId || x.clientId !== r.item.clientId))];
+      set("history_cloud_meta", next.slice(0, 150));
+    }
+    return r;
   }
 
   async function listHistory(includeImages = false) {
     if (!token()) return [];
+    try {
+      const rEdge = await asUser("cloudHistoryList", { includeImages: Boolean(includeImages) });
+      if (rEdge && rEdge.ok && Array.isArray(rEdge.items)) {
+        if (!includeImages) set("history_cloud_meta", rEdge.items);
+        return rEdge.items;
+      }
+    } catch (_) {}
     try {
       const r = await asUser("listHistory", { includeImages: Boolean(includeImages) });
       if (r && Array.isArray(r.items)) {
@@ -383,9 +404,15 @@
 
   async function getHistoryImages(ids = []) {
     if (!token() || !Array.isArray(ids) || !ids.length) return {};
+    const cleanIds = ids.map(x => Number(x)).filter(x => Number.isFinite(x) && x > 0).slice(0, 20);
+    if (!cleanIds.length) return {};
     try {
-      const cleanIds = ids.map(x => Number(x)).filter(x => Number.isFinite(x) && x > 0).slice(0, 20);
-      if (!cleanIds.length) return {};
+      const rEdge = await asUser("cloudHistoryImages", { ids: cleanIds });
+      if (rEdge && rEdge.ok && rEdge.images && typeof rEdge.images === "object") {
+        return rEdge.images;
+      }
+    } catch (_) {}
+    try {
       const r = await asUser("getHistoryImages", { ids: cleanIds });
       return (r && r.images && typeof r.images === "object") ? r.images : {};
     } catch (_) {
