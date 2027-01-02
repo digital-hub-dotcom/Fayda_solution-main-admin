@@ -3210,7 +3210,7 @@ window.faydaAdminListAllTemplates = function () {
   window.FAYDA_V522_TEMPLATE2 = {
     id: 2,
     name: "Cool Mint Clean (Template #2)",
-    labels: "#8E9F6E",
+    labels: "#787b2e",
     wordmark: "#8A8649",
     nationalId: "#0F5F6B",
     starVisible: true,

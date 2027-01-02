@@ -51,7 +51,7 @@
   window.parseFaydaTs = parseFaydaTs;
   window.fmtFaydaDateParts = fmtFaydaDateParts;
   const set = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
-  let onSync = null, started = false, lastSt = null, busy = false;
+  let onSync = null, started = false, lastSt = null, busy = false, sessionGen = 0;
 
   const fail = (message, status) => Object.assign(new Error(message), { status });
 
@@ -288,15 +288,25 @@
     lastSt = now;
   }
 
+  function resetSession() {
+    sessionGen++;
+    lastSt = null;
+    busy = false;
+  }
+
   async function pull() {
-    if (!token()) {
+    const reqToken = token();
+    if (!reqToken) {
       if (get("user")) { localStorage.removeItem("user"); location.reload(); }
       return null;
     }
     if (busy) return null;
+    const reqGen = sessionGen;
     busy = true;
     try {
       const me = await asUser("me");
+      // Guard against stale response if user logged out or switched accounts while pull() was in flight
+      if (reqGen !== sessionGen || token() !== reqToken) return null;
       applyConfig(me);
       applyBal(me.bal);
       const curU = get("user");
@@ -333,6 +343,7 @@
           cloudHist = edgeHist.items;
         }
       } catch (_) {}
+      if (reqGen !== sessionGen || token() !== reqToken) return null;
       if (Array.isArray(cloudHist)) {
         set("history_cloud_meta", cloudHist);
       }
@@ -340,9 +351,14 @@
       if (onSync) onSync(me);
       return me;
     } catch (e) {
+      if (reqGen !== sessionGen || token() !== reqToken) return null;
       if (e.status === 401 || e.status === 403) {
-        ["user", "bal", "purch", "users_db"].forEach(k => localStorage.removeItem(k));
-        location.hash = "";
+        [
+          "user", "fayda_user", "bal", "purch", "users_db",
+          "hist", "history_cloud_meta", "fayda_paid_edits",
+          "fayda_v522_home_fan", "fayda_v522_pdf_dl"
+        ].forEach(k => localStorage.removeItem(k));
+        location.hash = "#/home";
         location.reload();
       }
       return null;
@@ -637,7 +653,7 @@
     window.addEventListener("online", () => pull());
   }
 
-  window.FaydaBridge = { call, rpc, pull, pullAdmin, use, saveHistory, listHistory, getHistoryImages, pay, start, publish() {} };
+  window.FaydaBridge = { call, rpc, pull, pullAdmin, use, saveHistory, listHistory, getHistoryImages, pay, start, resetSession, publish() {} };
 })();
 
 // Optional v315 Python rembg pre-cut PNG helper reference: python/cutout_portrait.py
