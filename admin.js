@@ -3121,32 +3121,48 @@ window.faydaAdminListAllTemplates = function () {
           });
           j = await resp.json().catch(() => null);
         } else {
+          // Call multi-bot fayda-otp first so ALL registered bots are tried per user
           try {
-            resp = await fetch(bcUrl, {
-              method: "POST",
-              headers: hdrs,
-              body: JSON.stringify({ text, parseMode: "" })
-            });
-            j = await resp.json().catch(() => null);
-          } catch (_) {
-            resp = null; j = null;
-          }
-          const isMissingFn = !resp || (resp.status === 404 && (!j || !/no linked/i.test(String(j.error || ""))));
-          if (isMissingFn) {
             resp = await fetch(otpUrl, {
               method: "POST",
               headers: hdrs,
               body: JSON.stringify({ action: "telegramBroadcast", text, parseMode: "" })
             });
             j = await resp.json().catch(() => null);
+          } catch (_) {
+            resp = null; j = null;
+          }
+          if (!resp || (resp.status === 404 && (!j || !/no linked/i.test(String(j.error || ""))))) {
+            resp = await fetch(bcUrl, {
+              method: "POST",
+              headers: hdrs,
+              body: JSON.stringify({ text, parseMode: "" })
+            });
+            j = await resp.json().catch(() => null);
           }
         }
         if (!resp || !resp.ok || !j || !j.ok) throw new Error((j && j.error) || ("HTTP " + (resp ? resp.status : "network")));
+        const _escAd = (v) => String(v || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+        const sentN = Number(j.sent || 0);
+        const totalN = Number(j.total || 0);
+        const failN = Number(j.failed || 0);
+        const botsN = Number(j.botsCount || 0);
         const msg = target
           ? ("Sent ad to " + (j.sentTo || target) + " ✓")
-          : ("Broadcast complete: " + (j.sent || 0) + "/" + (j.total || 0) + " sent" + (j.failed ? (", " + j.failed + " failed") : "") + " ✓");
-        if (st) st.textContent = msg;
-        _adToast(msg, "ok");
+          : ("Broadcast complete: " + sentN + "/" + totalN + " sent" + (failN ? (", " + failN + " failed") : "") + (botsN > 1 ? (" (across " + botsN + " bots)") : "") + (failN && !sentN ? "" : " ✓"));
+        if (st) {
+          let detailHtml = _escAd(msg);
+          if (!target && failN > 0) {
+            const bd = (j.errorBreakdown && typeof j.errorBreakdown === "object") ? Object.entries(j.errorBreakdown) : [];
+            if (bd.length) {
+              detailHtml += "<br><span style=\"color:#b91c1c;font-size:12.5px\"><b>Failure reasons:</b> " + bd.map(([k, v]) => _escAd(k) + " (" + v + ")").join(" · ") + "</span>";
+            } else if (Array.isArray(j.errors) && j.errors.length) {
+              detailHtml += "<br><span style=\"color:#b91c1c;font-size:12.5px\">" + j.errors.slice(0, 5).map((e) => _escAd(e)).join("<br>") + "</span>";
+            }
+          }
+          st.innerHTML = detailHtml;
+        }
+        _adToast(msg, (!target && sentN === 0 && failN > 0) ? "err" : "ok");
       } catch (err) {
         const errMsg = "Ad post failed: " + ((err && err.message) || "error");
         if (st) st.textContent = errMsg;
