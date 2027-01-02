@@ -142,7 +142,7 @@
       const fd = new FormData();
       fd.append("action", action);
       for (const [k, v] of Object.entries(data)) {
-        if (k === "blob" || v === undefined || v === null) continue;
+        if (k === "blob" || k === "timeoutMs" || v === undefined || v === null) continue;
         fd.append(k, typeof v === "object" ? JSON.stringify(v) : String(v));
       }
       fd.append("document", data.blob, data.filename || "fayda_file.pdf");
@@ -152,6 +152,7 @@
       fetchBody = JSON.stringify({ action, ...data });
     }
 
+    const reqTimeoutMs = Number(data && data.timeoutMs) > 0 ? Number(data.timeoutMs) : 45000;
     let r;
     try {
       r = await _fetchTimeout(targetUrl, {
@@ -159,7 +160,7 @@
         mode: "cors",
         headers,
         body: fetchBody
-      }, 90000);
+      }, reqTimeoutMs);
     } catch (_) {
       return { ok: false, fallbackShare: true, error: "Could not reach Telegram proxy." };
     }
