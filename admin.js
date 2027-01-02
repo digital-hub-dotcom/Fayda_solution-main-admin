@@ -2138,7 +2138,7 @@
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:12px;">' +
         '<div>' +
           '<label style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;">Secret Preset</label>' +
-          '<select id="fv-preset" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;font-size:13px;">' +
+          '<select id="fv-preset" style="width:100%;padding:8px;border:1.5px solid rgba(28,84,104,.34);border-radius:8px;background:#e6f3f6;color:#0e2430;font-weight:600;font-size:13px;">' +
             '<option value="BIRRVERIFY_API_KEY|birrverify">BirrVerify API Key (BIRRVERIFY_API_KEY)</option>' +
             '<option value="CHECK_ET_API_KEY|checket">Check.et API Key (CHECK_ET_API_KEY)</option>' +
             '<option value="CHEKI_RELAY_URL|cheki">cheki.et Relay Endpoint (CHEKI_RELAY_URL)</option>' +
@@ -2301,7 +2301,7 @@ window.faydaAdminListAllTemplates = function () {
         '  </button>' +
         '</div>' +
         '<div id="admin-dm-body" style="display:block;padding:12px;background:#f8fafc;">' +
-        '  <select id="admin-dm-select" style="width:100%;padding:9px 10px;border:1px solid #cbd5e1;border-radius:10px;margin-bottom:10px;font-size:12.5px;background:#ffffff;color:#0f172a;"><option value="">Select customer...</option></select>' +
+        '  <select id="admin-dm-select" style="width:100%;padding:9px 10px;border:1.5px solid rgba(28,84,104,.34);border-radius:10px;margin-bottom:10px;font-size:12.5px;background:#e6f3f6;color:#0e2430;font-weight:600;"><option value="">Select customer...</option></select>' +
         '  <div id="admin-dm-list" style="height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:10px;padding:2px 2px 4px;font-size:13px;"></div>' +
         '  <div style="display:flex;gap:8px;align-items:center;">' +
         '    <input id="admin-dm-inp" type="text" placeholder="Reply to customer..." style="flex:1;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:13px;background:#ffffff;color:#0f172a;outline:none;" />' +

@@ -555,6 +555,89 @@ body.is-login #bnav { display: none !important; }
     color: #cbd5e1 !important;
   }
 </style>
+
+<style id="fayda-admin-v558-selector-theme">
+  /* v558: Whole-system Fayda Teal selector palette for Admin Console */
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: #0f766e;
+  }
+  [data-theme="dark"] input[type="checkbox"],
+  [data-theme="dark"] input[type="radio"] {
+    accent-color: #2dd4bf;
+  }
+
+  /* Dropdown selects */
+  select {
+    background-color: #e6f3f6 !important;
+    border: 1.5px solid rgba(28, 84, 104, 0.34) !important;
+    color: #0e2430 !important;
+    font-weight: 600 !important;
+  }
+  select:focus {
+    border-color: #0f766e !important;
+    box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.22) !important;
+  }
+  [data-theme="dark"] select {
+    background-color: #162338 !important;
+    border-color: rgba(45, 212, 191, 0.36) !important;
+    color: #f1f5f9 !important;
+  }
+
+  /* Filter chips */
+  .chip {
+    background: #ddecf0 !important;
+    border: 1.5px solid rgba(28, 84, 104, 0.24) !important;
+    color: #294957 !important;
+    transition: all 0.16s ease !important;
+  }
+  .chip:hover:not(.on) {
+    background: #cde4ea !important;
+    color: #0b2430 !important;
+    border-color: rgba(28, 84, 104, 0.38) !important;
+  }
+  .chip.on {
+    background: linear-gradient(135deg, #1c5468 0%, #0f766e 100%) !important;
+    border-color: #0f766e !important;
+    color: #ffffff !important;
+    font-weight: 700 !important;
+    box-shadow: 0 3px 10px rgba(15, 118, 110, 0.28) !important;
+  }
+  [data-theme="dark"] .chip {
+    background: rgba(15, 23, 42, 0.80) !important;
+    border-color: rgba(45, 212, 191, 0.26) !important;
+    color: #94a3b8 !important;
+  }
+  [data-theme="dark"] .chip.on {
+    background: linear-gradient(135deg, #2dd4bf 0%, #14b8a6 100%) !important;
+    border-color: #2dd4bf !important;
+    color: #042f2e !important;
+    box-shadow: 0 3px 12px rgba(20, 184, 166, 0.32) !important;
+  }
+
+  /* Sidebar & mobile bottom nav active selectors */
+  #side nav a.on,
+  #bnav nav a.on {
+    background: linear-gradient(135deg, #1c5468 0%, #0f766e 100%) !important;
+    color: #ffffff !important;
+    font-weight: 700 !important;
+    box-shadow: 0 4px 12px rgba(15, 118, 110, 0.28) !important;
+  }
+  #side nav a.on svg,
+  #bnav nav a.on svg {
+    stroke: #ffffff !important;
+  }
+  [data-theme="dark"] #side nav a.on,
+  [data-theme="dark"] #bnav nav a.on {
+    background: linear-gradient(135deg, #2dd4bf 0%, #14b8a6 100%) !important;
+    color: #042f2e !important;
+    box-shadow: 0 4px 14px rgba(20, 184, 166, 0.32) !important;
+  }
+  [data-theme="dark"] #side nav a.on svg,
+  [data-theme="dark"] #bnav nav a.on svg {
+    stroke: #042f2e !important;
+  }
+</style>
 </head>
 <body class="is-login">
   <div id="toast" class="hide"></div>
@@ -838,9 +921,9 @@ body.is-login #bnav { display: none !important; }
     </nav>
   </div>
 
-  <script src="admin-templates.js?v=555"></script>
-  <script src="fayda-bridge.js?v=555"></script>
-  <script src="admin.js?v=555"></script>
+  <script src="admin-templates.js?v=560"></script>
+  <script src="fayda-bridge.js?v=560"></script>
+  <script src="admin.js?v=560"></script>
 <script>
   window.addEventListener("error", function (e) {
     var msg = (e && e.message) || "Unexpected script error";
