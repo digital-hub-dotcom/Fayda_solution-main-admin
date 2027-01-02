@@ -70,7 +70,7 @@
     return { r, j };
   }
 
-  const OTP_ACTIONS = new Set(["sendOtp", "verifyOtp", "getPdf", "lookupFinByPhone"]);
+  const OTP_ACTIONS = new Set(["sendOtp", "verifyOtp", "getPdf"]);
   const DEFAULT_OTP_API = BASE + "/functions/v1/fayda-otp";
   const OTP_SETUP_ERR = "Fayda OTP API is not configured yet. Run admin-repo/supabase_schema.sql in Supabase SQL Editor and save your otp.affiliate.pro.et x-api-key in Admin Portal -> Settings.";
 
@@ -85,13 +85,6 @@
   }
 
   async function callOtpProxy(action, data = {}) {
-    // Lost FAN/FIN phone recovery routes via Supabase SQL RPC
-    if (action === "lookupFinByPhone") {
-      const { r: sr, j: sj } = await post("fayda_api", { p: { action, ...data } });
-      if (sr.ok && sj && !sj.error) return sj;
-      throw fail(String((sj && (sj.error || sj.message)) || "Recovery request failed"), Number(sj && sj.code) || sr.status || 400);
-    }
-
     const reqMs = action === "verifyOtp" ? 125000 : 65000;
     const payload = { action, mode: "pdf", ...data };
     let customUrl = "";
@@ -127,8 +120,8 @@
     return j;
   }
 
-  const TG_ACTIONS = new Set(["telegramBackup", "transferTelegram", "telegramMessage", "telegramBroadcast", "telegramDownloadLink", "telegramBotInfo", "telegramSetupWebhook", "telegramSetMenuButton", "tgMiniAppAuth", "tgSendOtp", "tgVerifyOtp", "requestTgConfirm", "checkTgConfirm", "requestPasswordReset", "completePasswordReset", "adminSetCardRenderApiUrl", "adminAddTelegramBot", "adminSetTelegramBotToken", "adminListTelegramBots", "adminRemoveTelegramBot", "cloudHistoryList", "cloudHistorySave", "cloudHistoryImages"]);
-  const TG_AUTH_ACTIONS = new Set(["tgMiniAppAuth", "tgSendOtp", "tgVerifyOtp", "requestTgConfirm", "checkTgConfirm", "requestPasswordReset", "completePasswordReset", "adminSetCardRenderApiUrl", "adminAddTelegramBot", "adminSetTelegramBotToken", "adminListTelegramBots", "adminRemoveTelegramBot", "cloudHistoryList", "cloudHistorySave", "cloudHistoryImages"]);
+  const TG_ACTIONS = new Set(["telegramBackup", "transferTelegram", "telegramMessage", "telegramBroadcast", "telegramDownloadLink", "telegramBotInfo", "telegramSetupWebhook", "telegramSetMenuButton", "tgMiniAppAuth", "tgSendOtp", "tgVerifyOtp", "requestTgConfirm", "checkTgConfirm", "requestPasswordReset", "completePasswordReset", "adminSetCardRenderApiUrl", "adminAddTelegramBot", "adminSetTelegramBotToken", "adminListTelegramBots", "adminRemoveTelegramBot", "cloudHistoryList", "cloudHistorySave", "cloudHistoryImages", "userRenderPrefsGet", "userRenderPrefsSave"]);
+  const TG_AUTH_ACTIONS = new Set(["tgMiniAppAuth", "tgSendOtp", "tgVerifyOtp", "requestTgConfirm", "checkTgConfirm", "requestPasswordReset", "completePasswordReset", "adminSetCardRenderApiUrl", "adminAddTelegramBot", "adminSetTelegramBotToken", "adminListTelegramBots", "adminRemoveTelegramBot", "cloudHistoryList", "cloudHistorySave", "cloudHistoryImages", "userRenderPrefsGet", "userRenderPrefsSave"]);
 
   async function callTelegramProxy(action, data = {}) {
     let customUrl = "";
